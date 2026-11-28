@@ -242,7 +242,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         const val EXTRA_DESTINATION = "destination"
         private val allowedStartDestinations = setOf(
             SettingsDestination.Notes, SettingsDestination.NotesAdd, SettingsDestination.VietnameseMacros,
-            SettingsDestination.MyThemes, SettingsDestination.Appearance)
+            SettingsDestination.MyThemes, SettingsDestination.Appearance, SettingsDestination.ThemeCreator)
     }
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {

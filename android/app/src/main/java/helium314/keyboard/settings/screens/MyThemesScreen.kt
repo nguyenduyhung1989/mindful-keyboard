@@ -19,10 +19,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -39,23 +44,43 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import helium314.keyboard.keyboard.theme.MindfulThemes
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import helium314.keyboard.keyboard.theme.ThemeChoice
 import helium314.keyboard.keyboard.theme.ThemePreviewDrawable
 import helium314.keyboard.keyboard.theme.ThemeSelection
 import helium314.keyboard.keyboard.theme.ThemeStore
 import helium314.keyboard.latin.R
 import helium314.keyboard.settings.SearchScreen
+import helium314.keyboard.settings.dialogs.ConfirmationDialog
 
 private const val COLUMNS = 2
 
-/** "Chủ đề của tôi": the built-in themes as preview tiles. Tap applies a theme, the star marks a favourite (favourites come first). */
+/**
+ * "Chủ đề của tôi": the themes the user made and the built-in ones as preview tiles. Tap applies a theme, the star marks a
+ * favourite (favourites come first). A theme the user made can be edited or deleted from the menu on its tile.
+ */
 @Composable
-fun MyThemesScreen(onClickBack: () -> Unit) {
+fun MyThemesScreen(onClickBack: () -> Unit, onCreate: () -> Unit = {}, onEdit: (String) -> Unit = {}) {
     val context = LocalContext.current
     var favorites by remember { mutableStateOf(ThemeStore.favorites(context)) }
     var selectedId by remember { mutableStateOf(ThemeStore.selectedId(context)) }
-    val choices = ThemeSelection.sorted(MindfulThemes.all, favorites)
+    var all by remember { mutableStateOf(ThemeStore.allChoices(context)) }
+    var toDelete by remember { mutableStateOf<ThemeChoice?>(null) }
+    val choices = ThemeSelection.sorted(all, favorites)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) { // the list changes while the creator is open on top of this screen
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                all = ThemeStore.allChoices(context)
+                favorites = ThemeStore.favorites(context)
+                selectedId = ThemeStore.selectedId(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     SearchScreen<ThemeChoice>(
         onClickBack = onClickBack,
@@ -73,6 +98,15 @@ fun MyThemesScreen(onClickBack: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.sym_keyboard_theme), null, Modifier.size(20.dp))
+                    Text(stringResource(R.string.theme_create), Modifier.padding(start = 8.dp))
+                }
+                Text(
+                    stringResource(R.string.theme_create_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 choices.chunked(COLUMNS).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         row.forEach { choice ->
@@ -86,11 +120,13 @@ fun MyThemesScreen(onClickBack: () -> Unit) {
                                         selectedId = ThemeStore.selectedId(context)
                                         Toast.makeText(
                                             context,
-                                            context.getString(R.string.theme_applied, context.getString(choice.nameRes)),
+                                            context.getString(R.string.theme_applied, choice.displayName(context)),
                                             Toast.LENGTH_SHORT
                                         ).show()
                                     },
                                     onToggleFavorite = { favorites = ThemeStore.toggleFavorite(context, choice.id) },
+                                    onEdit = { onEdit(choice.id) },
+                                    onDelete = { toDelete = choice },
                                 )
                             }
                         }
@@ -100,6 +136,20 @@ fun MyThemesScreen(onClickBack: () -> Unit) {
             }
         }
     )
+    toDelete?.let { choice ->
+        ConfirmationDialog(
+            onDismissRequest = { toDelete = null },
+            onConfirmed = {
+                toDelete = null
+                ThemeStore.deleteUserTheme(context, choice.id)
+                all = ThemeStore.allChoices(context)
+                favorites = ThemeStore.favorites(context)
+                selectedId = ThemeStore.selectedId(context)
+            },
+            content = { Text(stringResource(R.string.theme_delete_confirm, choice.displayName(context))) },
+            confirmButtonText = stringResource(R.string.delete),
+        )
+    }
 }
 
 @Composable
@@ -109,9 +159,12 @@ private fun ThemeTile(
     favorite: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
-    val name = stringResource(choice.nameRes)
-    val drawable = remember(choice) { ThemePreviewDrawable(choice) }
+    val context = LocalContext.current
+    val name = choice.displayName(context)
+    val drawable = remember(choice) { ThemePreviewDrawable.forChoice(context, choice) }
     val shape = RoundedCornerShape(10.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
@@ -145,11 +198,22 @@ private fun ThemeTile(
                     .background(Color(0x99000000)).clickable(onClick = onToggleFavorite).padding(6.dp)
             )
         }
-        Text(
-            name,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth(),
-            maxLines = 1,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1)
+            if (choice.userTheme != null) {
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    Icon(
+                        painterResource(R.drawable.ic_arrow_left), stringResource(R.string.theme_options_desc, name),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(32.dp).clip(CircleShape).clickable { menu = true }.padding(4.dp).rotate(-90f),
+                    )
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.theme_edit)) }, onClick = { menu = false; onEdit() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { menu = false; onDelete() })
+                    }
+                }
+            }
+        }
     }
 }

@@ -54,6 +54,8 @@ import java.util.ArrayList;
 final class SuggestionStripLayoutHelper {
     private static final int DEFAULT_SUGGESTIONS_COUNT_IN_STRIP = 3;
     private static final float DEFAULT_CENTER_SUGGESTION_PERCENTILE = 0.40f;
+    // with five suggestions the center one gets less of the width, so that the other four stay readable
+    private static final float CENTER_SUGGESTION_PERCENTILE_FOR_5 = 0.28f;
     private static final int DEFAULT_MAX_MORE_SUGGESTIONS_ROW = 2;
     private static final int PUNCTUATIONS_IN_STRIP = 5;
     private static final float MIN_TEXT_XSCALE = 0.70f;
@@ -61,7 +63,7 @@ final class SuggestionStripLayoutHelper {
     public final int mPadding;
     public final int mDividerWidth;
     public final int mSuggestionsStripHeight;
-    private final int mSuggestionsCountInStrip;
+    private int mSuggestionsCountInStrip;
     public final int mMoreSuggestionsRowHeight;
     private int mMaxMoreSuggestionsRow;
     public final float mMinMoreSuggestionsWidth;
@@ -80,9 +82,10 @@ final class SuggestionStripLayoutHelper {
     private final int mColorAutoCorrect;
     private final int mColorSuggested;
     private final float mAlphaObsoleted;
-    private final float mCenterSuggestionWeight;
-    private final int mCenterPositionInStrip;
-    private final int mTypedWordPositionWhenAutocorrect;
+    private float mCenterSuggestionWeight;
+    private final float mCenterSuggestionWeightFor3;
+    private int mCenterPositionInStrip;
+    private int mTypedWordPositionWhenAutocorrect;
     private final Drawable mMoreSuggestionsHint;
     private static final String MORE_SUGGESTIONS_HINT = "…";
 
@@ -128,9 +131,10 @@ final class SuggestionStripLayoutHelper {
         mSuggestionsCountInStrip = a.getInt(
                 R.styleable.SuggestionStripView_suggestionsCountInStrip,
                 DEFAULT_SUGGESTIONS_COUNT_IN_STRIP);
-        mCenterSuggestionWeight = ResourceUtils.getFraction(a,
+        mCenterSuggestionWeightFor3 = ResourceUtils.getFraction(a,
                 R.styleable.SuggestionStripView_centerSuggestionPercentile,
                 DEFAULT_CENTER_SUGGESTION_PERCENTILE);
+        mCenterSuggestionWeight = mCenterSuggestionWeightFor3;
         mMaxMoreSuggestionsRow = a.getInt(
                 R.styleable.SuggestionStripView_maxMoreSuggestionsRow,
                 DEFAULT_MAX_MORE_SUGGESTIONS_ROW);
@@ -150,6 +154,15 @@ final class SuggestionStripLayoutHelper {
                 R.dimen.config_more_suggestions_bottom_gap);
         mMoreSuggestionsRowHeight = res.getDimensionPixelSize(
                 R.dimen.config_more_suggestions_row_height);
+    }
+
+    /** Sets how many suggestions the strip shows (setting "Số từ gợi ý"): 3 or 5. */
+    private void applySuggestionSlots(final int slots) {
+        if (slots == mSuggestionsCountInStrip || slots < 3 || slots > mWordViews.size()) return;
+        mSuggestionsCountInStrip = slots;
+        mCenterPositionInStrip = slots / 2;
+        mTypedWordPositionWhenAutocorrect = mCenterPositionInStrip - 1;
+        mCenterSuggestionWeight = slots > 3 ? CENTER_SUGGESTION_PERCENTILE_FOR_5 : mCenterSuggestionWeightFor3;
     }
 
     public int getMaxMoreSuggestionsRow() {
@@ -328,6 +341,7 @@ final class SuggestionStripLayoutHelper {
             final SuggestedWords suggestedWords,
             final ViewGroup stripView,
             final ViewGroup placerView) {
+        applySuggestionSlots(Settings.getValues().mSuggestionSlots);
         if (suggestedWords.isPunctuationSuggestions()) {
             return layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(
                     (PunctuationSuggestions)suggestedWords, stripView);

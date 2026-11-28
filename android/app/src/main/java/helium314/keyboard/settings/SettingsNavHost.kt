@@ -27,6 +27,7 @@ import helium314.keyboard.settings.screens.LanguageScreen
 import helium314.keyboard.settings.screens.MainSettingsScreen
 import helium314.keyboard.settings.screens.MyThemesScreen
 import helium314.keyboard.settings.screens.NotesScreen
+import helium314.keyboard.settings.screens.ThemeCreatorScreen
 import helium314.keyboard.settings.screens.PersonalDictionariesScreen
 import helium314.keyboard.settings.screens.PersonalDictionaryScreen
 import helium314.keyboard.settings.screens.PreferencesScreen
@@ -99,7 +100,17 @@ fun SettingsNavHost(
             NotesScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.MyThemes) {
-            MyThemesScreen(onClickBack = ::goBack)
+            MyThemesScreen(
+                onClickBack = ::goBack,
+                onCreate = { navController.navigate(SettingsDestination.ThemeCreator) },
+                onEdit = { navController.navigate(SettingsDestination.ThemeCreatorEdit + it) },
+            )
+        }
+        composable(SettingsDestination.ThemeCreator) {
+            ThemeCreatorScreen(editId = null, onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.ThemeCreatorEdit + "{id}") {
+            ThemeCreatorScreen(editId = it.arguments?.getString("id"), onClickBack = ::goBack)
         }
         composable(SettingsDestination.NotesAdd) {
             NotesScreen(onClickBack = ::goBack, startAdding = true)
@@ -169,6 +180,8 @@ object SettingsDestination {
     const val VietnameseMacros = "vietnamese_macros"
     const val Notes = "notes"
     const val MyThemes = "my_themes" // the built-in themes, also opened from the theme grid on the keyboard
+    const val ThemeCreator = "theme_creator" // the "Tạo chủ đề" screen, also opened from the theme grid on the keyboard
+    const val ThemeCreatorEdit = "theme_creator_edit/" // followed by the id of the theme to change
     const val NotesAdd = "notes_add" // opens the notes screen with the "new note" dialog, used by the keyboard panel
     const val Toolbar = "toolbar"
     const val GestureTyping = "gesture_typing"

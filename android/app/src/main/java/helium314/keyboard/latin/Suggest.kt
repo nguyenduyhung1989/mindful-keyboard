@@ -131,6 +131,14 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // If there is an incoming autocorrection, make sure typed word is shown, so user is able to override it.
         // Otherwise, if the relevant setting is enabled, show the typed word in the middle.
         val typedWordWasCapitalized = capitalizedTypedWord != typedWordString
+        val vietnamese = !resultsArePredictions && typedWordString.isNotEmpty() && wordComposer.combinerOwnsComposingText()
+            && mDictionaryFacilitator.mainLocale.language == "vi"
+        val typedWordIsValid = firstOccurrenceOfTypedWordInSuggestions > -1
+        val vietnameseCenterWord = if (vietnamese)
+                getVietnameseCenterWord(suggestionsList, hasAutoCorrection, typedWordIsValid, capitalizedTypedWord, typedWordString)
+            else null
+        // with a valid typed word the strip is built around it, so it has to be at the center
+        val typedWordAtCenter = vietnameseCenterWord != null && !hasAutoCorrection && typedWordIsValid
         val correctToCapitalizedWord = typedWordWasCapitalized && isCorrectionEnabled && Settings.getValues().mAutoCorrectCapitalizedSuggestion
             && !wordComposer.isCursorFrontOrMiddleOfComposingWord && typedWordString.drop(1).none { it.isUpperCase() }
         val indexOfTypedWord = 1 + if (hasAutoCorrection) SuggestedWords.INDEX_OF_AUTO_CORRECTION else SuggestedWords.INDEX_OF_TYPED_WORD
@@ -138,6 +146,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             (hasAutoCorrection
                 || (Settings.getValues().mCenterSuggestionTextToEnter && !wordComposer.isResumed)
                 || typedWordWasCapitalized
+                || typedWordAtCenter
             ) && suggestionsList.size >= indexOfTypedWord && capitalizedTypedWord.isNotEmpty()) {
             if (typedWordFirstOccurrenceWordInfo != null) {
                 addDebugInfo(typedWordFirstOccurrenceWordInfo, capitalizedTypedWord)
@@ -149,6 +158,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                 )
             }
         }
+        if (vietnamese) addVietnameseSideSuggestions(suggestionsList, ngramContext, keyboard, settingsValuesForSuggestion,
+            inputStyleIfNotPrediction, typedWordString, vietnameseCenterWord, hasAutoCorrection, typedWordIsValid)
         val isTypedWordValid = firstOccurrenceOfTypedWordInSuggestions > -1 || (!resultsArePredictions && !allowsToBeAutoCorrected)
         return SuggestedWords(suggestionsList, suggestionResults.mRawSuggestions, typedWordInfo,
             isTypedWordValid, hasAutoCorrection || correctToCapitalizedWord, false, inputStyle, sequenceNumber)
@@ -350,6 +361,90 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             suggestionsList[i] = useDefaultEmojiSkinTone(suggestionsList[i])
         }
     }
+
+    /**
+     * The word the Vietnamese strip is built around (phrases start with it, emoji are looked up for it):
+     * the auto-correction target, the typed word if it is a dictionary word, or the first suggestion
+     * if it only differs from the typed word by tone and shape marks (nguoi -> người).
+     * Null if the strip should stay as it is, e.g. for a typo, so no unrelated phrases are offered.
+     */
+    private fun getVietnameseCenterWord(suggestionsList: List<SuggestedWordInfo>, hasAutoCorrection: Boolean,
+                                        typedWordIsValid: Boolean, capitalizedTypedWord: String, typedWord: String): String? {
+        val first = suggestionsList.getOrNull(1)?.takeIf { !it.isEmoji && !it.isKindOf(SuggestedWordInfo.KIND_TYPED) }
+        return when {
+            hasAutoCorrection -> first?.mWord
+            typedWordIsValid -> capitalizedTypedWord
+            first != null && VietnameseSuggestions.fold(first.mWord).equals(VietnameseSuggestions.fold(typedWord), true) -> first.mWord
+            else -> null
+        }
+    }
+
+    /**
+     * Adds phrases ("typed word + next word") and emoji to the Vietnamese strip.
+     * Slots, for the default 3 in the strip: [side 1] [center word] [side 2]; the center word stays what it was
+     * (typed word, or the auto-correction target with the typed word beside it), so Space and the first
+     * suggestion behave as before and phrases and emoji only fill the side slots. With 5 slots the two
+     * outer slots show the next items, plain suggestions follow behind (more suggestions).
+     * A typed word that is no word but an emoji keyword (haha) gives a strip of emoji only.
+     */
+    private fun addVietnameseSideSuggestions(
+        suggestionsList: ArrayList<SuggestedWordInfo>, ngramContext: NgramContext, keyboard: Keyboard,
+        settingsValuesForSuggestion: SettingsValuesForSuggestion, inputStyle: Int,
+        typedWord: String, centerWord: String?, hasAutoCorrection: Boolean, typedWordIsValid: Boolean
+    ) {
+        val settings = Settings.getValues()
+        val locale = mDictionaryFacilitator.mainLocale
+        val phrases = ArrayList<SuggestedWordInfo>()
+        if (centerWord != null && settings.mBigramPredictionEnabled) {
+            var sourceDict: Dictionary? = null
+            val phraseStrings = VietnameseSuggestions.buildPhrases(typedWord, listOf(centerWord), { base ->
+                // the dictionary stores most next words in lower case, so also try the lower case base word
+                val infos = nextWordInfos(ngramContext, base, keyboard, inputStyle, settingsValuesForSuggestion)
+                    .ifEmpty { nextWordInfos(ngramContext, base.lowercase(locale), keyboard, inputStyle, settingsValuesForSuggestion) }
+                if (sourceDict == null) sourceDict = infos.firstOrNull()?.mSourceDict
+                infos.map { it.mWord }
+            }, locale)
+            val prevWords = ngramContext.extractPrevWordsContext()
+            phraseStrings.forEachIndexed { index, phrase ->
+                phrases.add(SuggestedWordInfo(phrase, prevWords, SuggestedWordInfo.MAX_SCORE - 1 - index,
+                    SuggestedWordInfo.KIND_PHRASE, sourceDict ?: Dictionary.DICTIONARY_USER_TYPED,
+                    SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
+            }
+        }
+
+        var emojis: List<SuggestedWordInfo> = emptyList()
+        var typedWordIsEmojiKeyword = false
+        if (settings.mSuggestEmojis) {
+            val queryWords = VietnameseSuggestions.emojiQueryWords(typedWord, centerWord, mDictionaryFacilitator::isEmojiKeyword, locale)
+            val typedLower = typedWord.lowercase(locale)
+            typedWordIsEmojiKeyword = queryWords.any { it == typedLower || (it == VietnameseSuggestions.LAUGHTER_KEYWORD && VietnameseSuggestions.isLaughter(typedLower)) }
+            emojis = queryWords.flatMap {
+                mDictionaryFacilitator.getEmojiSuggestions(ComposedData.createForWord(it), ngramContext, keyboard,
+                    settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyle)
+            }.distinctBy { it.mWord }.take(VietnameseSuggestions.MAX_EMOJIS).map { useDefaultEmojiSkinTone(it) }
+        }
+        if (phrases.isEmpty() && emojis.isEmpty()) return
+
+        // the emoji are placed on purpose, so drop the ones the main query happened to return
+        val emojiWords = emojis.mapTo(HashSet()) { it.mWord }
+        suggestionsList.removeAll { it.isEmoji && it.mWord in emojiWords }
+
+        if (emojis.isNotEmpty() && !hasAutoCorrection && typedWordIsEmojiKeyword
+            && (!typedWordIsValid || VietnameseSuggestions.isLaughter(typedWord.lowercase(locale)))) {
+            // the typed word is not a word but an emoji keyword, or laughter (haha, hihi): the whole strip is emoji
+            suggestionsList.addAll(minOf(1, suggestionsList.size), emojis)
+            return
+        }
+        val sides = VietnameseSuggestions.interleave(phrases, emojis)
+        // behind the center word and, when auto-correcting, the typed word that stays beside it
+        val firstSideIndex = if (hasAutoCorrection) 3 else 2
+        suggestionsList.addAll(minOf(firstSideIndex, suggestionsList.size), sides)
+    }
+
+    private fun nextWordInfos(ngramContext: NgramContext, base: String, keyboard: Keyboard, inputStyle: Int,
+                              settingsValuesForSuggestion: SettingsValuesForSuggestion): List<SuggestedWordInfo> =
+        getNextWordSuggestions(ngramContext.getNextNgramContext(NgramContext.WordInfo(base)), keyboard, inputStyle, settingsValuesForSuggestion)
+            .filter { !it.isEmoji }
 
     /** get suggestions based on the current ngram context, with an empty typed word (that's what next word suggestions do)  */
     private fun getNextWordSuggestions(ngramContext: NgramContext, keyboard: Keyboard, inputStyle: Int,

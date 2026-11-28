@@ -29,6 +29,8 @@ public final class WordComposer {
     private static final int MAX_WORD_LENGTH = DecoderSpecificConstants.DICTIONARY_MAX_WORD_LENGTH;
 
     private CombinerChain mCombinerChain;
+    // copies (used to get suggestions) have no combiner chain, they only remember whether it owned the composing text
+    private final boolean mCopiedCombinerOwnsText;
     private String mCombiningSpec; // Memory so that we don't uselessly recreate the combiner chain
 
     // The list of events that served to compose this string.
@@ -64,6 +66,7 @@ public final class WordComposer {
 
     public WordComposer() {
         mCombinerChain = new CombinerChain("", "");
+        mCopiedCombinerOwnsText = false;
         mEvents = new ArrayList<>();
         mInputPointers = new InputPointers(MAX_WORD_LENGTH);
         mAutoCorrection = null;
@@ -82,6 +85,7 @@ public final class WordComposer {
     @SuppressWarnings("CopyConstructorMissesField")
     private WordComposer(WordComposer other) {
         mEvents = null;
+        mCopiedCombinerOwnsText = other.combinerOwnsComposingText();
         mInputPointers = other.mInputPointers; // ideally we would have an actual copy, but for current use it should be ok
         mAutoCorrection = other.mAutoCorrection;
         mIsResumed = other.mIsResumed;
@@ -158,7 +162,7 @@ public final class WordComposer {
 
     /** Whether a combiner (Vietnamese) holds the composing word itself. */
     public boolean combinerOwnsComposingText() {
-        return mCombinerChain.getOwnsComposingText();
+        return mCombinerChain == null ? mCopiedCombinerOwnsText : mCombinerChain.getOwnsComposingText();
     }
 
     public InputPointers getInputPointers() {
@@ -559,6 +563,7 @@ public final class WordComposer {
 
     private WordComposer(boolean isEmpty) {
         mCodePointSize = isEmpty ? 0 : 1;
+        mCopiedCombinerOwnsText = false;
         mEvents = null;
         mInputPointers = null;
     }

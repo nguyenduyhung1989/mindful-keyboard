@@ -81,6 +81,10 @@ object Defaults {
     const val PREF_AUTOCORRECT_CAPITALIZED_SUGGESTION = true
     const val PREF_CENTER_SUGGESTION_TEXT_TO_ENTER = false
     const val PREF_SHOW_SUGGESTIONS = true
+    const val PREF_SUGGESTIONS_DISPLAY = "always"
+    const val PREF_SUGGESTION_COUNT = "auto"
+    const val PREF_COMPOSING_MARK = "none"
+    const val PREF_AUTO_MOVE_CURSOR = false
     const val PREF_ALWAYS_SHOW_SUGGESTIONS = false
     const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = true
     const val PREF_KEY_USE_PERSONALIZED_DICTS = true

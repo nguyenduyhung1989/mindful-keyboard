@@ -2,22 +2,40 @@
 
 package helium314.keyboard.keyboard.theme
 
+import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
+import android.util.LruCache
+import androidx.core.content.res.ResourcesCompat
 import helium314.keyboard.keyboard.KeyboardTheme
 
-/** A small drawing of a keyboard in the colours of a [ThemeChoice], used for the preview tiles. The automatic theme is split in two halves. */
-class ThemePreviewDrawable(private val choice: ThemeChoice) : Drawable() {
+/**
+ * A small drawing of a keyboard in the colours of a [ThemeChoice], used for the preview tiles and the live preview of the
+ * theme creator. The automatic theme is split in two halves. [background] (a photo or one of our backgrounds) is drawn
+ * behind the keys, the labels use [typeface] at [labelScale] times their size.
+ */
+class ThemePreviewDrawable(
+    private val choice: ThemeChoice,
+    private val background: Bitmap? = null,
+    typeface: Typeface? = null,
+    private val labelScale: Float = 1f,
+) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT
+        this.typeface = typeface ?: Typeface.DEFAULT
     }
+    /** A theme the user made without key borders shows no key shapes, as the keyboard does. */
+    private val drawKeyShapes = !(choice.userTheme != null && choice.borders == false)
+    private val source = Rect()
+    private val target = Rect()
     private val rect = RectF()
     private val cornerFactor = if (choice.style == KeyboardTheme.STYLE_ROUNDED) 0.4f else 0.2f
 
@@ -42,19 +60,26 @@ class ThemePreviewDrawable(private val choice: ThemeChoice) : Drawable() {
     private fun drawPalette(canvas: Canvas, p: ThemePalette, left: Float, top: Float, right: Float, bottom: Float) {
         paint.color = p.background
         canvas.drawRect(left, top, right, bottom, paint)
+        if (background != null) {
+            source.set(0, 0, background.width, background.height)
+            target.set(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
+            canvas.drawBitmap(background, source, target, paint)
+        }
         val w = right - left
         val h = bottom - top
         val pad = w * 0.03f
         val gap = w * 0.014f
         val keyH = (h - 2 * pad - 3 * gap) / 4f
         val radius = keyH * cornerFactor
-        textPaint.textSize = keyH * 0.55f
+        textPaint.textSize = keyH * 0.55f * labelScale.coerceIn(0.5f, 1.4f)
         textPaint.color = p.text
 
         fun key(l: Float, t: Float, kw: Float, color: Int, label: String? = null) {
-            paint.color = color
             rect.set(l, t, l + kw, t + keyH)
-            canvas.drawRoundRect(rect, radius, radius, paint)
+            if (drawKeyShapes) {
+                paint.color = color
+                canvas.drawRoundRect(rect, radius, radius, paint)
+            }
             if (label != null) canvas.drawText(label, rect.centerX(), rect.centerY() - (textPaint.ascent() + textPaint.descent()) / 2f, textPaint)
         }
 
@@ -88,4 +113,28 @@ class ThemePreviewDrawable(private val choice: ThemeChoice) : Drawable() {
     override fun setColorFilter(colorFilter: ColorFilter?) { paint.colorFilter = colorFilter }
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.OPAQUE
+
+    companion object {
+        private val backgrounds = LruCache<String, Bitmap>(24)
+
+        /** The preview tile of [choice]: a theme the user made also shows its background picture and font. */
+        fun forChoice(context: Context, choice: ThemeChoice): ThemePreviewDrawable {
+            val theme = choice.userTheme ?: return ThemePreviewDrawable(choice)
+            return ThemePreviewDrawable(choice, tileBackground(context, theme), typefaceOf(context, theme.fontId), theme.fontScale)
+        }
+
+        private fun tileBackground(context: Context, theme: UserTheme): Bitmap? {
+            if (!theme.background.hasImage) return null
+            val stamp = if (theme.background is ThemeBackground.Photo) ThemeBitmaps.renderedFile(context, theme.id).lastModified() else 0L
+            val key = "${theme.id}/${theme.background}/$stamp"
+            backgrounds.get(key)?.let { return it }
+            return ThemeBitmaps.backgroundFor(context, theme, 360, 190)?.also { backgrounds.put(key, it) }
+        }
+
+        /** The typeface of a bundled font, or null for the system font. */
+        fun typefaceOf(context: Context, fontId: String): Typeface? {
+            val font = ThemeFonts.byId(fontId)
+            return if (font.resId == 0) null else try { ResourcesCompat.getFont(context, font.resId) } catch (_: Exception) { null }
+        }
+    }
 }

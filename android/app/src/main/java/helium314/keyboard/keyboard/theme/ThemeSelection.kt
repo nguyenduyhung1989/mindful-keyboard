@@ -27,10 +27,10 @@ object ThemeSelection {
         else
             ThemePrefChanges(choice.id, choice.id, null, choice.style, choice.borders)
 
-    /** The id of the choice that the stored preferences show, or null if they hold something else (e.g. the user's own colours). */
-    fun selectedId(colors: String, colorsNight: String, dayNight: Boolean): String? = when {
+    /** The id of the choice (a built-in one or, by [isUserTheme], one the user made) that the stored preferences show, or null if they hold something else (e.g. the user's own colours). */
+    fun selectedId(colors: String, colorsNight: String, dayNight: Boolean, isUserTheme: (String) -> Boolean = { false }): String? = when {
         dayNight && colors == KeyboardTheme.THEME_LIGHT && colorsNight == KeyboardTheme.THEME_DARK -> MindfulThemes.AUTO
-        colors == colorsNight -> colors.takeIf { it != MindfulThemes.AUTO && MindfulThemes.byId(it) != null }
+        colors == colorsNight -> colors.takeIf { it != MindfulThemes.AUTO && (MindfulThemes.byId(it) != null || isUserTheme(it)) }
         else -> null
     }
 

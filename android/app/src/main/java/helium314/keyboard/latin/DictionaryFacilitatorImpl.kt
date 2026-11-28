@@ -23,6 +23,7 @@ import helium314.keyboard.latin.common.splitOnWhitespace
 import helium314.keyboard.latin.dictionary.AppsBinaryDictionary
 import helium314.keyboard.latin.dictionary.ContactsBinaryDictionary
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.dictionary.DictionaryCollection
 import helium314.keyboard.latin.dictionary.DictionaryFactory
 import helium314.keyboard.latin.dictionary.DictionaryStats
 import helium314.keyboard.latin.dictionary.ExpandableBinaryDictionary
@@ -562,6 +563,36 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     // Spell checker is using this, and has its own instance of DictionaryFacilitatorImpl,
     // meaning that it always has default mConfidence. So we cannot choose to only check preferred
     // locale, and instead simply return true if word is in any of the available dictionaries
+    override fun getEmojiSuggestions(
+        composedData: ComposedData, ngramContext: NgramContext, keyboard: Keyboard,
+        settingsValuesForSuggestion: SettingsValuesForSuggestion, sessionId: Int, inputStyle: Int
+    ): List<SuggestedWordInfo> {
+        val proximityInfoHandle = keyboard.proximityInfo.nativeProximityInfo
+        val weightOfLangModelVsSpatialModel = floatArrayOf(Dictionary.NOT_A_WEIGHT_OF_LANG_MODEL_VS_SPATIAL_MODEL)
+        val results = SuggestionResults(SuggestedWords.MAX_SUGGESTIONS, false, false)
+        for (group in dictionaryGroups) {
+            val weightForLocale = group.getWeightForLocale(dictionaryGroups, composedData.mIsBatchMode)
+            for (dictionary in emojiDictionaries(group)) {
+                dictionary.getSuggestions(composedData, ngramContext, proximityInfoHandle, settingsValuesForSuggestion,
+                    sessionId, weightForLocale, weightOfLangModelVsSpatialModel
+                )?.filter { it.isEmoji && !isBlacklisted(it.word) && !SupportedEmojis.isUnsupported(it.word) }
+                    ?.let { results.addAll(it) }
+            }
+        }
+        return results.toList()
+    }
+
+    override fun isEmojiKeyword(word: String): Boolean =
+        // keywords are stored as not-a-word entries with the emoji as shortcuts, so isValidWord does not see them
+        word.isNotEmpty() && dictionaryGroups.any { group ->
+            emojiDictionaries(group).any { it.getWordProperty(word, false)?.mHasShortcuts == true }
+        }
+
+    /** The emoji dictionaries of a group: its own, or the ones that are part of the main dictionary collection. */
+    private fun emojiDictionaries(group: DictionaryGroup): List<Dictionary> =
+        listOfNotNull(group.getDict(Dictionary.TYPE_EMOJI)) +
+            ((group.getDict(Dictionary.TYPE_MAIN) as? DictionaryCollection)?.getDictionariesOfType(Dictionary.TYPE_EMOJI) ?: emptyList())
+
     override fun isValidSpellingWord(word: String): Boolean {
         mValidSpellingWordReadCache?.get(word)?.let { return it }
         val result = dictionaryGroups.any { isValidWord(word, DictionaryFacilitator.ALL_DICTIONARY_TYPES, it) }

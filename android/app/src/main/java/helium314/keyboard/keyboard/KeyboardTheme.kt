@@ -15,6 +15,8 @@ import android.view.ContextThemeWrapper
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import helium314.keyboard.keyboard.theme.MindfulThemes
+import helium314.keyboard.keyboard.theme.ThemeStore
+import helium314.keyboard.keyboard.theme.UserThemes
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.AllColors
 import helium314.keyboard.latin.common.ColorType
@@ -337,7 +339,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     Color.WHITE,
                     keyboardBackground = backgroundImage
                 )
-                else -> MindfulThemes.ownById(themeName)?.palette?.let { p -> // one of our built-in themes
+                else -> (MindfulThemes.ownById(themeName)?.palette
+                    ?: ThemeStore.userTheme(prefs, themeName)?.let(UserThemes::palette))?.let { p -> // a built-in theme or one the user made
                     DefaultColors(
                         themeStyle, hasBorders, p.accent, p.background, p.keys, p.functionalKeys, p.spaceBar,
                         p.text, p.hintText, p.suggestionText, p.spaceBarText, p.gesture, backgroundImage,

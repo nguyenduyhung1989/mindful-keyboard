@@ -69,6 +69,7 @@ import helium314.keyboard.latin.utils.RecapitalizeMode;
 import helium314.keyboard.latin.utils.RecapitalizeStatus;
 import helium314.keyboard.latin.utils.ScriptUtils;
 import helium314.keyboard.latin.utils.StatsUtils;
+import helium314.keyboard.latin.utils.SuggestionModesKt;
 import helium314.keyboard.latin.utils.TextPlacement;
 import helium314.keyboard.latin.utils.TextRange;
 import helium314.keyboard.latin.utils.TimestampKt;
@@ -132,6 +133,10 @@ public final class InputLogic {
     private boolean mJustRevertedACommit = false;
 
     private long mCursorMoveExpectedUntil = 0L;
+    // cursor moves by the keyboard itself (arrow keys, space swipe) must not be turned into "move cursor to word end"
+    private long mAutoMoveCursorSuppressedUntil = 0L;
+    private static final long AUTO_MOVE_CURSOR_SUPPRESS_MS = 700;
+    private static final int MAX_WORD_LENGTH_FOR_AUTO_MOVE = 60;
 
     /**
      * Create a new instance of the input logic.
@@ -295,6 +300,15 @@ public final class InputLogic {
 
         SuggestedWords suggestedWords = mSuggestedWords;
         String suggestion = suggestionInfo.mWord;
+        // a phrase ("tiếng Việt") is committed as its two words, the second one is added after the first
+        String phraseTail = null;
+        if (suggestionInfo.isKindOf(SuggestedWordInfo.KIND_PHRASE)) {
+            final int space = suggestion.indexOf(' ');
+            if (space > 0 && space < suggestion.length() - 1) {
+                phraseTail = suggestion.substring(space + 1);
+                suggestion = suggestion.substring(0, space);
+            }
+        }
         // If this is a punctuation picked from the suggestion strip, pass it to onCodeInput
         if (suggestion.length() == 1 && suggestedWords.isPunctuationSuggestions()) {
             // We still want to log a suggestion click.
@@ -349,6 +363,13 @@ public final class InputLogic {
         }
 
         commitChosenWord(settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR);
+        if (phraseTail != null) {
+            // the composing word is committed and its engine session ended, so this is plain text that
+            // the next word predictions continue from; learn the pair like two words that were typed
+            mConnection.commitText(" " + phraseTail, 1);
+            performAdditionToUserHistoryDictionary(settingsValues, phraseTail,
+                    new NgramContext(new NgramContext.WordInfo(suggestion)));
+        }
         mConnection.endBatchEdit();
         // Don't allow cancellation of manual pick
         mLastComposedWord.deactivate();
@@ -375,6 +396,29 @@ public final class InputLogic {
     /** indicates that the next selection update is expected to be a cursor move (though not needed for arrow keys) */
     public void setExpectCursorMove() {
         mCursorMoveExpectedUntil = SystemClock.elapsedRealtime() + 500;
+        mAutoMoveCursorSuppressedUntil = SystemClock.elapsedRealtime() + AUTO_MOVE_CURSOR_SUPPRESS_MS;
+    }
+
+    /**
+     * "Tự di chuyển con trỏ": after the user tapped inside a word, move the cursor to the end of that word.
+     * Does nothing at the start or end of a word, so the cursor can still be placed there by tapping.
+     */
+    private void moveCursorToEndOfTouchedWord(final SettingsValues settingsValues, final int cursor) {
+        final int before = mConnection.getCodePointBeforeCursor();
+        final CharSequence after = mConnection.getTextAfterCursor(MAX_WORD_LENGTH_FOR_AUTO_MOVE, 0);
+        if (after == null || after.length() == 0 || before == Constants.NOT_A_CODE
+                || !settingsValues.isWordCodePoint(before)
+                || !settingsValues.isWordCodePoint(Character.codePointAt(after, 0))) {
+            return;
+        }
+        int charsToWordEnd = 0;
+        while (charsToWordEnd < after.length()) {
+            final int codePoint = Character.codePointAt(after, charsToWordEnd);
+            if (!settingsValues.isWordCodePoint(codePoint)) break;
+            charsToWordEnd += Character.charCount(codePoint);
+        }
+        if (charsToWordEnd == 0 || charsToWordEnd >= MAX_WORD_LENGTH_FOR_AUTO_MOVE) return;
+        mConnection.setSelection(cursor + charsToWordEnd, cursor + charsToWordEnd);
     }
 
     private boolean mightBeExpectedCursorMove() {
@@ -459,6 +503,11 @@ public final class InputLogic {
             // position so that it can update its caches.
             mConnection.resetCachesUponCursorMoveAndReturnSuccess(
                     newSelStart, newSelEnd, false /* shouldFinishComposition */);
+        }
+
+        if (settingsValues.mAutoMoveCursor && !expectCursorMove && !hasOrHadSelection && Math.abs(moveAmount) >= 2
+                && SystemClock.elapsedRealtime() >= mAutoMoveCursorSuppressedUntil) {
+            moveCursorToEndOfTouchedWord(settingsValues, newSelStart);
         }
 
         // The cursor has been moved : we now accept to perform recapitalization
@@ -2296,6 +2345,7 @@ public final class InputLogic {
      * @param metaState the meta state to send inside the key event, e.g. KeyEvent.META_CTRL_ON
      */
     public void sendDownUpKeyEventWithMetaState(final int keyCode, final int metaState) {
+        mAutoMoveCursorSuppressedUntil = SystemClock.elapsedRealtime() + AUTO_MOVE_CURSOR_SUPPRESS_MS;
         final long eventTime = SystemClock.uptimeMillis();
         mConnection.sendKeyEvent(new KeyEvent(eventTime, eventTime,
                 KeyEvent.ACTION_DOWN, keyCode, 0, metaState, KeyCharacterMap.VIRTUAL_KEYBOARD, 0,
@@ -2645,7 +2695,7 @@ public final class InputLogic {
             final int newCursorPosition, final int backgroundColor, final int coloredTextLength) {
         final CharSequence composingTextToBeSet;
         if (backgroundColor == Color.TRANSPARENT) {
-            composingTextToBeSet = newComposingText;
+            composingTextToBeSet = SuggestionModesKt.markComposingText(newComposingText, Settings.getValues().mComposingMark);
         } else {
             final SpannableString spannable = new SpannableString(newComposingText);
             final BackgroundColorSpan backgroundColorSpan = new BackgroundColorSpan(backgroundColor);

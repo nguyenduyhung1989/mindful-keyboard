@@ -31,6 +31,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.permissions.PermissionsUtil;
+import helium314.keyboard.latin.utils.ComposingMark;
 import helium314.keyboard.latin.utils.ExtraKeysConfig;
 import helium314.keyboard.latin.utils.FoldableUtils;
 import helium314.keyboard.latin.utils.InputTypeUtils;
@@ -41,6 +42,8 @@ import helium314.keyboard.latin.utils.NumberRowMode;
 import helium314.keyboard.latin.utils.ScriptUtils;
 import helium314.keyboard.latin.utils.SpaceLongPressAction;
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils;
+import helium314.keyboard.latin.utils.SuggestionCount;
+import helium314.keyboard.latin.utils.SuggestionDisplayMode;
 import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeUtilsKt;
 import helium314.keyboard.latin.utils.ToolbarMode;
@@ -69,6 +72,9 @@ public class SettingsValues {
     public final boolean mVibrateInDndMode;
     public final boolean mSoundOn;
     public final boolean mSuggestEmojis;
+    public final ComposingMark mComposingMark;
+    public final boolean mAutoMoveCursor;
+    public final int mSuggestionSlots;
     public final boolean mInlineEmojiSearch;
     public final boolean mShowEmojiDescriptions;
     public final boolean mKeyPreviewPopupOn;
@@ -212,6 +218,11 @@ public class SettingsValues {
         mVibrateInDndMode = prefs.getBoolean(Settings.PREF_VIBRATE_IN_DND_MODE, Defaults.PREF_VIBRATE_IN_DND_MODE);
         mSoundOn = prefs.getBoolean(Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON);
         mSuggestEmojis = prefs.getBoolean(Settings.PREF_SUGGEST_EMOJIS, Defaults.PREF_SUGGEST_EMOJIS);
+        mComposingMark = ComposingMark.Companion.fromPref(prefs.getString(Settings.PREF_COMPOSING_MARK, Defaults.PREF_COMPOSING_MARK));
+        mAutoMoveCursor = prefs.getBoolean(Settings.PREF_AUTO_MOVE_CURSOR, Defaults.PREF_AUTO_MOVE_CURSOR);
+        mSuggestionSlots = SuggestionCount.Companion.slots(
+                SuggestionCount.Companion.fromPref(prefs.getString(Settings.PREF_SUGGESTION_COUNT, Defaults.PREF_SUGGESTION_COUNT)),
+                res.getConfiguration().screenWidthDp);
         mInlineEmojiSearch = prefs.getBoolean(Settings.PREF_INLINE_EMOJI_SEARCH, Defaults.PREF_INLINE_EMOJI_SEARCH);
         mShowEmojiDescriptions = prefs.getBoolean(Settings.PREF_SHOW_EMOJI_DESCRIPTIONS, Defaults.PREF_SHOW_EMOJI_DESCRIPTIONS);
         mKeyPreviewPopupOn = prefs.getBoolean(Settings.PREF_POPUP_ON, Defaults.PREF_POPUP_ON);
@@ -311,7 +322,10 @@ public class SettingsValues {
                 && prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS)
                 && ((inputAttributes.mInputType & InputType.TYPE_MASK_VARIATION) != InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
                   || !prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT));
-        mSuggestionsEnabled = prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, Defaults.PREF_SHOW_SUGGESTIONS)
+        mSuggestionsEnabled = SuggestionDisplayMode.Companion.showsSuggestions(
+                SuggestionDisplayMode.Companion.resolve(prefs.getString(Settings.PREF_SUGGESTIONS_DISPLAY, null),
+                    prefs.contains(Settings.PREF_SHOW_SUGGESTIONS) ? prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, true) : null),
+                !isLandscape)
             && (mInputAttributes.mShouldShowSuggestions || mOverrideShowingSuggestions) && !mSuggestionStripHiddenPerUserSettings;
         mIncognitoModeEnabled = prefs.getBoolean(Settings.PREF_ALWAYS_INCOGNITO_MODE, Defaults.PREF_ALWAYS_INCOGNITO_MODE) || mInputAttributes.mNoLearning
                 || mInputAttributes.mIsPasswordField;

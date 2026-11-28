@@ -19,6 +19,7 @@ import helium314.keyboard.latin.dictionary.DictionaryStats;
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion;
 import helium314.keyboard.latin.utils.SuggestionResults;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -137,6 +138,22 @@ public interface DictionaryFacilitator {
             final NgramContext ngramContext, @NonNull final Keyboard keyboard,
             final SettingsValuesForSuggestion settingsValuesForSuggestion, final int sessionId,
             final int inputStyle);
+
+    /**
+     * Suggestions from the emoji dictionaries only, so that they are not pushed out by words.
+     * Empty if there is no emoji dictionary.
+     */
+    @NonNull default List<SuggestedWords.SuggestedWordInfo> getEmojiSuggestions(final ComposedData composedData,
+            final NgramContext ngramContext, @NonNull final Keyboard keyboard,
+            final SettingsValuesForSuggestion settingsValuesForSuggestion, final int sessionId,
+            final int inputStyle) {
+        return Collections.emptyList();
+    }
+
+    /** Whether the word is a keyword of the emoji dictionary (exact match, e.g. "haha" but not "ha"). */
+    default boolean isEmojiKeyword(final String word) {
+        return false;
+    }
 
     boolean isValidSpellingWord(final String word);
 

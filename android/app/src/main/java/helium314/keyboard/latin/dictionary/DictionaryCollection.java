@@ -38,6 +38,15 @@ public final class DictionaryCollection extends Dictionary {
         } else mWeights = weights;
     }
 
+    /** The dictionaries of this collection that have the given type (e.g. the emoji dictionary inside the main dictionary). */
+    public ArrayList<Dictionary> getDictionariesOfType(final String dictType) {
+        final ArrayList<Dictionary> result = new ArrayList<>();
+        for (final Dictionary dictionary : mDictionaries) {
+            if (dictType.equals(dictionary.mDictType)) result.add(dictionary);
+        }
+        return result;
+    }
+
     @Override
     public ArrayList<SuggestedWordInfo> getSuggestions(final ComposedData composedData,
             final NgramContext ngramContext, final long proximityInfoHandle,

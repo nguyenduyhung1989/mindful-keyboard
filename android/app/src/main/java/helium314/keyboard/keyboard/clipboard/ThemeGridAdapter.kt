@@ -60,13 +60,13 @@ class ThemeGridAdapter(
         fun bind(choice: ThemeChoice) {
             val context = itemView.context
             val density = context.resources.displayMetrics.density
-            val themeName = context.getString(choice.nameRes)
+            val themeName = choice.displayName(context)
             tile.layoutParams.height = tileHeight
             tile.clipToOutline = true
             tile.outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, 4 * density)
             }
-            preview.setImageDrawable(ThemePreviewDrawable(choice))
+            preview.setImageDrawable(ThemePreviewDrawable.forChoice(context, choice))
             val selected = choice.id == selectedId
             ring.visibility = if (selected) View.VISIBLE else View.GONE
             check.visibility = if (selected) View.VISIBLE else View.GONE

@@ -24,8 +24,11 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.ComposingMark
 import helium314.keyboard.latin.utils.JniUtils
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.SuggestionCount
+import helium314.keyboard.latin.utils.SuggestionDisplayMode
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.prefs
@@ -58,7 +61,7 @@ fun TextCorrectionScreen(
         Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
     val autocorrectEnabled = prefs.getBoolean(Settings.PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION)
     val suggestionsVisible = Settings.readToolbarMode(prefs).let { it == ToolbarMode.SUGGESTION_STRIP || it == ToolbarMode.EXPANDABLE }
-    val suggestionsEnabled = suggestionsVisible && prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, Defaults.PREF_SHOW_SUGGESTIONS)
+    val suggestionsEnabled = suggestionsVisible && currentSuggestionDisplayMode(prefs) != SuggestionDisplayMode.NEVER
     val gestureEnabled = JniUtils.sHaveGestureLib && prefs.getBoolean(Settings.PREF_GESTURE_INPUT, Defaults.PREF_GESTURE_INPUT)
     val items = listOf(
         R.string.settings_category_vietnamese,
@@ -79,6 +82,7 @@ fun TextCorrectionScreen(
         if (autocorrectEnabled) Settings.PREF_AUTO_CORRECT_CONFIDENCE else null,
         if (autocorrectEnabled) Settings.PREF_BACKSPACE_REVERTS_AUTOCORRECT else null,
         Settings.PREF_AUTO_CAP,
+        Settings.PREF_AUTO_MOVE_CURSOR,
         R.string.settings_category_space,
         Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD,
         Settings.PREF_AUTOSPACE_AFTER_PUNCTUATION,
@@ -87,7 +91,9 @@ fun TextCorrectionScreen(
         if (gestureEnabled) Settings.PREF_AUTOSPACE_AFTER_GESTURE_TYPING else null,
         Settings.PREF_SHIFT_REMOVES_AUTOSPACE,
         R.string.settings_category_suggestions,
-        if (suggestionsVisible) Settings.PREF_SHOW_SUGGESTIONS else null,
+        if (suggestionsVisible) Settings.PREF_SUGGESTIONS_DISPLAY else null,
+        if (suggestionsEnabled) Settings.PREF_SUGGESTION_COUNT else null,
+        if (suggestionsEnabled) Settings.PREF_COMPOSING_MARK else null,
         if (suggestionsEnabled) Settings.PREF_ALWAYS_SHOW_SUGGESTIONS else null,
         if (suggestionsEnabled && prefs.getBoolean(Settings.PREF_ALWAYS_SHOW_SUGGESTIONS, Defaults.PREF_ALWAYS_SHOW_SUGGESTIONS))
             Settings.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT else null,
@@ -243,10 +249,42 @@ fun createCorrectionSettings(context: Context) = listOf(
     Setting(context, Settings.PREF_SHIFT_REMOVES_AUTOSPACE, R.string.shift_removes_autospace, R.string.shift_removes_autospace_summary) {
         SwitchPreference(it, Defaults.PREF_SHIFT_REMOVES_AUTOSPACE)
     },
-    Setting(context, Settings.PREF_SHOW_SUGGESTIONS,
-        R.string.prefs_show_suggestions, R.string.prefs_show_suggestions_summary
-    ) {
-        SwitchPreference(it, Defaults.PREF_SHOW_SUGGESTIONS)
+    // replaces the on/off switch of PREF_SHOW_SUGGESTIONS, which is still read for people who turned suggestions off
+    Setting(context, Settings.PREF_SUGGESTIONS_DISPLAY, R.string.suggestions_display) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.suggestions_display_always) to SuggestionDisplayMode.ALWAYS.pref,
+                stringResource(R.string.suggestions_display_portrait) to SuggestionDisplayMode.PORTRAIT_ONLY.pref,
+                stringResource(R.string.suggestions_display_never) to SuggestionDisplayMode.NEVER.pref,
+            ),
+            currentSuggestionDisplayMode(LocalContext.current.prefs()).pref // shows the effective value also if only the old setting exists
+        )
+    },
+    Setting(context, Settings.PREF_SUGGESTION_COUNT, R.string.suggestion_count) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.suggestion_count_auto) to SuggestionCount.AUTO.pref,
+                "3" to SuggestionCount.THREE.pref,
+                "5" to SuggestionCount.FIVE.pref,
+            ),
+            Defaults.PREF_SUGGESTION_COUNT
+        )
+    },
+    Setting(context, Settings.PREF_COMPOSING_MARK, R.string.composing_mark, R.string.composing_mark_summary) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.composing_mark_none) to ComposingMark.NONE.pref,
+                stringResource(R.string.composing_mark_color) to ComposingMark.COLOR.pref,
+                stringResource(R.string.composing_mark_underline) to ComposingMark.UNDERLINE.pref,
+            ),
+            Defaults.PREF_COMPOSING_MARK
+        )
+    },
+    Setting(context, Settings.PREF_AUTO_MOVE_CURSOR, R.string.auto_move_cursor, R.string.auto_move_cursor_summary) {
+        SwitchPreference(it, Defaults.PREF_AUTO_MOVE_CURSOR)
     },
     Setting(context, Settings.PREF_ALWAYS_SHOW_SUGGESTIONS,
         R.string.prefs_always_show_suggestions, R.string.prefs_always_show_suggestions_summary
@@ -347,6 +385,12 @@ fun createCorrectionSettings(context: Context) = listOf(
     ) {
         SwitchPreference(it, Defaults.PREF_SPELLCHECK_SUGGEST)
     },
+)
+
+/** Suggestion display mode from the preferences, taking the on/off setting of older versions into account. */
+private fun currentSuggestionDisplayMode(prefs: android.content.SharedPreferences) = SuggestionDisplayMode.resolve(
+    prefs.getString(Settings.PREF_SUGGESTIONS_DISPLAY, null),
+    if (prefs.contains(Settings.PREF_SHOW_SUGGESTIONS)) prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, true) else null
 )
 
 @Preview

@@ -2,6 +2,7 @@
 
 package helium314.keyboard.keyboard.theme
 
+import android.content.Context
 import androidx.annotation.StringRes
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.R
@@ -35,7 +36,13 @@ data class ThemeChoice(
     val style: String? = null,
     val borders: Boolean? = null,
     val nightPalette: ThemePalette? = null,
-)
+    /** The name the user gave a theme of their own; null for the built-in themes, which are named by [nameRes]. */
+    val name: String? = null,
+    /** Set for a theme made on the "Tạo chủ đề" screen. */
+    val userTheme: UserTheme? = null,
+) {
+    fun displayName(context: Context): String = name ?: context.getString(nameRes)
+}
 
 /** The themes of our own: calm colours that stay readable. Identifiers are English, names are in the string resources. */
 object MindfulThemes {

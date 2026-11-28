@@ -184,7 +184,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
         themeCreateButton = findViewById(R.id.theme_create_button)
         themeMoreButton = findViewById(R.id.theme_more_button)
         // "create" opens the colour and appearance settings for now, "more" opens the list of themes in the app
-        themeCreateButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.Appearance) }
+        themeCreateButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.ThemeCreator) }
         themeMoreButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.MyThemes) }
         themeCreateButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.sym_keyboard_theme, 0, 0, 0)
         themeMoreButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_plus, 0, 0, 0)

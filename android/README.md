@@ -132,6 +132,12 @@ The icon is licensed under [Creative Commons BY-SA 4.0](https://creativecommons.
 - [FlorisBoard](https://github.com/florisboard/florisboard/)
 - Vietnamese word suggestions (`main_vi.dict`): built from the [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download/Vietnamese) (Vietnamese news 2020 and 2022, Wikipedia 2021), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see `tools/dict/README.md`
 - Vietnamese emoji dictionary (`emoji_vi.dict`) from [Helium314/aosp-dictionaries](https://codeberg.org/Helium314/aosp-dictionaries): emoji names and keywords from Unicode CLDR (Unicode License V3, https://www.unicode.org/license.txt) and from Signal's emoji data (AGPL-3.0)
+- Fonts for the theme creator (`app/src/main/res/font/`, unmodified, all under the [SIL Open Font License 1.1](https://openfontlicense.org), full texts in `fonts-licenses/`; each supports Vietnamese):
+  - Be Vietnam Pro, Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro), OFL-1.1
+  - Lora, Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), OFL-1.1
+  - Pacifico, Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico), OFL-1.1
+  - Patrick Hand, Copyright (c) 2010-2012 Patrick Wagesreiter, OFL-1.1
+  - Comfortaa, Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), OFL-1.1
 - Our [contributors](https://github.com/HeliBorg/HeliBoard/graphs/contributors)
 
 ## Funding
