@@ -26,6 +26,17 @@ class VietnameseCombiner(engine: VietnameseKeyEngine = VietnameseNativeEngine) :
     /** Text held by the combiner (not yet part of the chain's combined text). */
     val pendingText: String get() = composer.text
 
+    /**
+     * Re-composes a finished word with the cursor in or at the end of it: if [event] is a tone or vowel-mark
+     * key for that word (see [VietnameseComposer.retone]) the word becomes the pending text, now with the mark applied.
+     */
+    fun retone(existing: String, event: Event): Boolean {
+        if (rawInput || !composer.isEmpty || event.isFunctionalKeyEvent || event.isSuggestionStripPress || event.isGesture) return false
+        val codePoint = event.codePoint
+        if (!isAsciiLetter(codePoint) && !isAsciiDigit(codePoint)) return false
+        return composer.retone(existing, codePoint)
+    }
+
     /** Ends the word without a boundary key; returns the text that was pending. */
     fun flush(): String = composer.finish(VietnameseComposer.NO_BOUNDARY)
 

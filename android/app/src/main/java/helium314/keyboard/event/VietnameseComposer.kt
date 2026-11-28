@@ -35,6 +35,32 @@ class VietnameseComposer(private val engine: VietnameseKeyEngine) {
         }
     }
 
+    /**
+     * Seeds the engine with [existing] (a word that is already in the editor) by replaying its keys, then
+     * types [key]. Succeeds only if the engine rebuilds the same word and [key] changes it by more than
+     * appending a letter (a tone or vowel-mark key); then the composer holds the new word and the engine
+     * continues it like a freshly typed word. Otherwise nothing changes: the composer stays empty.
+     */
+    fun retone(existing: String, key: Int): Boolean {
+        val keys = VietnameseWordKeys.keysFor(existing, VietnameseConfig.current.inputType) ?: return false
+        word.setLength(0)
+        engineLength = 0
+        engine.breakWord()
+        for (k in keys) type(k)
+        var ok = VietnameseWordKeys.sameWord(text, existing)
+        if (ok) {
+            val before = text
+            type(key)
+            ok = text != before + String(Character.toChars(key))
+        }
+        if (!ok) {
+            word.setLength(0)
+            engineLength = 0
+            engine.breakWord()
+        }
+        return ok
+    }
+
     /** Append text that must not be transformed (e.g. a letter that is not on the Telex/VNI key map). */
     fun appendLiteral(codePoint: Int) {
         word.appendCodePoint(codePoint)

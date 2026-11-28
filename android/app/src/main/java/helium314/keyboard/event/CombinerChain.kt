@@ -64,6 +64,21 @@ class CombinerChain(initialText: String, combiningSpec: String) {
         updateStateFeedback()
     }
 
+    /**
+     * Vietnamese: the word under the cursor is held in the combined text (the cursor was put into it, or it
+     * was resumed). If [event] is a tone or vowel-mark key for that word, the word goes back into the
+     * combiner with the mark applied, like typing it fresh, and the consumed event is returned. Otherwise
+     * nothing changes and null is returned.
+     */
+    fun retoneExistingWord(event: Event): Event? {
+        val combiner = vietnameseCombiner ?: return null
+        if (mCombinedText.isEmpty()) return null
+        if (!combiner.retone(mCombinedText.toString(), event)) return null
+        mCombinedText.setLength(0)
+        updateStateFeedback()
+        return Event.createConsumedEvent(event)
+    }
+
     /** While true, existing text is being put back into the composer: don't run it through the combiners. */
     fun setRawInput(raw: Boolean) {
         vietnameseCombiner?.rawInput = raw

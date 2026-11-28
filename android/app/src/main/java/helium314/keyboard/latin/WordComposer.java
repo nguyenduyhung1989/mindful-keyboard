@@ -177,9 +177,15 @@ public final class WordComposer {
     @NonNull
     public Event processEvent(@NonNull final Event event) {
         final boolean ownsText = mCombinerChain.getOwnsComposingText();
-        final boolean cursorAtEnd = mCursorPositionWithinWord == mCodePointSize;
+        boolean cursorAtEnd = mCursorPositionWithinWord == mCodePointSize;
+        final Event retonedEvent = ownsText ? mCombinerChain.retoneExistingWord(event) : null;
         final Event processedEvent;
-        if (ownsText && !cursorAtEnd) {
+        if (retonedEvent != null) {
+            // Vietnamese: a tone / vowel-mark key typed with the cursor in or at the end of an existing word
+            // re-composes that whole word; the cursor then sits at its end
+            processedEvent = retonedEvent;
+            cursorAtEnd = true;
+        } else if (ownsText && !cursorAtEnd) {
             // Vietnamese combining is not resumed inside an existing word: end the combining
             // session and let the input logic handle the event at the cursor position.
             mCombinerChain.finishComposing();
