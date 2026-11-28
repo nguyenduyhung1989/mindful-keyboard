@@ -7,6 +7,8 @@
 
 #include <jni.h>
 #include <map>
+#include <string>
+#include <vector>
 
 #include "Engine.h"
 
@@ -23,7 +25,7 @@ int vRestoreIfWrongSpelling = 1;
 int vFixRecommendBrowser = 0;
 int vUseMacro = 0;
 int vUseMacroInEnglishMode = 0;
-int vAutoCapsMacro = 0;
+int vAutoCapsMacro = 1;       // "VN" -> "VIET NAM", "Vn" -> "Viet nam" (Laban behaviour)
 int vUseSmartSwitchKey = 0;
 int vUpperCaseFirstChar = 0;  // HeliBoard does auto-capitalisation itself
 int vTempOffSpelling = 0;
@@ -93,20 +95,59 @@ jintArray makeResult(JNIEnv* env, const jint* values, jsize count) {
     return result;
 }
 
+std::string readBytes(JNIEnv* env, jbyteArray array) {
+    if (array == nullptr) return std::string();
+    jsize length = env->GetArrayLength(array);
+    std::string out;
+    out.resize(static_cast<size_t>(length));
+    if (length > 0) env->GetByteArrayRegion(array, 0, length, reinterpret_cast<jbyte*>(&out[0]));
+    return out;
+}
+
+// Replaces the engine's macro table with the given UTF-8 shortcut / phrase pairs.
+void loadMacros(JNIEnv* env, jobjectArray shortcuts, jobjectArray phrases) {
+    initMacroMap(nullptr, 0); // empties the table
+    if (shortcuts == nullptr || phrases == nullptr) return;
+    jsize count = env->GetArrayLength(shortcuts);
+    if (env->GetArrayLength(phrases) < count) count = env->GetArrayLength(phrases);
+    for (jsize i = 0; i < count; i++) {
+        jbyteArray shortcut = static_cast<jbyteArray>(env->GetObjectArrayElement(shortcuts, i));
+        jbyteArray phrase = static_cast<jbyteArray>(env->GetObjectArrayElement(phrases, i));
+        std::string shortcutText = readBytes(env, shortcut);
+        std::string phraseText = readBytes(env, phrase);
+        if (shortcut != nullptr) env->DeleteLocalRef(shortcut);
+        if (phrase != nullptr) env->DeleteLocalRef(phrase);
+        if (shortcutText.empty()) continue;
+        try {
+            addMacro(shortcutText, phraseText);
+        } catch (...) {
+            // text that is not valid UTF-8: skip this entry, keep the rest
+        }
+    }
+}
+
 }  // namespace
 
 extern "C" {
 
 // Sets the user-facing settings and (re)starts the engine. Safe to call repeatedly.
+// shortcuts / phrases: parallel arrays of UTF-8 bytes (the text-shortcut table, "Go tat").
 JNIEXPORT void JNICALL
 Java_helium314_keyboard_event_VietnameseNativeEngine_nativeConfigure(
-        JNIEnv*, jclass, jint inputType, jint modernOrthography, jint quickTelex, jint autoRestore) {
+        JNIEnv* env, jclass, jint inputType, jint modernOrthography, jint quickTelex, jint autoRestore,
+        jint useMacro, jint quickStartConsonant, jint quickEndConsonant,
+        jobjectArray shortcuts, jobjectArray phrases) {
     vInputType = inputType;
     vUseModernOrthography = modernOrthography ? 1 : 0;
     vQuickTelex = quickTelex ? 1 : 0;
     vRestoreIfWrongSpelling = autoRestore ? 1 : 0;
+    vUseMacro = useMacro ? 1 : 0;
+    vQuickStartConsonant = quickStartConsonant ? 1 : 0;
+    vQuickEndConsonant = quickEndConsonant ? 1 : 0;
     vCheckSpelling = 1;
+    loadMacros(env, shortcuts, phrases);
     if (hookState == nullptr) hookState = static_cast<vKeyHookState*>(vKeyInit());
+    hookState->macroKey.clear(); // keys of a previous word must not leak into the next shortcut
     vSetCheckSpelling(); // the engine restores vCheckSpelling from this copy at every word break
     startNewSession();
 }
@@ -139,24 +180,29 @@ Java_helium314_keyboard_event_VietnameseNativeEngine_nativeKey(JNIEnv* env, jcla
     }
     vKeyHandleEvent(vKeyEvent::Keyboard, vKeyEventState::KeyDown, keyCode, caps, false);
 
-    jint values[3 + MAX_BUFF];
-    jsize count = 3;
+    // A macro phrase can be much longer than a word, so build the result in a vector.
+    std::vector<jint> values(3, 0);
     values[0] = hookState->code;
-    values[1] = 0;
-    values[2] = 0;
     if (hookState->code == vWillProcess || hookState->code == vRestore ||
         hookState->code == vRestoreAndStartNewSession) {
         values[1] = hookState->backspaceCount;
         // charData is stored in reverse order
-        for (int i = hookState->newCharCount - 1; i >= 0 && count < 3 + MAX_BUFF; i--) {
+        for (int i = hookState->newCharCount - 1; i >= 0; i--) {
             unsigned int cp = decodeChar(hookState->charData[i]);
-            if (cp != 0) values[count++] = static_cast<jint>(cp);
+            if (cp != 0) values.push_back(static_cast<jint>(cp));
         }
-        values[2] = count - 3;
+    } else if (hookState->code == vReplaceMaro) {
+        // backspaceCount is the length of the typed shortcut; macroData holds the phrase in display order
+        values[1] = hookState->backspaceCount;
+        for (size_t i = 0; i < hookState->macroData.size(); i++) {
+            unsigned int cp = decodeChar(hookState->macroData[i]);
+            if (cp != 0) values.push_back(static_cast<jint>(cp));
+        }
     } else {
-        values[0] = vDoNothing; // vBreakWord / vReplaceMaro carry no text for us
+        values[0] = vDoNothing; // vBreakWord carries no text for us
     }
-    return makeResult(env, values, count);
+    values[2] = static_cast<jint>(values.size()) - 3;
+    return makeResult(env, values.data(), static_cast<jsize>(values.size()));
 }
 
 }  // extern "C"

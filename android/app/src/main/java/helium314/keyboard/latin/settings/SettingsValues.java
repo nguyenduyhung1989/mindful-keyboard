@@ -227,7 +227,11 @@ public class SettingsValues {
                 prefs.getInt(Settings.PREF_VIETNAMESE_INPUT_TYPE, Defaults.PREF_VIETNAMESE_INPUT_TYPE),
                 prefs.getInt(Settings.PREF_VIETNAMESE_TONE_PLACEMENT, Defaults.PREF_VIETNAMESE_TONE_PLACEMENT) == 1,
                 prefs.getBoolean(Settings.PREF_VIETNAMESE_QUICK_TELEX, Defaults.PREF_VIETNAMESE_QUICK_TELEX),
-                prefs.getBoolean(Settings.PREF_VIETNAMESE_AUTO_RESTORE, Defaults.PREF_VIETNAMESE_AUTO_RESTORE));
+                prefs.getBoolean(Settings.PREF_VIETNAMESE_AUTO_RESTORE, Defaults.PREF_VIETNAMESE_AUTO_RESTORE),
+                prefs.getBoolean(Settings.PREF_VIETNAMESE_USE_MACRO, Defaults.PREF_VIETNAMESE_USE_MACRO),
+                prefs.getBoolean(Settings.PREF_VIETNAMESE_QUICK_START_CONSONANT, Defaults.PREF_VIETNAMESE_QUICK_START_CONSONANT),
+                prefs.getBoolean(Settings.PREF_VIETNAMESE_QUICK_END_CONSONANT, Defaults.PREF_VIETNAMESE_QUICK_END_CONSONANT),
+                prefs.getString(Settings.PREF_VIETNAMESE_MACROS, Defaults.PREF_VIETNAMESE_MACROS));
         mAutoCorrectEnabled = mAutoCorrectionEnabledPerUserSettings
                 && (mInputAttributes.mInputTypeShouldAutoCorrect || prefs.getBoolean(Settings.PREF_MORE_AUTO_CORRECTION, Defaults.PREF_MORE_AUTO_CORRECTION))
                 && (mUrlDetectionEnabled || !InputTypeUtils.isUriOrEmailType(mInputAttributes.mInputType));

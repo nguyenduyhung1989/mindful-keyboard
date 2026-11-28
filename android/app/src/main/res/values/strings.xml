@@ -74,6 +74,23 @@
     <string name="vietnamese_quick_telex_summary">cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th, uu=ươ</string>
     <string name="vietnamese_auto_restore">Restore non-Vietnamese words</string>
     <string name="vietnamese_auto_restore_summary">Words that are not Vietnamese, such as \"facebook\", are left exactly as typed</string>
+    <string name="vietnamese_quick_start_consonant">Quick start consonants</string>
+    <string name="vietnamese_quick_start_consonant_summary">f=ph, j=gi, w=qu at the start of a word; replaced when you press space</string>
+    <string name="vietnamese_quick_end_consonant">Quick end consonants</string>
+    <string name="vietnamese_quick_end_consonant_summary">h=nh, k=ch, g=ng at the end of a word; replaced when you press space</string>
+    <string name="vietnamese_macro_title">Text shortcuts</string>
+    <string name="vietnamese_macro_summary">Type a short text and press space to get a full phrase</string>
+    <string name="vietnamese_macro_enable">Allow text shortcuts</string>
+    <string name="vietnamese_macro_empty">Type a shortcut and press space, and it is replaced by the full phrase. Example: vn → Việt Nam.</string>
+    <string name="vietnamese_macro_add">Add shortcut</string>
+    <string name="vietnamese_macro_add_title">New shortcut</string>
+    <string name="vietnamese_macro_edit_title">Edit shortcut</string>
+    <string name="vietnamese_macro_shortcut">Shortcut</string>
+    <string name="vietnamese_macro_shortcut_hint">What you type, for example: vn. Use letters a-z and digits only, no spaces.</string>
+    <string name="vietnamese_macro_phrase">Replacement phrase</string>
+    <string name="vietnamese_macro_phrase_hint">What appears instead of the shortcut, for example: Việt Nam. It can have spaces and accents.</string>
+    <string name="vietnamese_macro_error_invalid">The shortcut must start with a letter a-z and contain only letters a-z and digits.</string>
+    <string name="vietnamese_macro_error_taken">This shortcut already exists.</string>
     <!-- Settings category title for Text correction/Suggestions -->
     <string name="settings_category_suggestions">Suggestions</string>
     <!-- Settings category title for Advanced/Experimental -->

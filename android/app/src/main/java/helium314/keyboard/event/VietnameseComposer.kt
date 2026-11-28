@@ -87,7 +87,7 @@ class VietnameseComposer(private val engine: VietnameseKeyEngine) {
 
     private fun apply(result: VietnameseKeyResult, typed: Int, appendTypedKey: Boolean) {
         when (result.code) {
-            VietnameseKeyResult.WILL_PROCESS -> replaceTail(result)
+            VietnameseKeyResult.WILL_PROCESS, VietnameseKeyResult.REPLACE_MACRO -> replaceTail(result)
             VietnameseKeyResult.RESTORE, VietnameseKeyResult.RESTORE_AND_START_NEW_SESSION -> {
                 replaceTail(result)
                 if (appendTypedKey) appendTyped(typed)

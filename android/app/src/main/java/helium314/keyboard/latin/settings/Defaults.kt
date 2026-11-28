@@ -68,6 +68,10 @@ object Defaults {
     const val PREF_VIETNAMESE_TONE_PLACEMENT = 0 // old style: hòa
     const val PREF_VIETNAMESE_QUICK_TELEX = false
     const val PREF_VIETNAMESE_AUTO_RESTORE = true
+    const val PREF_VIETNAMESE_USE_MACRO = false
+    const val PREF_VIETNAMESE_MACROS = "[]"
+    const val PREF_VIETNAMESE_QUICK_START_CONSONANT = false
+    const val PREF_VIETNAMESE_QUICK_END_CONSONANT = false
     const val PREF_MORE_AUTO_CORRECTION = false
     const val PREF_AUTO_CORRECT_CONFIDENCE = 0.24f
     const val PREF_AUTOCORRECT_SHORTCUTS = true

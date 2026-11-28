@@ -11,6 +11,14 @@ data class VietnameseConfig(
     val quickTelex: Boolean = false,
     /** restore words that are not valid Vietnamese (e.g. "facebook") at the word boundary. */
     val autoRestore: Boolean = true,
+    /** "Gõ tắt": replace a typed shortcut by its phrase at the word boundary. */
+    val useMacro: Boolean = false,
+    /** "Gõ nhanh phụ âm đầu": f=ph, j=gi, w=qu at the start of a word, applied at the word boundary. */
+    val quickStartConsonant: Boolean = false,
+    /** "Gõ nhanh phụ âm cuối": h=nh, k=ch, g=ng at the end of a word, applied at the word boundary. */
+    val quickEndConsonant: Boolean = false,
+    /** the text shortcut table; only used when [useMacro] is set */
+    val macros: List<VietnameseMacro> = emptyList(),
 ) {
     companion object {
         const val INPUT_TELEX = 0
@@ -23,9 +31,22 @@ data class VietnameseConfig(
         var current = VietnameseConfig()
             private set
 
+        private var lastMacrosJson: String? = null
+        private var lastMacros: List<VietnameseMacro> = emptyList()
+
         @JvmStatic
-        fun update(inputType: Int, modernOrthography: Boolean, quickTelex: Boolean, autoRestore: Boolean) {
-            current = VietnameseConfig(inputType, modernOrthography, quickTelex, autoRestore)
+        fun update(
+            inputType: Int, modernOrthography: Boolean, quickTelex: Boolean, autoRestore: Boolean,
+            useMacro: Boolean, quickStartConsonant: Boolean, quickEndConsonant: Boolean, macrosJson: String?,
+        ) {
+            if (macrosJson != lastMacrosJson) {
+                lastMacros = VietnameseMacros.decode(macrosJson)
+                lastMacrosJson = macrosJson
+            }
+            current = VietnameseConfig(
+                inputType, modernOrthography, quickTelex, autoRestore,
+                useMacro, quickStartConsonant, quickEndConsonant, lastMacros,
+            )
         }
 
         /** For tests: use [config] until the next [update]. */
@@ -49,6 +70,8 @@ class VietnameseKeyResult(
         const val DO_NOTHING = 0
         const val WILL_PROCESS = 1
         const val RESTORE = 3
+        /** the typed shortcut ([backspaces] code points) is replaced by its phrase */
+        const val REPLACE_MACRO = 4
         const val RESTORE_AND_START_NEW_SESSION = 5
 
         val unknown = VietnameseKeyResult(UNKNOWN, 0, IntArray(0))
@@ -80,7 +103,11 @@ object VietnameseNativeEngine : VietnameseKeyEngine {
     }
 
     @JvmStatic
-    private external fun nativeConfigure(inputType: Int, modernOrthography: Int, quickTelex: Int, autoRestore: Int)
+    private external fun nativeConfigure(
+        inputType: Int, modernOrthography: Int, quickTelex: Int, autoRestore: Int,
+        useMacro: Int, quickStartConsonant: Int, quickEndConsonant: Int,
+        shortcuts: Array<ByteArray>, phrases: Array<ByteArray>,
+    )
 
     @JvmStatic
     private external fun nativeBreak()
@@ -94,9 +121,17 @@ object VietnameseNativeEngine : VietnameseKeyEngine {
             nativeBreak()
             return
         }
-        nativeConfigure(config.inputType, if (config.modernOrthography) 1 else 0, if (config.quickTelex) 1 else 0, if (config.autoRestore) 1 else 0)
+        val macros = if (config.useMacro) config.macros else emptyList()
+        nativeConfigure(
+            config.inputType, config.modernOrthography.toInt(), config.quickTelex.toInt(), config.autoRestore.toInt(),
+            config.useMacro.toInt(), config.quickStartConsonant.toInt(), config.quickEndConsonant.toInt(),
+            Array(macros.size) { macros[it].shortcut.toByteArray(Charsets.UTF_8) },
+            Array(macros.size) { macros[it].phrase.toByteArray(Charsets.UTF_8) },
+        )
         appliedConfig = config
     }
+
+    private fun Boolean.toInt() = if (this) 1 else 0
 
     @Synchronized
     override fun key(ch: Int): VietnameseKeyResult {

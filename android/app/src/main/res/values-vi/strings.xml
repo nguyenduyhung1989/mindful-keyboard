@@ -242,4 +242,21 @@
     <string name="vietnamese_quick_telex_summary">cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th, uu=ươ</string>
     <string name="vietnamese_auto_restore">Khôi phục từ không phải tiếng Việt</string>
     <string name="vietnamese_auto_restore_summary">Từ không phải tiếng Việt, ví dụ \"facebook\", được giữ nguyên như đã gõ</string>
+    <string name="vietnamese_quick_start_consonant">Gõ nhanh phụ âm đầu</string>
+    <string name="vietnamese_quick_start_consonant_summary">f=ph, j=gi, w=qu ở đầu từ; được đổi khi bấm dấu cách</string>
+    <string name="vietnamese_quick_end_consonant">Gõ nhanh phụ âm cuối</string>
+    <string name="vietnamese_quick_end_consonant_summary">h=nh, k=ch, g=ng ở cuối từ; được đổi khi bấm dấu cách</string>
+    <string name="vietnamese_macro_title">Gõ tắt</string>
+    <string name="vietnamese_macro_summary">Gõ chữ tắt rồi bấm dấu cách để ra cụm từ đầy đủ</string>
+    <string name="vietnamese_macro_enable">Cho phép gõ tắt</string>
+    <string name="vietnamese_macro_empty">Gõ chữ tắt rồi bấm dấu cách, chữ tắt sẽ được thay bằng cụm từ đầy đủ. Ví dụ: vn → Việt Nam.</string>
+    <string name="vietnamese_macro_add">Thêm phím tắt</string>
+    <string name="vietnamese_macro_add_title">Phím tắt mới</string>
+    <string name="vietnamese_macro_edit_title">Sửa phím tắt</string>
+    <string name="vietnamese_macro_shortcut">Phím tắt</string>
+    <string name="vietnamese_macro_shortcut_hint">Chữ bạn sẽ gõ, ví dụ: vn. Chỉ dùng chữ cái a-z và số, không có dấu cách.</string>
+    <string name="vietnamese_macro_phrase">Cụm từ thay thế</string>
+    <string name="vietnamese_macro_phrase_hint">Nội dung hiện ra thay cho phím tắt, ví dụ: Việt Nam. Có thể có dấu cách và dấu tiếng Việt.</string>
+    <string name="vietnamese_macro_error_invalid">Phím tắt phải bắt đầu bằng chữ cái a-z và chỉ gồm chữ cái a-z và số.</string>
+    <string name="vietnamese_macro_error_taken">Phím tắt này đã có.</string>
 </resources>

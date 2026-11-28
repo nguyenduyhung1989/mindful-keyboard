@@ -163,4 +163,15 @@ class VietnameseComposerTest {
         assertEquals("", composer.text)
         assertEquals(configuresBefore + 1, engine.configures)
     }
+
+    @Test fun macroReplacementCanBeLongerThanTheWordAndHaveSpaces() {
+        val engine = FakeEngine()
+        val composer = VietnameseComposer(engine)
+        composer.type('v'.code)
+        composer.type('n'.code)
+        val phrase = "Việt Nam của tôi"
+        engine.script.add(VietnameseKeyResult(VietnameseKeyResult.REPLACE_MACRO, 2, phrase.codePoints().toArray()))
+        assertEquals(phrase, composer.finish(' '.code))
+        assertEquals("", composer.text)
+    }
 }

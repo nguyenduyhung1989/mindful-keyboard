@@ -104,4 +104,68 @@ class VietnameseCombinerInstrumentedTest {
     @Test fun punctuationEndsTheWord() = assertEquals("việt, nam.", typed("vieetj, nam."))
 
     @Test fun twoSentencesKeepEngineStateClean() = assertEquals("xin chào các bạn", typed("xin chaof cacs banj"))
+
+    // ---- text shortcuts (gõ tắt) ----
+
+    private val macroConfig = VietnameseConfig(
+        useMacro = true,
+        macros = listOf(
+            VietnameseMacro("vn", "Viet Nam cua toi"),
+            VietnameseMacro("dc", "Việt Nam của tôi, rất đẹp"),
+        ),
+    )
+
+    @Test fun macroIsOffByDefault() =
+        assertEquals("vn ", typed("vn ", macroConfig.copy(useMacro = false)))
+
+    @Test fun macroReplacesTheShortcutAtSpace() = assertEquals("Viet Nam cua toi ", typed("vn ", macroConfig))
+
+    @Test fun macroFollowsCapsLock() = assertEquals("VIET NAM CUA TOI ", typed("VN ", macroConfig))
+
+    @Test fun macroWithDiacriticsAndSpaces() = assertEquals("Việt Nam của tôi, rất đẹp ", typed("dc ", macroConfig))
+
+    @Test fun macroInsideASentence() = assertEquals("xin chào Viet Nam cua toi nhé", typed("xin chaof vn nhes", macroConfig))
+
+    @Test fun macroNeedsTheWholeWord() = assertEquals("vnx ", typed("vnx ", macroConfig))
+
+    @Test fun macroIsReplacedBeforePunctuation() = assertEquals("Viet Nam cua toi.", typed("vn.", macroConfig))
+
+    @Test fun macroCanBeDeletedWithBackspace() =
+        assertEquals("Viet Nam cua toi", SimulatedEditor(macroConfig).type("vn ").backspace().text)
+
+    @Test fun macroOutputWithFirstLetterCapital() = assertEquals("Viet Nam cua toi ", typed("Vn ", macroConfig))
+
+    // ---- quick consonants (gõ nhanh phụ âm đầu / cuối) ----
+
+    private val quickStart = VietnameseConfig(quickStartConsonant = true)
+    private val quickEnd = VietnameseConfig(quickEndConsonant = true)
+
+    @Test fun quickStartConsonantF() = assertEquals("pha ", typed("fa ", quickStart))
+
+    @Test fun quickStartConsonantJ() = assertEquals("già ", typed("jaf ", quickStart))
+
+    // In full Telex "w" is the key for ư, so it never counts as a start consonant (same as Laban Key).
+    @Test fun quickStartConsonantWInTelexStaysU() = assertEquals("ưa ", typed("wa ", quickStart))
+
+    // Where "w" is not a Telex key the engine does turn it into "qu".
+    @Test fun quickStartConsonantWInSimpleTelex1() =
+        assertEquals("qua ", typed("wa ", quickStart.copy(inputType = VietnameseConfig.INPUT_SIMPLE_TELEX_1)))
+
+    @Test fun quickStartConsonantWInVni() =
+        assertEquals("qua ", typed("wa ", quickStart.copy(inputType = VietnameseConfig.INPUT_VNI)))
+
+    @Test fun quickEndConsonantH() = assertEquals("ảnh ", typed("arh ", quickEnd))
+
+    @Test fun quickEndConsonantK() = assertEquals("mach ", typed("mak ", quickEnd))
+
+    @Test fun quickEndConsonantG() = assertEquals("mang ", typed("mag ", quickEnd))
+
+    @Test fun quickConsonantsOffByDefault() {
+        assertEquals("fa ", typed("fa "))
+        assertEquals("fa ", typed("fa ", quickEnd))
+        assertEquals("mak ", typed("mak ", quickStart))
+    }
+
+    @Test fun quickConsonantsCombined() =
+        assertEquals("pha ", typed("fa ", VietnameseConfig(quickStartConsonant = true, quickEndConsonant = true)))
 }

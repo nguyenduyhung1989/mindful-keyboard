@@ -66,6 +66,9 @@ fun TextCorrectionScreen(
         Settings.PREF_VIETNAMESE_TONE_PLACEMENT,
         Settings.PREF_VIETNAMESE_QUICK_TELEX,
         Settings.PREF_VIETNAMESE_AUTO_RESTORE,
+        Settings.PREF_VIETNAMESE_QUICK_START_CONSONANT,
+        Settings.PREF_VIETNAMESE_QUICK_END_CONSONANT,
+        SettingsWithoutKey.VIETNAMESE_MACROS,
         SettingsWithoutKey.EDIT_PERSONAL_DICTIONARY,
         R.string.settings_category_correction,
         Settings.PREF_BLOCK_POTENTIALLY_OFFENSIVE,
@@ -143,6 +146,25 @@ fun createCorrectionSettings(context: Context) = listOf(
         R.string.vietnamese_auto_restore, R.string.vietnamese_auto_restore_summary
     ) {
         SwitchPreference(it, Defaults.PREF_VIETNAMESE_AUTO_RESTORE)
+    },
+    Setting(context, Settings.PREF_VIETNAMESE_QUICK_START_CONSONANT,
+        R.string.vietnamese_quick_start_consonant, R.string.vietnamese_quick_start_consonant_summary
+    ) {
+        SwitchPreference(it, Defaults.PREF_VIETNAMESE_QUICK_START_CONSONANT)
+    },
+    Setting(context, Settings.PREF_VIETNAMESE_QUICK_END_CONSONANT,
+        R.string.vietnamese_quick_end_consonant, R.string.vietnamese_quick_end_consonant_summary
+    ) {
+        SwitchPreference(it, Defaults.PREF_VIETNAMESE_QUICK_END_CONSONANT)
+    },
+    Setting(context, SettingsWithoutKey.VIETNAMESE_MACROS,
+        R.string.vietnamese_macro_title, R.string.vietnamese_macro_summary
+    ) {
+        Preference(
+            name = it.title,
+            description = it.description,
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.VietnameseMacros) },
+        ) { NextScreenIcon() }
     },
     Setting(context, SettingsWithoutKey.EDIT_PERSONAL_DICTIONARY, R.string.edit_personal_dictionary) {
         Preference(
