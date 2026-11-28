@@ -92,4 +92,20 @@
             android:layout_height="@dimen/config_floating_handle_height"
             android:src="@drawable/ic_drag_indicator"/>
     </LinearLayout>
+    <!-- "Trên cao" mode: an empty band below the keyboard, in the keyboard's own background colour -->
+    <FrameLayout
+        android:id="@+id/top_mode_band"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="56dp">
+        <ImageButton
+            android:id="@+id/top_mode_more"
+            android:contentDescription="@string/top_mode_more_options"
+            android:layout_width="72dp"
+            android:layout_height="56dp"
+            android:layout_gravity="top|end"
+            android:background="@android:color/transparent"
+            android:scaleType="center"
+            android:src="@drawable/ic_top_mode_more" />
+    </FrameLayout>
 </LinearLayout>

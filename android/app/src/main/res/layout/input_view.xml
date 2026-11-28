@@ -15,4 +15,60 @@
     <include
         android:id="@+id/main_keyboard_frame"
         layout="@layout/main_keyboard_frame" />
+    <!-- small menu of the "Trên cao" mode, opened by the "..." button -->
+    <LinearLayout
+        android:id="@+id/top_mode_menu"
+        android:visibility="gone"
+        android:orientation="vertical"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="8dp"
+        android:padding="8dp"
+        android:elevation="8dp">
+        <TextView
+            android:id="@+id/top_mode_adjust"
+            android:text="@string/top_mode_adjust_height"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="240dp"
+            android:minHeight="56dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:textSize="18sp" />
+        <TextView
+            android:id="@+id/top_mode_back_to_normal"
+            android:text="@string/top_mode_back_to_normal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="240dp"
+            android:minHeight="56dp"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="16dp"
+            android:textSize="18sp" />
+        <LinearLayout
+            android:id="@+id/top_mode_slider_row"
+            android:visibility="gone"
+            android:orientation="vertical"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
+            <SeekBar
+                android:id="@+id/top_mode_seek"
+                android:layout_width="280dp"
+                android:layout_height="56dp"
+                android:paddingHorizontal="16dp" />
+            <TextView
+                android:id="@+id/top_mode_done"
+                android:text="@string/top_mode_done"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:minWidth="96dp"
+                android:minHeight="56dp"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 </helium314.keyboard.latin.InputView>

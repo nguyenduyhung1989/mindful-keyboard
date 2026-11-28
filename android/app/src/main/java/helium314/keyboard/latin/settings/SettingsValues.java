@@ -122,6 +122,8 @@ public class SettingsValues {
     public final long mClipboardHistoryRetentionTime;
     public final boolean mClipboardHistoryPinnedFirst;
     public final boolean mOneHandedModeEnabled;
+    public final boolean mTopModeEnabled; // "Trên cao": keyboard raised above the bottom edge
+    public final int mTopModeHeightDp;
     public final int mOneHandedModeGravity;
     public final float mOneHandedModeScale;
     public final float mKeyGapScale;
@@ -358,7 +360,10 @@ public class SettingsValues {
         mFloatingHeight = mIsFloatingKeyboard && mHasHardwareKeyboard && prefs.getBoolean(Settings.PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD, Defaults.PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD)
                           ? 0 : SettingsKt.readFloatingHeight(context);
         mKeyboardHeightScale = mIsFloatingKeyboard ? 1f : Settings.readHeightScale(prefs, isLandscape, isFolded);
-        mOneHandedModeEnabled = !mIsFloatingKeyboard && Settings.readOneHandedModeEnabled(prefs, isLandscape, mIsSplitKeyboardEnabled, isFolded);
+        // only one keyboard mode at a time: floating beats top beats one-handed
+        mTopModeEnabled = !mIsFloatingKeyboard && KeyboardModes.readTopEnabled(prefs, isLandscape, isFolded);
+        mTopModeHeightDp = KeyboardModes.readTopHeightDp(prefs, isLandscape, isFolded, res.getConfiguration().screenHeightDp);
+        mOneHandedModeEnabled = !mIsFloatingKeyboard && !mTopModeEnabled && Settings.readOneHandedModeEnabled(prefs, isLandscape, mIsSplitKeyboardEnabled, isFolded);
         mOneHandedModeGravity = Settings.readOneHandedModeGravity(prefs, isLandscape, mIsSplitKeyboardEnabled, isFolded);
         if (mOneHandedModeEnabled) {
             final float baseScale = res.getFraction(R.fraction.config_one_handed_mode_width, 1, 1);

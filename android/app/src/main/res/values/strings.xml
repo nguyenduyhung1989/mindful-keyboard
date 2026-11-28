@@ -1514,4 +1514,18 @@ New dictionary:
     <string name="theme_sound_hint">Applied with the theme. Tap a sound to hear it.</string>
     <string name="theme_effect_hint">Applied with the theme. Turned off when system animations are removed.</string>
     <string name="theme_effect_try">Tap here to try it</string>
+    <string name="keyboard_mode">Keyboard mode</string>
+    <string name="keyboard_mode_summary">Choose how the keyboard is shown</string>
+    <string name="keyboard_mode_normal">Normal</string>
+    <string name="keyboard_mode_one_handed">One-handed</string>
+    <string name="keyboard_mode_floating">Floating</string>
+    <string name="keyboard_mode_top">Raised</string>
+    <string name="keyboard_mode_normal_hint">The usual keyboard at the bottom of the screen</string>
+    <string name="keyboard_mode_one_handed_hint">A narrower keyboard that sits on one side</string>
+    <string name="keyboard_mode_floating_hint">A small keyboard you can drag anywhere</string>
+    <string name="keyboard_mode_top_hint">Lifts the whole keyboard up from the bottom edge of the screen</string>
+    <string name="top_mode_more_options">More options</string>
+    <string name="top_mode_adjust_height">Adjust height</string>
+    <string name="top_mode_back_to_normal">Back to normal mode</string>
+    <string name="top_mode_done">Done</string>
 </resources>

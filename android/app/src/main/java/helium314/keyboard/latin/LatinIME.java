@@ -1256,6 +1256,8 @@ public class LatinIME extends InputMethodService implements
         }
         final int stripHeight = mKeyboardSwitcher.isShowingStripContainer() ? mKeyboardSwitcher.getStripContainer().getHeight() : 0;
         int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight;
+        // "Trên cao" mode: the empty band below the keyboard is part of the keyboard window, so apps must not extend into it
+        visibleTopY -= mKeyboardSwitcher.getTopModeBandHeight();
         if (Settings.getValues().mIsFloatingKeyboard)
             visibleTopY = getResources().getDisplayMetrics().heightPixels;
 

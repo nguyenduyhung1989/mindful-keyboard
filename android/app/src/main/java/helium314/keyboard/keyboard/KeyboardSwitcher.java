@@ -43,12 +43,14 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.EmojiParserKt;
 import helium314.keyboard.latin.CapsMode;
 import helium314.keyboard.latin.InputView;
 import helium314.keyboard.latin.KeyboardWrapperView;
+import helium314.keyboard.latin.TopModeController;
 import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.RichInputMethodSubtype;
+import helium314.keyboard.latin.settings.KeyboardModes;
+import helium314.keyboard.latin.settings.ModeAction;
 import helium314.keyboard.latin.settings.Settings;
-import helium314.keyboard.latin.settings.SettingsKt;
 import helium314.keyboard.latin.settings.SettingsValues;
 import helium314.keyboard.latin.suggestions.SuggestionStripView;
 import helium314.keyboard.latin.utils.CapsModeUtils;
@@ -76,6 +78,7 @@ public final class KeyboardSwitcher {
     private HorizontalScrollView mClipboardStripScrollView;
     private SuggestionStripView mSuggestionStripView;
     private FrameLayout mStripContainer;
+    private TopModeController mTopModeController;
     private ClipboardHistoryView mClipboardHistoryView;
     private TextView mFakeToastView;
     private ImageView mBackgroundGatheringIndicator;
@@ -154,6 +157,8 @@ public final class KeyboardSwitcher {
 
     public void loadKeyboard(EditorInfo editorInfo, SettingsValues settingsValues, int currentAutoCapsState,
                              @Nullable RecapitalizeMode currentRecapitalizeState, KeyboardLayoutSet.InternalAction internalAction) {
+        if (mTopModeController != null)
+            mTopModeController.update(settingsValues);
         KeyboardLayoutSet.Builder builder = new KeyboardLayoutSet.Builder(mThemeContext, editorInfo, settingsValues);
         int keyboardWidth = ResourceUtils.getKeyboardWidth(mThemeContext, settingsValues);
         int keyboardHeight = ResourceUtils.getKeyboardHeight(mThemeContext.getResources(), settingsValues);
@@ -341,9 +346,11 @@ public final class KeyboardSwitcher {
         mKeyboardViewWrapper.setOneHandedModeEnabled(enabled);
         mKeyboardViewWrapper.setOneHandedGravity(settings.getCurrent().mOneHandedModeGravity);
 
-        // oneHandeMode is always disabled when floating, and we shouldn't mess up the setting
+        // oneHandeMode is always disabled when floating or raised, and we shouldn't mess up the setting.
+        // Only one keyboard mode at a time: turning one-handed mode on also turns floating / raised off.
         if (enabled != settings.getCurrent().mOneHandedModeEnabled)
-            settings.writeOneHandedModeEnabled(enabled);
+            KeyboardModes.apply(mThemeContext, mCurrentOrientation == Configuration.ORIENTATION_LANDSCAPE,
+                    FoldableUtils.INSTANCE.isFolded(), new ModeAction.SetOneHanded(enabled));
         reloadKeyboard();
     }
 
@@ -530,6 +537,9 @@ public final class KeyboardSwitcher {
 
     public FrameLayout getStripContainer() { return mStripContainer; }
 
+    /** Height in pixels of the empty band of the "Trên cao" mode below the keyboard, 0 in the other modes. */
+    public int getTopModeBandHeight() { return mTopModeController == null ? 0 : mTopModeController.getBandHeight(); }
+
     public void deallocateMemory() {
         if (mKeyboardView != null) {
             mKeyboardView.cancelAllOngoingEvents();
@@ -586,6 +596,8 @@ public final class KeyboardSwitcher {
         mSuggestionStripView = mCurrentInputView.findViewById(R.id.suggestion_strip_view);
         mStripContainer = mCurrentInputView.findViewById(R.id.strip_container);
         mBackgroundGatheringIndicator = mCurrentInputView.findViewById(R.id.backgroundGatheringIndicator);
+        mTopModeController = new TopModeController(mCurrentInputView);
+        mTopModeController.update(Settings.getValues());
 
         prefs.registerOnSharedPreferenceChangeListener(mSuggestionStripView);
         prefs.registerOnSharedPreferenceChangeListener(mClipboardHistoryView);
@@ -753,8 +765,10 @@ public final class KeyboardSwitcher {
         @Override
         public void setFloatingKeyboardEnabled(boolean enabled) {
             if (enabled != Settings.getValues().mIsFloatingKeyboard)
-                // mIsFloatingKeyboard is always disabled when device is locked, and we shouldn't mess up the setting
-                SettingsKt.setFloatingKeyboardEnabled(mThemeContext, enabled);
+                // mIsFloatingKeyboard is always disabled when device is locked, and we shouldn't mess up the setting.
+                // Only one keyboard mode at a time: floating on turns one-handed / raised off.
+                KeyboardModes.apply(mThemeContext, mCurrentOrientation == Configuration.ORIENTATION_LANDSCAPE,
+                        FoldableUtils.INSTANCE.isFolded(), new ModeAction.SetFloating(enabled));
             if (enabled) FloatingKeyboardUtils.setFloating(mCurrentInputView);
             else FloatingKeyboardUtils.disableFloating(mCurrentInputView);
             setBackgroundGatheringIndicatorPosition();
