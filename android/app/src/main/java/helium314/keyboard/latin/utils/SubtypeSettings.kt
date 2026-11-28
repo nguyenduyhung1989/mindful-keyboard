@@ -8,7 +8,7 @@ import android.content.SharedPreferences
 import android.content.res.Resources
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.Toast
-import androidx.core.app.LocaleManagerCompat
+import androidx.core.os.ConfigurationCompat
 import androidx.core.content.edit
 import helium314.keyboard.compat.locale
 import helium314.keyboard.keyboard.KeyboardSwitcher
@@ -130,13 +130,14 @@ object SubtypeSettings {
     fun reloadSystemLocales(context: Context) {
         systemLocales.clear()
         try {
-            val localeList = LocaleManagerCompat.getSystemLocales(context)
+            // the context may be wrapped with the app language, which must not count as system language
+            val localeList = ConfigurationCompat.getLocales(Resources.getSystem().configuration)
             (0 until localeList.size()).forEach {
                 val locale = localeList[it]
                 if (locale != null) systemLocales.add(locale)
             }
         } catch (_: Throwable) {
-            systemLocales.add(context.resources.configuration.locale())
+            systemLocales.add(AppLanguage.systemLocale())
         }
         systemSubtypes.clear()
     }

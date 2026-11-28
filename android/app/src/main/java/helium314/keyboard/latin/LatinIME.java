@@ -10,7 +10,10 @@ import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import helium314.keyboard.latin.utils.AppLanguage;
+import helium314.keyboard.latin.utils.DeviceProtectedUtils;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -25,6 +28,7 @@ import android.os.Process;
 import android.util.PrintWriterPrinter;
 import android.util.Printer;
 import android.view.KeyEvent;
+import android.view.Display;
 import android.view.View;
 import android.view.Window;
 import android.view.inputmethod.CompletionInfo;
@@ -547,8 +551,41 @@ public class LatinIME extends InputMethodService implements
     }
 
     @Override
+    protected void attachBaseContext(final Context base) {
+        super.attachBaseContext(AppLanguage.INSTANCE.wrap(base));
+    }
+
+    // The base context gets the app language once, at start. When the user picks another language in
+    // the settings, the service keeps running, so from then on the changed language is applied here.
+    private String mUiLanguage; // null until the user changes the app language while the keyboard is running
+    private Resources mLocalizedResources;
+    private final SharedPreferences.OnSharedPreferenceChangeListener mUiLanguageListener = (prefs, key) -> {
+        if (!Settings.PREF_UI_LANGUAGE.equals(key)) return;
+        mUiLanguage = AppLanguage.INSTANCE.code(prefs);
+        mLocalizedResources = null;
+        mDisplayContext = KtxKt.getDisplayContext(this);
+        KeyboardSwitcher.getInstance().setThemeNeedsReload(); // the keyboard view is rebuilt with the new texts when it is shown next
+    };
+
+    @Override
+    public Resources getResources() {
+        if (mUiLanguage == null) return super.getResources();
+        if (mLocalizedResources == null)
+            mLocalizedResources = AppLanguage.INSTANCE.withLocale(getBaseContext(), new Locale(mUiLanguage)).getResources();
+        return mLocalizedResources;
+    }
+
+    @Override
+    public Context createDisplayContext(final Display display) {
+        final Context context = super.createDisplayContext(display);
+        if (mUiLanguage == null) return context;
+        return AppLanguage.INSTANCE.withLocale(context, new Locale(mUiLanguage));
+    }
+
+    @Override
     public void onCreate() {
         mSettings.startListener();
+        DeviceProtectedUtils.getSharedPreferences(this).registerOnSharedPreferenceChangeListener(mUiLanguageListener);
         KeyboardIconsSet.Companion.getInstance().loadIcons(this);
         mRichImm = RichInputMethodManager.getInstance();
         AudioAndHapticFeedbackManager.init(this);
@@ -706,6 +743,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onDestroy() {
+        DeviceProtectedUtils.getSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(mUiLanguageListener);
         mClipboardHistoryManager.onDestroy();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();

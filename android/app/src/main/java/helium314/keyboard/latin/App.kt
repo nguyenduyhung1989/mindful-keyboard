@@ -2,6 +2,10 @@
 package helium314.keyboard.latin
 
 import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Resources
+import helium314.keyboard.latin.utils.AppLanguage
 import android.os.Build
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
 import helium314.keyboard.latin.define.DebugFlags
@@ -16,10 +20,30 @@ import helium314.keyboard.latin.utils.upgradeToolbarPrefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class App : Application() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguage.wrap(base))
+    }
+
+    // the base context gets the app language once, at start; a later change by the user is applied here
+    private var uiLanguage: String? = null
+    private var localizedResources: Resources? = null
+    private val uiLanguageListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key != Settings.PREF_UI_LANGUAGE) return@OnSharedPreferenceChangeListener
+        uiLanguage = AppLanguage.code(prefs)
+        localizedResources = null
+    }
+
+    override fun getResources(): Resources {
+        val language = uiLanguage ?: return super.getResources()
+        return localizedResources ?: AppLanguage.withLocale(baseContext, Locale(language)).resources.also { localizedResources = it }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        prefs().registerOnSharedPreferenceChangeListener(uiLanguageListener)
         DebugFlags.init(this)
         FoldableUtils.init(this)
         Settings.init(this)

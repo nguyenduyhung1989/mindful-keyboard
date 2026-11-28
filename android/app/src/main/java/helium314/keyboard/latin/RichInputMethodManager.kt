@@ -15,6 +15,7 @@ import helium314.keyboard.compat.locale
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.LocaleUtils.getBestMatch
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.AppLanguage
 import helium314.keyboard.latin.utils.LanguageOnSpacebarUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ScriptUtils.script
@@ -146,7 +147,7 @@ class RichInputMethodManager private constructor() {
         val richSubtype = currentRichInputMethodSubtype
         val implicitlyEnabledSubtype = SubtypeSettings.isEnabled(richSubtype.rawSubtype)
                 && !SubtypeSettings.getEnabledSubtypes(false).contains(richSubtype.rawSubtype)
-        val systemLocale = context.resources.configuration.locale()
+        val systemLocale = AppLanguage.systemLocale()
         LanguageOnSpacebarUtils.onSubtypeChanged(richSubtype, implicitlyEnabledSubtype, systemLocale)
         LanguageOnSpacebarUtils.setEnabledSubtypes(SubtypeSettings.getEnabledSubtypes(true))
 

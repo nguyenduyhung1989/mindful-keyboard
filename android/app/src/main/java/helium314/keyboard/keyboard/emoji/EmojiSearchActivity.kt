@@ -3,6 +3,7 @@ package helium314.keyboard.keyboard.emoji
 
 import android.R.string.cancel
 import android.content.Context
+import helium314.keyboard.latin.utils.AppLanguage
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -136,6 +137,10 @@ class EmojiSearchActivity : ComponentActivity() {
     }
 
     @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         init()

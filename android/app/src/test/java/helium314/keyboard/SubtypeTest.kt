@@ -53,6 +53,9 @@ class SubtypeTest {
     @Test fun subtypeStaysEnabledOnEdits() {
         val prefs = latinIME.prefs()
         prefs.edit().putString(Settings.PREF_ADDITIONAL_SUBTYPES, "").apply() // clear it for convenience
+        // MindfulKey enables vi + en-US by default, so start from no enabled subtypes
+        prefs.edit().putString(Settings.PREF_ENABLED_SUBTYPES, "").apply()
+        SubtypeSettings.reloadEnabledSubtypes(latinIME)
 
         // edit enabled resource subtype
         val from = SubtypeSettings.getResourceSubtypesForLocale("es".constructLocale()).first()

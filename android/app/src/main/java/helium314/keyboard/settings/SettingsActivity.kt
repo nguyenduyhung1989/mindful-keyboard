@@ -2,6 +2,8 @@
 package helium314.keyboard.settings
 
 import android.content.Intent
+import android.content.Context
+import helium314.keyboard.latin.utils.AppLanguage
 import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Bundle
@@ -71,6 +73,10 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
     private val cachedDictionaryFile by lazy { File(this.cacheDir.path + File.separator + "temp_dict") }
     private val crashReportFiles = MutableStateFlow<List<File>>(emptyList())
     private var paused = true
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -247,6 +253,10 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
     }
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {
+        if (key == Settings.PREF_UI_LANGUAGE) {
+            recreate() // all texts of this screen have to be read again in the new language
+            return
+        }
         prefChanged()
     }
 }
