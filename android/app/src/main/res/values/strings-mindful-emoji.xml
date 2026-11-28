@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- Description of the emoji palette tab with special symbols. -->
+    <string name="spoken_description_emoji_category_special_symbols">Special symbols</string>
+    <!-- Description of the emoji palette tab with fancy Unicode letter styles. -->
+    <string name="spoken_description_emoji_category_fancy_text">Fancy text styles</string>
+    <!-- Description of the key that goes back to the list of fancy text styles. -->
+    <string name="spoken_description_fancy_text_back">Back to the list of styles</string>
+</resources>

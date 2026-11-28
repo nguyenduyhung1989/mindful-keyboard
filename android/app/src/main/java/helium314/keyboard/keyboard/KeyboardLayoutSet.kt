@@ -52,7 +52,9 @@ class KeyboardLayoutSet internal constructor(private val mContext: Context, priv
                 if (baseKeyboardLayoutSetElement == KeyboardElement.SYMBOLS) KeyboardElement.PHONE_SYMBOLS
                 else KeyboardElement.PHONE
             }
-            KeyboardMode.NUMBER, KeyboardMode.DATE, KeyboardMode.TIME, KeyboardMode.DATETIME -> KeyboardElement.NUMBER
+            // the 3x3 number keyboard setting replaces the number layout of plain number fields by the numpad
+            KeyboardMode.NUMBER -> if (Settings.getValues()?.mNumpad3x3 == true) KeyboardElement.NUMPAD else KeyboardElement.NUMBER
+            KeyboardMode.DATE, KeyboardMode.TIME, KeyboardMode.DATETIME -> KeyboardElement.NUMBER
             else -> baseKeyboardLayoutSetElement
         }
 
@@ -70,7 +72,9 @@ class KeyboardLayoutSet internal constructor(private val mContext: Context, priv
     }
 
     private fun getKeyboard(id: KeyboardId): Keyboard {
-        val ref = keyboardCache[id]
+        // the keys of the fancy text tab depend on the selected style, so they are never cached
+        val cacheable = id.element != KeyboardElement.EMOJI_FANCY_TEXT
+        val ref = if (cacheable) keyboardCache[id] else null
         val cachedKeyboard = ref?.get()
         if (cachedKeyboard != null) {
             if (DEBUG_CACHE) {
@@ -86,7 +90,7 @@ class KeyboardLayoutSet internal constructor(private val mContext: Context, priv
             builder.disableTouchPositionCorrectionDataForTest()
         }
         val keyboard = builder.build()
-        keyboardCache[id] = SoftReference<Keyboard>(keyboard)
+        if (cacheable) keyboardCache[id] = SoftReference<Keyboard>(keyboard)
         if (!mParams.isSpellChecker
             && (id.element == KeyboardElement.ALPHABET || id.element == KeyboardElement.ALPHABET_AUTOMATIC_SHIFTED)
         ) {

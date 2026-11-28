@@ -125,7 +125,7 @@ fun createCorrectionSettings(context: Context) = listOf(
                 stringResource(R.string.vietnamese_input_simple_telex_2) to VietnameseConfig.INPUT_SIMPLE_TELEX_2,
             ),
             Defaults.PREF_VIETNAMESE_INPUT_TYPE
-        )
+        ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() } // VNI marks on the number keys
     },
     Setting(context, Settings.PREF_VIETNAMESE_TONE_PLACEMENT, R.string.vietnamese_tone_placement) {
         ListPreference(

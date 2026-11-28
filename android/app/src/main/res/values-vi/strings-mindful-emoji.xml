@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="spoken_description_emoji_category_special_symbols">Ký hiệu đặc biệt</string>
+    <string name="spoken_description_emoji_category_fancy_text">Chữ nghệ thuật</string>
+    <string name="spoken_description_fancy_text_back">Quay lại danh sách kiểu chữ</string>
+</resources>

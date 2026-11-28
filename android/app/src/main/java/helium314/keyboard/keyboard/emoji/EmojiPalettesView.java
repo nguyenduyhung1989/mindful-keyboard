@@ -311,8 +311,14 @@ public final class EmojiPalettesView extends LinearLayout
      */
     @Override
     public void onReleaseKey(final Key key) {
-        addRecentKey(key);
         final int code = key.getCode();
+        if (FancyTextStyles.isSelectorCode(code)) {
+            // style chooser / back key of the "Aa" tab: no text is entered, and it does not belong into the recents
+            selectFancyTextStyle(FancyTextStyles.styleOfCode(code));
+            mKeyboardActionListener.onReleaseKey(code, false);
+            return;
+        }
+        addRecentKey(key);
         if (code == KeyCode.MULTIPLE_CODE_POINTS) {
             // todo: when we enter some emoticons, e.g. :-D, inline emoji search is triggered and emoji view is closed
             //  (one more instance of "emoji search should recognize emoticons", but in this case could be fixed in other ways)
@@ -329,6 +335,15 @@ public final class EmojiPalettesView extends LinearLayout
     public void onRemoveRecentsKey(Key key)
     {
         getRecentsKeyboard().removeRecentsKey(key);
+    }
+
+    /** shows the letters of the style on the "Aa" tab, or the list of styles if the style is null */
+    private void selectFancyTextStyle(final FancyTextStyle style) {
+        mEmojiCategory.setFancyTextStyle(style);
+        post(() -> { // not while the key that triggered this is still being released
+            mPager.getAdapter().notifyItemChanged(mEmojiCategory.getTabIdFromCategoryId(EmojiCategory.Category.FANCY_TEXT));
+            updateEmojiCategoryPageIdView();
+        });
     }
 
     private void clearRecentKeys() {

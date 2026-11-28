@@ -76,6 +76,7 @@ fun getHintIcon(popupSet: PopupSet<*>?, params: KeyboardParams, label: String): 
     KeySpecParser.getIconName(getHintText(popupSet, params, label))
 
 private fun getHintText(popupSet: PopupSet<*>?, params: KeyboardParams, label: String): String? {
+    popupSet?.fixedHint?.let { return it }
     var hintLabel: String? = null
     for (type in params.mPopupKeyHintOrder) {
         when (type) {

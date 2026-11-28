@@ -98,8 +98,18 @@ interface VietnameseKeyEngine {
 object VietnameseNativeEngine : VietnameseKeyEngine {
     private var appliedConfig: VietnameseConfig? = null
 
-    init {
+    /**
+     * Whether the native engine could be loaded. When it cannot (e.g. JVM unit tests, a missing ABI),
+     * the Vietnamese combiner is not used and the keyboard keeps working without Vietnamese conversion
+     * instead of crashing.
+     */
+    @JvmStatic
+    val isAvailable: Boolean = try {
         System.loadLibrary("jni_openkey")
+        true
+    } catch (e: UnsatisfiedLinkError) {
+        helium314.keyboard.latin.utils.Log.e("VietnameseNativeEngine", "cannot load jni_openkey, Vietnamese conversion disabled", e)
+        false
     }
 
     @JvmStatic

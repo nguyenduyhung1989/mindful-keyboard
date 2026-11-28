@@ -174,12 +174,13 @@
     <string name="label_resize_onehanded_key" tools:keep="@string/label_resize_onehanded_key">Thay đổi kích thước chế độ 1 tay</string>
     <string name="add_new_dictionary_title">Thêm từ điển từ file</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Màu tối hơn</string>
-    <string name="number_row_summary">Luôn hiển thị số hàng</string>
+    <string name="number_row_summary">Luôn hiện, tự động theo kích thước màn hình hoặc luôn ẩn hàng phím số</string>
     <string name="center_suggestion_text_to_enter">Luôn hiển thị chữ được gợi ý ở giữa</string>
     <string name="layout_symbols_arabic" tools:keep="@string/layout_symbols_arabic">Ký hiệu (tiếng Ả Rập)</string>
     <string name="layout_symbols_shifted" tools:keep="@string/layout_symbols_shifted">Ký hiệu khác</string>
     <string name="layout_number_row_basic" tools:keep="@string/layout_number_row_basic">Số hàng (cơ bản)</string>
-    <string name="abbreviation_unit_minutes">nhỏ nhất %s</string>
+    <string name="abbreviation_unit_minutes">%s phút</string>
+    <string name="abbreviation_unit_hours">%s giờ</string>
     <string name="dictionary_settings_category">Từ điển</string>
     <string name="prefs_force_incognito_mode_summary">Tắt trình học từ mới</string>
     <string name="layout_number_row" tools:keep="@string/layout_number_row">Số hàng</string>
@@ -188,7 +189,7 @@
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Màu tối</string>
     <string name="prefs_font_scale">Tỉ lệ phông chữ của bàn phím</string>
     <string name="language_and_layouts_title">Ngôn ngữ và bố cục</string>
-    <string name="number_row">Số hàng</string>
+    <string name="number_row">Hàng phím số</string>
     <string name="layout_in_use">Cảnh báo: Bố cục này đang được sử dụng</string>
     <string name="show_emoji_descriptions">Hiển thị mô tả biểu tượng cảm xúc khi nhấn giữ</string>
     <string name="settings_no_limit">Không giới hạn</string>
@@ -259,4 +260,19 @@
     <string name="vietnamese_macro_phrase_hint">Nội dung hiện ra thay cho phím tắt, ví dụ: Việt Nam. Có thể có dấu cách và dấu tiếng Việt.</string>
     <string name="vietnamese_macro_error_invalid">Phím tắt phải bắt đầu bằng chữ cái a-z và chỉ gồm chữ cái a-z và số.</string>
     <string name="vietnamese_macro_error_taken">Phím tắt này đã có.</string>
+
+    <!-- Hàng phím số, danh sách biểu cảm, chữ hoa và bàn phím số -->
+    <string name="number_row_mode_always">Luôn hiện</string>
+    <string name="number_row_mode_auto">Tự động theo kích thước màn hình</string>
+    <string name="number_row_mode_never">Luôn ẩn</string>
+    <string name="number_row_emoji_list">Danh sách biểu cảm</string>
+    <string name="number_row_emoji_list_summary">10 biểu cảm gắn với các phím số 1 đến 0, hiện ra khi nhấn giữ phím số</string>
+    <string name="number_row_emoji_list_dialog_info">Chọn một ô, rồi chạm vào biểu cảm bên dưới hoặc gõ biểu cảm vào ô nhập.</string>
+    <string name="number_row_emoji_list_type_hint">Gõ hoặc dán biểu cảm</string>
+    <string name="number_row_vni_hints">Thêm dấu trên các phím số</string>
+    <string name="number_row_vni_hints_summary">Hiện dấu nhỏ trên các phím số khi gõ tiếng Việt kiểu VNI</string>
+    <string name="always_uppercase_labels">Luôn hiển thị chữ hoa</string>
+    <string name="always_uppercase_labels_summary">Chữ trên các phím luôn in hoa, kể cả khi không bấm Shift</string>
+    <string name="numpad_3x3">Bàn phím số 3x3</string>
+    <string name="numpad_3x3_summary">Dùng bàn phím số 3x3 cho các ô chỉ nhập số</string>
 </resources>

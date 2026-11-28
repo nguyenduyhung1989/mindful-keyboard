@@ -1,0 +1,24 @@
+<!--
+    "Aa" icon, drawn for MindfulKey
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:height="24dp"
+    android:width="24dp"
+    android:viewportHeight="24"
+    android:viewportWidth="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M2.5,19 L8,5 L13.5,19 M4.6,14 H11.4"/>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M21.2,15.2 A3.4,3.4 0 1 1 14.4,15.2 A3.4,3.4 0 1 1 21.2,15.2 M21.2,11.8 V19"/>
+</vector>

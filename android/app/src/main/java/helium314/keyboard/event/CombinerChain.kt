@@ -43,7 +43,7 @@ class CombinerChain(initialText: String, combiningSpec: String) {
             mCombiners.add(HangulCombiner())
         else if (combiningSpec == "bn_khipro")
             mCombiners.add(BnKhiproCombiner())
-        else if (combiningSpec == VIETNAMESE_SPEC)
+        else if (combiningSpec == VIETNAMESE_SPEC && VietnameseNativeEngine.isAvailable)
             mCombiners.add(VietnameseCombiner())
     }
 

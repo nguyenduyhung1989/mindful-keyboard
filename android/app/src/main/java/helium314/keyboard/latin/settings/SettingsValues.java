@@ -34,10 +34,14 @@ import helium314.keyboard.latin.permissions.PermissionsUtil;
 import helium314.keyboard.latin.utils.FoldableUtils;
 import helium314.keyboard.latin.utils.InputTypeUtils;
 import helium314.keyboard.latin.utils.JniUtils;
+import helium314.keyboard.latin.utils.NumberRowEmojis;
+import helium314.keyboard.latin.utils.NumberRowMode;
 import helium314.keyboard.latin.utils.ScriptUtils;
+import helium314.keyboard.latin.utils.SubtypeLocaleUtils;
 import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeUtilsKt;
 import helium314.keyboard.latin.utils.ToolbarMode;
+import helium314.keyboard.latin.utils.VniNumberHints;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -73,6 +77,13 @@ public class SettingsValues {
     public final boolean mShowsNumberRowInSymbols;
     public final boolean mLocalizedNumberRow;
     public final boolean mShowNumberRowHints;
+    /** the 10 emoji assigned to the keys 1 to 0 of the number row (popup keys) */
+    @NonNull
+    public final List<String> mNumberRowEmojis;
+    /** whether the small VNI tone marks are shown on the number keys (setting enabled and VNI active) */
+    public final boolean mShowVniNumberHints;
+    public final boolean mAlwaysUppercaseLabels;
+    public final boolean mNumpad3x3;
     public final boolean mShowsHints;
     public final boolean mShowsPopupHints;
     public final boolean mShowTldPopupKeys;
@@ -206,7 +217,18 @@ public class SettingsValues {
         mLanguageSwitchKeyToOtherImes = languagePref.equals("input_method") || languagePref.equals("both");
         mLanguageSwitchKeyToOtherSubtypes = mIsLocked || languagePref.equals("internal") || languagePref.equals("both");
         mShowsLanguageSwitchKey = prefs.getBoolean(Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY, Defaults.PREF_SHOW_LANGUAGE_SWITCH_KEY);
-        mShowsNumberRow = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW);
+        final NumberRowMode numberRowMode = NumberRowMode.Companion.resolve(
+                prefs.getString(Settings.PREF_NUMBER_ROW_MODE, null),
+                prefs.contains(Settings.PREF_SHOW_NUMBER_ROW) ? prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, false) : null);
+        mShowsNumberRow = NumberRowMode.Companion.showsNumberRow(numberRowMode, res.getConfiguration().screenHeightDp);
+        mNumberRowEmojis = NumberRowEmojis.INSTANCE.parse(
+                prefs.getString(Settings.PREF_NUMBER_ROW_EMOJIS, Defaults.PREF_NUMBER_ROW_EMOJIS));
+        mAlwaysUppercaseLabels = prefs.getBoolean(Settings.PREF_ALWAYS_UPPERCASE_LABELS, Defaults.PREF_ALWAYS_UPPERCASE_LABELS);
+        mNumpad3x3 = prefs.getBoolean(Settings.PREF_NUMPAD_3X3, Defaults.PREF_NUMPAD_3X3);
+        mShowVniNumberHints = VniNumberHints.INSTANCE.isActive(
+                prefs.getBoolean(Settings.PREF_NUMBER_ROW_VNI_HINTS, Defaults.PREF_NUMBER_ROW_VNI_HINTS),
+                "vietnamese".equals(SubtypeLocaleUtils.INSTANCE.getCombiningRulesExtraValue(selectedSubtype)),
+                prefs.getInt(Settings.PREF_VIETNAMESE_INPUT_TYPE, Defaults.PREF_VIETNAMESE_INPUT_TYPE));
         mShowsNumberRowInSymbols = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS, Defaults.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS);
         mLocalizedNumberRow = SubtypeUtilsKt.getHasLocalizedNumberRow(selectedSubtype, prefs);
         mShowNumberRowHints = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW_HINTS, Defaults.PREF_SHOW_NUMBER_ROW_HINTS);

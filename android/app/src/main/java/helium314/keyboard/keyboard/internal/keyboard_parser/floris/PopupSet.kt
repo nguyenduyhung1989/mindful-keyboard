@@ -30,6 +30,8 @@ open class PopupSet<T : AbstractKeyData>(
     // todo: this is mutable... bad idea because we cache instances of this over multiple keyboards (see LayoutParser where this is cleaned up...)
     var numberLabel: String? = null
     var symbol: String? = null // maybe list of keys?
+    /** hint label that is always used if set, regardless of the hint order (e.g. VNI marks on the number row) */
+    var fixedHint: String? = null
 
     fun <U : AbstractKeyData> merge(other: PopupSet<U>?): PopupSet<out AbstractKeyData> {
         if (other == null || other.isEmpty()) return this

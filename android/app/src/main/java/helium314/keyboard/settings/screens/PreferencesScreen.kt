@@ -2,6 +2,7 @@
 package helium314.keyboard.settings.screens
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.media.AudioManager
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -17,12 +18,14 @@ import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.NumberRowMode
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.Setting
+import helium314.keyboard.settings.preferences.EmojiListPreference
 import helium314.keyboard.settings.preferences.ReorderSwitchPreference
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.SettingsActivity
@@ -42,6 +45,7 @@ fun PreferencesScreen(
     if ((b?.value ?: 0) < 0)
         Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
     val clipboardHistoryEnabled = prefs.getBoolean(Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY)
+    val numberRowMode = currentNumberRowMode(prefs)
     val items = listOf(
         R.string.settings_category_input,
         Settings.PREF_SHOW_HINTS,
@@ -63,13 +67,17 @@ fun PreferencesScreen(
         Settings.PREF_SAVE_SUBTYPE_PER_APP,
         Settings.PREF_SHOW_EMOJI_DESCRIPTIONS,
         R.string.settings_category_additional_keys,
-        Settings.PREF_SHOW_NUMBER_ROW,
+        Settings.PREF_NUMBER_ROW_MODE,
+        Settings.PREF_NUMBER_ROW_EMOJIS,
+        Settings.PREF_NUMBER_ROW_VNI_HINTS,
+        Settings.PREF_ALWAYS_UPPERCASE_LABELS,
+        Settings.PREF_NUMPAD_3X3,
         if (SubtypeSettings.getEnabledSubtypes(true).any { it.locale().language in localesWithLocalizedNumberRow })
             Settings.PREF_LOCALIZED_NUMBER_ROW else null,
         if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)
-            && prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW))
+            && numberRowMode != NumberRowMode.NEVER)
             Settings.PREF_SHOW_NUMBER_ROW_HINTS else null,
-        if (!prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW))
+        if (numberRowMode != NumberRowMode.ALWAYS)
             Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS else null,
         Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY,
         Settings.PREF_LANGUAGE_SWITCH_KEY,
@@ -128,8 +136,28 @@ fun createPreferencesSettings(context: Context) = listOf(
     Setting(context, Settings.PREF_SHOW_EMOJI_DESCRIPTIONS, R.string.show_emoji_descriptions) {
         SwitchPreferenceWithEmojiDictWarning(it, Defaults.PREF_SHOW_EMOJI_DESCRIPTIONS)
     },
-    Setting(context, Settings.PREF_SHOW_NUMBER_ROW, R.string.number_row, R.string.number_row_summary) {
-        SwitchPreference(it, Defaults.PREF_SHOW_NUMBER_ROW) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    Setting(context, Settings.PREF_NUMBER_ROW_MODE, R.string.number_row, R.string.number_row_summary) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.number_row_mode_always) to NumberRowMode.ALWAYS.pref,
+                stringResource(R.string.number_row_mode_auto) to NumberRowMode.AUTO.pref,
+                stringResource(R.string.number_row_mode_never) to NumberRowMode.NEVER.pref,
+            ),
+            currentNumberRowMode(LocalContext.current.prefs()).pref // shows the effective value also if only the old setting exists
+        ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_NUMBER_ROW_EMOJIS, R.string.number_row_emoji_list, R.string.number_row_emoji_list_summary) {
+        EmojiListPreference(it)
+    },
+    Setting(context, Settings.PREF_NUMBER_ROW_VNI_HINTS, R.string.number_row_vni_hints, R.string.number_row_vni_hints_summary) {
+        SwitchPreference(it, Defaults.PREF_NUMBER_ROW_VNI_HINTS) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_ALWAYS_UPPERCASE_LABELS, R.string.always_uppercase_labels, R.string.always_uppercase_labels_summary) {
+        SwitchPreference(it, Defaults.PREF_ALWAYS_UPPERCASE_LABELS) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_NUMPAD_3X3, R.string.numpad_3x3, R.string.numpad_3x3_summary) {
+        SwitchPreference(it, Defaults.PREF_NUMPAD_3X3) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS, R.string.number_row_in_symbols) {
         SwitchPreference(it, Defaults.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
@@ -181,10 +209,12 @@ fun createPreferencesSettings(context: Context) = listOf(
             key = setting.key,
             default = Defaults.PREF_CLIPBOARD_HISTORY_RETENTION_TIME,
             description = {
-                if (it > 120) stringResource(R.string.settings_no_limit)
+                if (it > Defaults.CLIPBOARD_RETENTION_NO_LIMIT_MINUTES) stringResource(R.string.settings_no_limit)
+                else if (it % 60 == 0) stringResource(R.string.abbreviation_unit_hours, (it / 60).toString())
                 else stringResource(R.string.abbreviation_unit_minutes, it.toString())
             },
-            range = 1f..121f,
+            range = 15f..1455f,
+            stepSize = 15,
         ) { ClipboardDao.getInstance(ctx)?.clearOldClips(true) }
     },
     Setting(context, Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST, R.string.clipboard_history_pinned_first) {
@@ -236,6 +266,12 @@ fun createPreferencesSettings(context: Context) = listOf(
             onValueChanged = { it?.let { audioManager.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, it) } }
         )
     },
+)
+
+/** Number row mode from the preferences, taking the boolean setting of older versions into account. */
+private fun currentNumberRowMode(prefs: SharedPreferences) = NumberRowMode.resolve(
+    prefs.getString(Settings.PREF_NUMBER_ROW_MODE, null),
+    if (prefs.contains(Settings.PREF_SHOW_NUMBER_ROW)) prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, false) else null
 )
 
 private val localesWithLocalizedNumberRow = listOf("ar", "bn", "ckb", "fa", "gu", "hi", "kn", "mr", "ne", "th", "ur")

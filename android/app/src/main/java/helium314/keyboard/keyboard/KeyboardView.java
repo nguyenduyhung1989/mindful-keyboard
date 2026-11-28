@@ -39,6 +39,7 @@ import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
+import helium314.keyboard.latin.utils.KeyLabelCase;
 import helium314.keyboard.latin.utils.TypefaceUtils;
 
 import java.util.HashSet;
@@ -90,6 +91,7 @@ public class KeyboardView extends View {
     private Bitmap mOffscreenBuffer;
     /** Flag for whether the key hints should be displayed */
     private boolean mShowsHints;
+    private boolean mAlwaysUppercaseLabels;
     /** Scale for downscaling icons and fixed size backgrounds if keyboard height is set below 80% */
     private float mIconScaleFactor;
     /** The canvas for the above mutable keyboard bitmap */
@@ -286,6 +288,9 @@ public class KeyboardView extends View {
         }
 
         mShowsHints = Settings.getValues().mShowsHints;
+        // letters are only changed on the main keyboard, not in popups or the emoji view
+        mAlwaysUppercaseLabels = Settings.getValues().mAlwaysUppercaseLabels
+                && !(this instanceof PopupKeysKeyboardView) && !(this instanceof EmojiPageKeyboardView);
         final float scale = Settings.getValues().mKeyboardHeightScale;
         mIconScaleFactor = scale < 0.8f ? scale + 0.2f : 1f;
         final Paint paint = mPaint;
@@ -389,7 +394,12 @@ public class KeyboardView extends View {
                 : key.getIcon(keyboard.mIconsSet, params.mAnimAlpha);
         float labelX = centerX;
         float labelBaseline = centerY;
-        final String label = key.getLabel();
+        final String keyLabel = key.getLabel();
+        final String label = mAlwaysUppercaseLabels && keyboard != null
+                && KeyLabelCase.INSTANCE.isEligible(keyLabel, keyboard.mId.getElement().isAlphabet(),
+                        key.getBackgroundType() == Key.BACKGROUND_TYPE_NORMAL)
+                ? KeyLabelCase.INSTANCE.display(keyLabel, keyboard.mId.getLocale())
+                : keyLabel;
         if (label != null) {
             paint.setTypeface(KeyboardTypeface.resolve(label, key.selectTypeface(params)));
             paint.setTextSize(key.selectTextSize(params) * mFontSizeMultiplier);

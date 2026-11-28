@@ -163,6 +163,13 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_SHOW_NUMBER_ROW_IN_SYMBOLS = "show_number_row_in_symbols";
     public static final String PREF_LOCALIZED_NUMBER_ROW = "localized_number_row";
     public static final String PREF_SHOW_NUMBER_ROW_HINTS = "show_number_row_hints";
+    /** number row visibility, one of NumberRowMode: "always", "auto", "never" */
+    public static final String PREF_NUMBER_ROW_MODE = "number_row_mode";
+    /** the 10 emoji of the "emoji list", assigned to the keys 1 to 0 of the number row (as popup keys) */
+    public static final String PREF_NUMBER_ROW_EMOJIS = "number_row_emojis";
+    public static final String PREF_NUMBER_ROW_VNI_HINTS = "number_row_vni_hints";
+    public static final String PREF_ALWAYS_UPPERCASE_LABELS = "always_uppercase_labels";
+    public static final String PREF_NUMPAD_3X3 = "numpad_3x3";
     public static final String PREF_CUSTOM_CURRENCY_KEY = "custom_currency_key";
 
     public static final String PREF_SHOW_HINTS = "show_hints";

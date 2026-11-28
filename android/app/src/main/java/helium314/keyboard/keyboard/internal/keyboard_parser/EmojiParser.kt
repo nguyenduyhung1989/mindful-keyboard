@@ -5,6 +5,7 @@ import android.content.Context
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.Key.KeyParams
 import helium314.keyboard.keyboard.KeyboardElement
+import helium314.keyboard.keyboard.emoji.FancyTextStyles
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
@@ -32,6 +33,9 @@ class EmojiParser(private val params: KeyboardParams, private val context: Conte
         } else {
             loadEmojiFile(emojiFileName, context)
         }
+        if (params.mId.element == KeyboardElement.EMOJI_FANCY_TEXT) return parseFancyText()
+        if (params.mId.element == KeyboardElement.EMOJI_SPECIAL_SYMBOLS) // one group of symbols per line
+            return parseEmojis(emojiLines.flatMap { it.split(" ") }.map { it.trim() }.filter { it.isNotEmpty() }.distinct())
         if (params.mId.element == KeyboardElement.EMOJI_PEOPLE) {
             loadEmojiDefaultVersionsAndPopupSpecs(context, emojiLines)
             return parseEmojis(emojiLines.map { line -> getEmojiDefaultVersion(line.splitOnWhitespace().first()) })
@@ -39,15 +43,28 @@ class EmojiParser(private val params: KeyboardParams, private val context: Conte
         return parseEmojis(emojiLines)
     }
 
-    private fun parseEmojis(emojis: List<String>): ArrayList<ArrayList<KeyParams>> {
-        val row = ArrayList<KeyParams>(emojis.size)
+    /** The Aa tab shows either a chooser with one key per style, or a back key and the characters of the selected style. */
+    private fun parseFancyText(): ArrayList<ArrayList<KeyParams>> {
+        val style = FancyTextStyles.byId(context.prefs().getString(FancyTextStyles.PREF_STYLE, ""))
+        val keys = if (style == null) {
+            FancyTextStyles.all.map { KeyParams(it.sample, FancyTextStyles.codeOfStyle(it), null, null, Key.LABEL_FLAGS_FONT_NORMAL, params) }
+        } else {
+            listOf(KeyParams(FANCY_BACK_LABEL, FancyTextStyles.KEY_CODE_BACK, null, null, Key.LABEL_FLAGS_FONT_NORMAL, params)) +
+                style.characters.map { KeyParams(it, it.getCode(), null, null, Key.LABEL_FLAGS_FONT_NORMAL, params) }
+        }
+        return layoutRow(keys)
+    }
+
+    private fun parseEmojis(emojis: List<String>) = layoutRow(emojis.mapNotNull { parseEmojiKeyNew(it) })
+
+    private fun layoutRow(keys: List<KeyParams>): ArrayList<ArrayList<KeyParams>> {
+        val row = ArrayList<KeyParams>(keys.size)
         var currentX = params.mLeftPadding.toFloat()
         val currentY = params.mTopPadding.toFloat() // no need to ever change, assignment to rows into rows is done in DynamicGridKeyboard
 
         val (keyWidth, keyHeight) = getEmojiKeyDimensions(params, context)
 
-        emojis.forEach { emoji ->
-            val keyParams = parseEmojiKeyNew(emoji) ?: return@forEach
+        keys.forEach { keyParams ->
             keyParams.xPos = currentX
             keyParams.yPos = currentY
             keyParams.mAbsoluteWidth = keyWidth
@@ -140,6 +157,7 @@ private fun getEmojiFileName(category: KeyboardElement) = when (category) {
     KeyboardElement.EMOJI_SYMBOLS -> "SYMBOLS.txt"
     KeyboardElement.EMOJI_FLAGS -> "FLAGS.txt"
     KeyboardElement.EMOJI_EMOTICONS -> "EMOTICONS.txt"
+    KeyboardElement.EMOJI_SPECIAL_SYMBOLS -> "SPECIAL_SYMBOLS.txt"
     else -> null
 }
 
@@ -147,6 +165,7 @@ private fun loadEmojiFile(emojiFileName: String, context: Context): List<String>
     context.assets.open("emoji/$emojiFileName").reader().use { it.readLines() }
 
 const val EMOJI_HINT_LABEL = "◥"
+private const val FANCY_BACK_LABEL = "←"
 
 private var defaultSkinTone: String? = null
 private val emojiDefaultVersions: MutableMap<String, String> = mutableMapOf()

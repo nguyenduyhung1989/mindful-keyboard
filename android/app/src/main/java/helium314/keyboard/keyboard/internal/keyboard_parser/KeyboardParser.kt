@@ -18,8 +18,10 @@ import helium314.keyboard.latin.common.isEmoji
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.LayoutType
+import helium314.keyboard.latin.utils.NumberRowEmojis
 import helium314.keyboard.latin.utils.POPUP_KEYS_LAYOUT
 import helium314.keyboard.latin.utils.POPUP_KEYS_NUMBER
+import helium314.keyboard.latin.utils.VniNumberHints
 import helium314.keyboard.latin.utils.replaceFirst
 import helium314.keyboard.latin.utils.splitAt
 import helium314.keyboard.latin.utils.sumOf
@@ -105,9 +107,13 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         if (element.isAlphabet)
             addSymbolPopupKeys(baseKeys)
         if (element.isAlphaOrSymbol && params.mId.numberRowEnabled) {
-            val newLabelFlags = defaultLabelFlags or
-                    if (Settings.getValues().mShowNumberRowHints) 0 else Key.LABEL_FLAGS_DISABLE_HINT_LABEL
-            baseKeys.add(0, numberRow.mapTo(mutableListOf()) { it.copy(newLabelFlags = newLabelFlags) })
+            val showHints = Settings.getValues().mShowNumberRowHints
+            baseKeys.add(0, numberRow.mapTo(mutableListOf()) {
+                // keys with a fixed hint (VNI marks) always show it
+                val newLabelFlags = defaultLabelFlags or
+                        if (showHints || it.popup.fixedHint != null) 0 else Key.LABEL_FLAGS_DISABLE_HINT_LABEL
+                it.copy(newLabelFlags = newLabelFlags)
+            })
         }
         if (!params.mAllowRedundantPopupKeys)
             params.baseKeys = baseKeys.flatMap { row -> row.map { it.toKeyParams(params) } }
@@ -303,6 +309,23 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
     }
 
     private fun getNumberRow(): MutableList<KeyData> {
+        val row = getLocalizedNumberRow()
+        val sv = Settings.getValues()
+        val showVniHints = params.mId.numberRowEnabled && sv.mShowVniNumberHints
+        // emoji list: the emoji of each digit key is added as first popup key
+        // (always a new popup set, so the cached layout is not modified)
+        for (i in row.indices) {
+            val key = row[i]
+            val digit = key.label.toIntOrNull() ?: continue
+            val emoji = NumberRowEmojis.forDigit(sv.mNumberRowEmojis, digit) ?: continue
+            val popup = SimplePopups(listOf(emoji)).merge(key.popup)
+            if (showVniHints) popup.fixedHint = VniNumberHints.forDigit(digit)
+            row[i] = key.copy(newPopup = popup)
+        }
+        return row
+    }
+
+    private fun getLocalizedNumberRow(): MutableList<KeyData> {
         val row = LayoutParser.parseLayout(LayoutType.NUMBER_ROW, params, context).first()
         val localizedNumbers = params.mLocaleKeyboardInfos.localizedNumberKeys
         if (localizedNumbers?.size != 10) return row

@@ -119,6 +119,7 @@
     <string name="abbreviation_unit_milliseconds">%s ms</string>
     <!-- Units abbreviation for the duration (minutes) -->
     <string name="abbreviation_unit_minutes">%s min</string>
+    <string name="abbreviation_unit_hours">%s h</string>
     <!-- The text that represents the current settings value is the system default -->
     <string name="settings_system_default">System default</string>
     <!-- The text that represents an unlimited delay -->
@@ -333,7 +334,7 @@
     <!-- Title of the setting to enable number row -->
     <string name="number_row">Number row</string>
     <!-- Description of the settings to enable number row -->
-    <string name="number_row_summary">Always show number row</string>
+    <string name="number_row_summary">Show the number row always, automatically depending on screen size, or never</string>
     <!-- Title of the setting to replace the top row in symbols layout with number row -->
     <string name="number_row_in_symbols">Show number row in symbols view</string>
     <!-- Title of the setting to localize number row -->
@@ -1348,4 +1349,19 @@ New dictionary:
     <string name="gesture_data_swipe_o_scope">Tool for visualizing gesture data: &lt;a href=%s&gt;Swipe-O-Scope&lt;/a&gt;</string>
 
     <!-- new strings should go above the section for gesture data gathering -->
+
+    <!-- Number row, emoji list, labels and numpad (Laban-like keys settings) -->
+    <string name="number_row_mode_always">Always show</string>
+    <string name="number_row_mode_auto">Automatic, depending on screen size</string>
+    <string name="number_row_mode_never">Always hide</string>
+    <string name="number_row_emoji_list">Emoji list</string>
+    <string name="number_row_emoji_list_summary">10 emoji for the number keys 1 to 0, shown when long-pressing a number key</string>
+    <string name="number_row_emoji_list_dialog_info">Select a slot, then tap an emoji below or type one in the text field.</string>
+    <string name="number_row_emoji_list_type_hint">Type or paste an emoji</string>
+    <string name="number_row_vni_hints">Marks on the number keys</string>
+    <string name="number_row_vni_hints_summary">Show small tone and letter marks on the number keys when typing Vietnamese with VNI</string>
+    <string name="always_uppercase_labels">Always show uppercase letters</string>
+    <string name="always_uppercase_labels_summary">Show the letters on the keys in uppercase even when Shift is not pressed</string>
+    <string name="numpad_3x3">3x3 number keyboard</string>
+    <string name="numpad_3x3_summary">Use the 3x3 number keyboard for number input fields</string>
 </resources>

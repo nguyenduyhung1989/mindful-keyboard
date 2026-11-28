@@ -36,7 +36,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
     private val maxRecentsKeyCount = context.resources.getInteger(R.integer.config_emoji_keyboard_max_recents_key_count)
 
     private val categoryTabIconId = IntArray(Category.entries.size) { i ->
-        emojiPaletteViewAttr.getResourceId(Category.entries[i].iconAttr, 0)
+        val category = Category.entries[i]
+        if (category.iconRes != 0) category.iconRes else emojiPaletteViewAttr.getResourceId(category.iconAttr, 0)
     }
 
     val shownCategories = listOfNotNull(
@@ -50,7 +51,9 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         CategoryProperties(Category.OBJECTS),
         CategoryProperties(Category.SYMBOLS),
         if (canShowFlagEmoji()) CategoryProperties(Category.FLAGS) else null,
-        CategoryProperties(Category.EMOTICONS)
+        CategoryProperties(Category.EMOTICONS),
+        CategoryProperties(Category.SPECIAL_SYMBOLS),
+        CategoryProperties(Category.FANCY_TEXT)
     )
 
     private val categoryKeyboardMap = ConcurrentHashMap<Long, DynamicGridKeyboard>()
@@ -81,6 +84,16 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         if (currentCategoryPageId >= computeCategoryPageCount(currentCategory)) {
             currentCategoryPageId = 0
         }
+    }
+
+    /** switches the Aa tab between the style chooser (null) and the letters of a style, and drops the pages of the old content */
+    fun setFancyTextStyle(style: FancyTextStyle?) {
+        prefs.edit { putString(FancyTextStyles.PREF_STYLE, style?.id ?: "") }
+        synchronized(categoryKeyboardMap) {
+            categoryKeyboardMap.keys.removeAll { it shr Integer.SIZE == Category.FANCY_TEXT.ordinal.toLong() }
+        }
+        shownCategories.firstOrNull { it.category == Category.FANCY_TEXT }?.mPageCount = -1
+        currentCategoryPageId = 0
     }
 
     fun clearKeyboardCache() {
@@ -170,7 +183,8 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         return MAX_LINE_COUNT_PER_PAGE * tempKeyboard.occupiedColumnCount
     }
 
-    enum class Category(val element: KeyboardElement, val iconAttr: Int) {
+    // new categories must be added at the end, the ordinal is stored in the preferences
+    enum class Category(val element: KeyboardElement, val iconAttr: Int, val iconRes: Int = 0) {
         RECENTS(KeyboardElement.EMOJI_RECENTS, R.styleable.EmojiPalettesView_iconEmojiRecentsTab),
         SMILEYS(KeyboardElement.EMOJI_SMILEYS, R.styleable.EmojiPalettesView_iconEmojiSmileysTab),
         PEOPLE(KeyboardElement.EMOJI_PEOPLE, R.styleable.EmojiPalettesView_iconEmojiPeopleTab),
@@ -181,7 +195,9 @@ internal class EmojiCategory(private val context: Context, private val layoutSet
         OBJECTS(KeyboardElement.EMOJI_OBJECTS, R.styleable.EmojiPalettesView_iconEmojiObjectsTab),
         SYMBOLS(KeyboardElement.EMOJI_SYMBOLS, R.styleable.EmojiPalettesView_iconEmojiSymbolsTab),
         FLAGS(KeyboardElement.EMOJI_FLAGS, R.styleable.EmojiPalettesView_iconEmojiFlagsTab),
-        EMOTICONS(KeyboardElement.EMOJI_EMOTICONS, R.styleable.EmojiPalettesView_iconEmojiEmoticonsTab)
+        EMOTICONS(KeyboardElement.EMOJI_EMOTICONS, R.styleable.EmojiPalettesView_iconEmojiEmoticonsTab),
+        SPECIAL_SYMBOLS(KeyboardElement.EMOJI_SPECIAL_SYMBOLS, 0, R.drawable.ic_emoji_special_symbols),
+        FANCY_TEXT(KeyboardElement.EMOJI_FANCY_TEXT, 0, R.drawable.ic_emoji_fancy_text)
     }
 
     companion object {

@@ -708,6 +708,11 @@ private object AppUpgrade {
                 prefs.edit { remove("emoji_recent_keys")  }
             }
         }
+        if (oldVersion <= 4201) {
+            // clipboard retention now goes up to 24 hours, "no limit" moved from 121 to above 1440 minutes
+            if (prefs.getInt(Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME, -1) == 121)
+                prefs.edit { putInt(Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME, Defaults.CLIPBOARD_RETENTION_NO_LIMIT_MINUTES + 1) }
+        }
         upgradeToolbarPrefs(prefs)
         LayoutUtilsCustom.onLayoutFileChanged() // just to be sure
         prefs.edit { putInt(Settings.PREF_VERSION_CODE, BuildConfig.VERSION_CODE) }
