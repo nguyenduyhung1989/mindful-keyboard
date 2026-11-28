@@ -61,3 +61,20 @@ printf '1\n5\n3\n5\n4\n' | ./mindful_bell            # CHUÔNG: rung -> hỏi t�
 ## Ghi chú bản quyền
 OpenKey là **GPL v3**. Đã chốt: sản phẩm phái sinh **mở mã** (chấp nhận ràng buộc GPL).
 Nếu sau này muốn đóng mã thương mại → phải thay nền (tự viết engine hoặc tìm engine giấy phép thoáng).
+
+## Android keyboard (MindfulKey)
+
+The Android keyboard lives under `android/`. It is based on [HeliBoard](https://github.com/HeliBorg/HeliBoard) v4.2 (GPL-3), imported with `git subtree` (history squashed). The Java/Kotlin package `helium314.keyboard` is kept unchanged so upstream updates can still be merged; the application id is `vn.gnh.mindfulkey`.
+
+Build a debug APK (needs JDK 21 and the Android SDK; set `sdk.dir` in `android/local.properties`):
+
+```
+cd android
+.\gradlew.bat assembleDebug
+```
+
+Pull upstream updates with:
+
+```
+git subtree pull --prefix=android https://github.com/HeliBorg/HeliBoard.git <tag> --squash
+```
