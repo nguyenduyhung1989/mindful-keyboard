@@ -389,6 +389,14 @@
     <string name="suggestions_display_always">Luôn hiển thị</string>
     <string name="suggestions_display_portrait">Chỉ màn hình dọc</string>
     <string name="suggestions_display_never">Luôn ẩn</string>
+    <string name="delete_learned_words_title">Gợi ý từ cá nhân</string>
+    <string name="delete_learned_words_summary">Những từ bàn phím đã học từ cách bạn gõ</string>
+    <string name="delete_learned_words_action">Xoá</string>
+    <string name="delete_learned_words_question">Xoá các từ đã học?</string>
+    <string name="delete_learned_words_message">Bàn phím sẽ quên những từ đã học từ cách bạn gõ, kể cả những chữ bạn hay dùng để mở đầu câu. Từ điển cá nhân và các chữ gõ tắt của bạn vẫn được giữ lại.</string>
+    <string name="delete_learned_words_yes">Xoá</string>
+    <string name="delete_learned_words_no">Không xoá</string>
+    <string name="delete_learned_words_done">Đã xoá các từ đã học</string>
     <string name="suggestion_count">Số từ gợi ý</string>
     <string name="suggestion_count_auto">Tự động</string>
     <string name="composing_mark">Đánh dấu chữ đang viết</string>

@@ -57,25 +57,33 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         fun onGetSuggestedWords(suggestedWords: SuggestedWords?)
     }
 
+    /** [atSentenceStart]: nothing is composed and the cursor is at the start of a sentence in a field that takes starters (see [SentenceStarters]). */
+    @JvmOverloads
     fun getSuggestedWords(wordComposer: WordComposer, ngramContext: NgramContext, keyboard: Keyboard,
                           settingsValuesForSuggestion: SettingsValuesForSuggestion, isCorrectionEnabled: Boolean,
-                          inputStyle: Int, sequenceNumber: Int): SuggestedWords =
+                          inputStyle: Int, sequenceNumber: Int, atSentenceStart: Boolean = false): SuggestedWords =
         if (wordComposer.isBatchMode) {
             getSuggestedWordsForBatchInput(wordComposer, ngramContext, keyboard, settingsValuesForSuggestion,
                 inputStyle, isCorrectionEnabled, sequenceNumber)
         } else {
             getSuggestedWordsForNonBatchInput(wordComposer, ngramContext, keyboard, settingsValuesForSuggestion,
-                inputStyle, isCorrectionEnabled, sequenceNumber)
+                inputStyle, isCorrectionEnabled, sequenceNumber, atSentenceStart)
         }
 
     // Retrieves suggestions for non-batch input (typing, recorrection, predictions...)
     // and calls the callback function with the suggestions.
-    private fun getSuggestedWordsForNonBatchInput(wordComposer: WordComposer, ngramContext: NgramContext, keyboard: Keyboard,
+    private fun getSuggestedWordsForNonBatchInput(wordComposer: WordComposer, ngramContextOfCursor: NgramContext, keyboard: Keyboard,
                       settingsValuesForSuggestion: SettingsValuesForSuggestion, inputStyleIfNotPrediction: Int,
-                      isCorrectionEnabled: Boolean, sequenceNumber: Int): SuggestedWords {
+                      isCorrectionEnabled: Boolean, sequenceNumber: Int, atSentenceStart: Boolean): SuggestedWords {
         val typedWordString = wordComposer.typedWord
         val resultsArePredictions = !wordComposer.isComposingWord
-        val suggestionResults = if (typedWordString.isEmpty())
+        val startersMode = atSentenceStart && typedWordString.isEmpty() && SentenceStarters.isVietnamese(mDictionaryFacilitator.mainLocale)
+            && Settings.getValues().mBigramPredictionEnabled
+        // after a newline (or "… ") the text based context is not the start of a sentence, but the words typed there are learned as such
+        val ngramContext = if (startersMode) NgramContext.BEGINNING_OF_SENTENCE else ngramContextOfCursor
+        val suggestionResults = if (startersMode)
+                getSentenceStartSuggestions(ngramContext, keyboard, inputStyleIfNotPrediction, settingsValuesForSuggestion)
+            else if (typedWordString.isEmpty())
                 getNextWordSuggestions(ngramContext, keyboard, inputStyleIfNotPrediction, settingsValuesForSuggestion)
             else mDictionaryFacilitator.getSuggestionResults(wordComposer.composedDataSnapshot, ngramContext, keyboard,
                 settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyleIfNotPrediction)
@@ -120,7 +128,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             else suggestionsContainer
 
         val inputStyle = if (resultsArePredictions) {
-            if (suggestionResults.mIsBeginningOfSentence) SuggestedWords.INPUT_STYLE_BEGINNING_OF_SENTENCE_PREDICTION
+            if (suggestionResults.mIsBeginningOfSentence || startersMode) SuggestedWords.INPUT_STYLE_BEGINNING_OF_SENTENCE_PREDICTION
             else SuggestedWords.INPUT_STYLE_PREDICTION
         } else {
             inputStyleIfNotPrediction
@@ -445,6 +453,33 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
                               settingsValuesForSuggestion: SettingsValuesForSuggestion): List<SuggestedWordInfo> =
         getNextWordSuggestions(ngramContext.getNextNgramContext(NgramContext.WordInfo(base)), keyboard, inputStyle, settingsValuesForSuggestion)
             .filter { !it.isEmoji }
+
+    /**
+     * The first words of a sentence: what was learned for the start of a sentence (user history only, the news based main
+     * dictionary has other sentence starts), then the built-in conversational starters, see [SentenceStarters].
+     * The result is not cached, a starter that was just typed has to show up right away.
+     */
+    private fun getSentenceStartSuggestions(ngramContext: NgramContext, keyboard: Keyboard, inputStyle: Int,
+                                            settingsValuesForSuggestion: SettingsValuesForSuggestion): SuggestionResults {
+        val locale = mDictionaryFacilitator.mainLocale
+        val learned = mDictionaryFacilitator.getSuggestionResults(ComposedData(InputPointers(1), false, ""), ngramContext,
+            keyboard, settingsValuesForSuggestion, SESSION_ID_TYPING, inputStyle)
+            .filter { it.mSourceDict.mDictType == Dictionary.TYPE_USER_HISTORY && !it.isEmoji }
+        val learnedByWord = learned.associateBy { it.mWord.lowercase(locale) }
+        val results = SuggestionResults(SentenceStarters.MAX_STARTERS, true, false)
+        SentenceStarters.rank(learned.map { it.mWord }, locale).forEachIndexed { index, word ->
+            val score = SuggestedWordInfo.MAX_SCORE - 1 - index
+            val info = learnedByWord[word]
+            results.add(
+                if (info != null) SuggestedWordInfo(word, info.mPrevWordsContext, score, info.mKindAndFlags, info.mSourceDict,
+                    SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+                else SuggestedWordInfo(word, ngramContext.extractPrevWordsContext(), score,
+                    if (' ' in word) SuggestedWordInfo.KIND_PHRASE else SuggestedWordInfo.KIND_PREDICTION,
+                    Dictionary.DICTIONARY_USER_TYPED, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+            )
+        }
+        return results
+    }
 
     /** get suggestions based on the current ngram context, with an empty typed word (that's what next word suggestions do)  */
     private fun getNextWordSuggestions(ngramContext: NgramContext, keyboard: Keyboard, inputStyle: Int,

@@ -43,6 +43,9 @@ object SettingsReset {
     fun keysToRemove(allKeys: Collection<String>): Set<String> =
         allKeys.filterTo(HashSet()) { it !in personalDataKeys && it !in bookkeepingKeys }
 
+    /** Forgets everything the keyboard learned from typing: next word history and the words people start sentences with. */
+    fun deleteLearnedWords(context: Context) = PersonalizationHelper.removeAllUserHistoryDictionaries(context)
+
     /** Puts every setting back to its default. Only with [deletePersonalData] it also deletes what the user made (see [plan]). */
     fun resetAll(context: Context, deletePersonalData: Boolean) {
         val plan = plan(deletePersonalData)
@@ -54,7 +57,7 @@ object SettingsReset {
             dao.clear()
             ClipboardDao.clipFilesDir.listFiles()?.forEach { it.delete() }
         }
-        if (plan.deleteLearnedWords) PersonalizationHelper.removeAllUserHistoryDictionaries(context)
+        if (plan.deleteLearnedWords) deleteLearnedWords(context)
         // the background picture and font that were set up are settings too
         Settings.getCustomBackgroundFile(context, false, false).delete()
         Settings.getCustomBackgroundFile(context, true, false).delete()

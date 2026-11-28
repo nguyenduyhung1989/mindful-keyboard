@@ -1043,6 +1043,10 @@ public class LatinIME extends InputMethodService implements
             if (hasSuggestionStripView() && currentSettingsValues.mAutoShowToolbar && !tryShowClipboardSuggestion()) {
                 mSuggestionStripView.setToolbarVisibility(true);
             }
+            // an empty field (Vietnamese) starts with the first words of a sentence in the strip
+            if (mInputLogic.shouldShowSentenceStartersOnStart(currentSettingsValues)) {
+                mHandler.postUpdateSuggestionStrip(SuggestedWords.INPUT_STYLE_NONE);
+            }
         }
 
         mainKeyboardView.setMainDictionaryAvailability(mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary());

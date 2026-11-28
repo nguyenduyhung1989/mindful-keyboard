@@ -34,6 +34,8 @@ import java.util.*
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @Suppress("NonAsciiCharacters")
 @RunWith(RobolectricTestRunner::class)
@@ -326,6 +328,74 @@ class SuggestTest {
         assertEquals(listOf("next", "another"), results.mSuggestedWordInfoList.map { it.mWord })
     }
 
+    // sentence starters (Vietnamese): learned words of the user history first, then the built-in list, capitalized like typed text
+    private fun learnedStarter(word: String, score: Int = 100) = SuggestedWordInfo(
+        word, "", score, SuggestedWordInfo.KIND_PREDICTION, TestDict(Locale.forLanguageTag("vi"), Dictionary.TYPE_USER_HISTORY),
+        SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE
+    )
+
+    private fun startersWords(capsMode: CapsMode, atSentenceStart: Boolean = true) =
+        getSuggestedWords(false, "", capsMode, atSentenceStart).mSuggestedWordInfoList.map { it.mWord }
+
+    @Test fun `vietnamese sentence start gives learned starters before built-in ones`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        nextWordSuggestions = suggestionResults(listOf(learnedStarter("hihi", 200), learnedStarter("alo", 100)), true)
+        val words = startersWords(CapsMode.OFF)
+        assertEquals(listOf("hihi", "alo"), words.take(2))
+        assertEquals(SentenceStarters.BUILT_IN.take(SentenceStarters.MAX_STARTERS - 2), words.drop(2))
+    }
+
+    @Test fun `vietnamese sentence start without learned words gives the built-in starters`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        assertEquals(SentenceStarters.BUILT_IN.take(SentenceStarters.MAX_STARTERS), startersWords(CapsMode.OFF))
+    }
+
+    @Test fun `vietnamese sentence start starters follow the capitalization of the keyboard`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        nextWordSuggestions = suggestionResults(listOf(learnedStarter("hihi")), true)
+        val words = startersWords(CapsMode.AUTO)
+        assertEquals(listOf("Hihi", "Dạ", "Vâng"), words.take(3))
+        assertTrue("Cảm ơn" in words)
+        assertEquals(listOf("hihi", "dạ", "vâng"), startersWords(CapsMode.OFF).take(3))
+    }
+
+    @Test fun `two word starters are phrases`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        val infos = getSuggestedWords(false, "", CapsMode.AUTO, true).mSuggestedWordInfoList
+        val phrases = infos.filter { it.mWord.contains(' ') }
+        assertTrue(phrases.map { it.mWord }.containsAll(listOf("Cảm ơn", "Hôm nay")))
+        assertTrue(phrases.all { it.isKindOf(SuggestedWordInfo.KIND_PHRASE) })
+        assertTrue(infos.filter { !it.mWord.contains(' ') }.none { it.isKindOf(SuggestedWordInfo.KIND_PHRASE) })
+    }
+
+    @Test fun `sentence start ignores words of the main dictionary`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        nextWordSuggestions = suggestionResults(listOf(suggestion("thứ", 300), learnedStarter("hihi")), true)
+        val words = startersWords(CapsMode.OFF)
+        assertFalse("thứ" in words)
+        assertEquals("hihi", words.first())
+    }
+
+    @Test fun `no starters in the middle of a sentence`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        nextWordSuggestions = suggestionResults(listOf(suggestion("another", 24), suggestion("next", 123)))
+        assertEquals(listOf("next", "another"), startersWords(CapsMode.OFF, atSentenceStart = false))
+    }
+
+    @Test fun `no starters when next word predictions are off`() {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        nextWordSuggestions = suggestionResults(listOf(suggestion("next", 123)))
+        latinIME.prefs().edit { putBoolean(Settings.PREF_BIGRAM_PREDICTIONS, false) }
+        assertEquals(listOf("next"), startersWords(CapsMode.OFF))
+    }
+
+    @Test fun `english sentence start is unchanged`() {
+        currentTypingLocale = Locale.ENGLISH
+        nextWordSuggestions = suggestionResults(listOf(suggestion("another", 24), suggestion("next", 123)), true)
+        assertEquals(listOf("next", "another"), startersWords(CapsMode.OFF))
+        assertEquals(listOf("next", "another"), startersWords(CapsMode.AUTO).map { it.lowercase() })
+    }
+
     @Test fun `single letter suggestions are suppressed dependent on score of other suggestions`() {
         glideTypingSuggestions = suggestionResults(listOf(
             suggestion("a", 100),
@@ -590,7 +660,8 @@ class SuggestTest {
         assertEquals(listOf("bur", "BUR", "BUT", "BIT", "BUY", "😢", "BUTTER"), result4.mSuggestedWordInfoList.map { it.mWord })
     }
 
-    private fun getSuggestedWords(gesture: Boolean, typedWord: String, capsMode: CapsMode): SuggestedWords {
+    private fun getSuggestedWords(gesture: Boolean, typedWord: String, capsMode: CapsMode,
+                                  atSentenceStart: Boolean = false): SuggestedWords {
         val wc = WordComposer()
         if (gesture) wc.setBatchInputPointers(InputPointers(1))
         if (typedWord.isNotEmpty()) {
@@ -618,7 +689,7 @@ class SuggestTest {
         suggest.clearNextWordSuggestionsCache()
         return suggest.getSuggestedWords(
             wc, NgramContext.EMPTY_PREV_WORDS_INFO, Keyboard(params), Settings.getValues().mSettingsValuesForSuggestion,
-            Settings.getValues().mAutoCorrectEnabled, 0, 0
+            Settings.getValues().mAutoCorrectEnabled, 0, 0, atSentenceStart
         )
     }
 
@@ -709,7 +780,7 @@ class ShadowFacilitator {
     }
 }
 
-private class TestDict(locale: Locale) : Dictionary(TYPE_MAIN, locale) {
+private class TestDict(locale: Locale, type: String = TYPE_MAIN) : Dictionary(type, locale) {
     override fun getSuggestions(
         composedData: ComposedData?,
         ngramContext: NgramContext?,

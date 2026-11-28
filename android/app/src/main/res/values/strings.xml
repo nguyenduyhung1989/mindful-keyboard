@@ -1478,6 +1478,15 @@ New dictionary:
     <string name="suggestions_display_always">Always show</string>
     <string name="suggestions_display_portrait">Portrait only</string>
     <string name="suggestions_display_never">Always hide</string>
+    <!-- "Personal suggestions" row of the suggestions settings: deletes the words the keyboard learned from typing -->
+    <string name="delete_learned_words_title">Personal suggestions</string>
+    <string name="delete_learned_words_summary">Words the keyboard learned from your typing</string>
+    <string name="delete_learned_words_action">Delete</string>
+    <string name="delete_learned_words_question">Delete the learned words?</string>
+    <string name="delete_learned_words_message">The keyboard will forget the words it learned from your typing, including your favourite first words of a sentence. Your personal dictionary and text shortcuts are kept.</string>
+    <string name="delete_learned_words_yes">Delete</string>
+    <string name="delete_learned_words_no">Keep</string>
+    <string name="delete_learned_words_done">Learned words deleted</string>
     <string name="suggestion_count">Number of suggestions</string>
     <string name="suggestion_count_auto">Automatic</string>
     <string name="composing_mark">Mark the word being typed</string>

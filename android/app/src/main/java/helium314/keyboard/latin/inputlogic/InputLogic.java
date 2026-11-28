@@ -42,6 +42,7 @@ import helium314.keyboard.latin.LastComposedWord;
 import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.NgramContext;
 import helium314.keyboard.latin.RichInputConnection;
+import helium314.keyboard.latin.SentenceStarters;
 import helium314.keyboard.latin.SingleDictionaryFacilitator;
 import helium314.keyboard.latin.Suggest;
 import helium314.keyboard.latin.Suggest.OnGetSuggestedWordsCallback;
@@ -2534,8 +2535,13 @@ public final class InputLogic {
         // When we are composing word, get n-gram context from the 2nd previous word because the
         // 1st previous word is the word to be committed. Otherwise get n-gram context from the 1st
         // previous word.
-        final NgramContext ngramContext = mConnection.getNgramContextFromNthPreviousWord(
+        NgramContext ngramContext = mConnection.getNgramContextFromNthPreviousWord(
                 settingsValues.mSpacingAndPunctuations, mWordComposer.isComposingWord() ? 2 : 1);
+        // a Vietnamese starter picked after a newline or "… " is learned as the first word of a sentence
+        if (!mWordComposer.isComposingWord() && SentenceStarters.isVietnamese(getDictionaryFacilitatorLocale())
+                && SentenceStarters.isSentenceStart(mConnection.getTextBeforeCursor(SentenceStarters.LOOKBACK, 0))) {
+            ngramContext = NgramContext.BEGINNING_OF_SENTENCE;
+        }
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "
@@ -2647,7 +2653,7 @@ public final class InputLogic {
                     keyboard,
                     settingsValues.mSettingsValuesForSuggestion,
                     settingsValues.mAutoCorrectEnabled,
-                    inputStyle, sequenceNumber);
+                    inputStyle, sequenceNumber, isAtSentenceStartForStarters(settingsValues));
             callback.onGetSuggestedWords(suggestedWords);
         } catch (Exception e) {
             // better go without suggestions than have the keyboard crash
@@ -2655,6 +2661,27 @@ public final class InputLogic {
             callback.onGetSuggestedWords(SuggestedWords.getEmptyInstance());
             KeyboardSwitcher.getInstance().showToast("Error getting suggestions", true);
         }
+    }
+
+    /** Whether a new text field gets the first words of a sentence in the strip right away (Vietnamese only, see {@link SentenceStarters}). */
+    public boolean shouldShowSentenceStartersOnStart(final SettingsValues settingsValues) {
+        return settingsValues.needsToLookupSuggestions()
+                && SentenceStarters.isVietnamese(getDictionaryFacilitatorLocale())
+                && isAtSentenceStartForStarters(settingsValues);
+    }
+
+    /**
+     * Whether the strip may offer the first words of a sentence (see {@link SentenceStarters}): nothing is composed,
+     * the cursor is at the start of a sentence, and the field takes suggestions and next word predictions are on.
+     * The Vietnamese check is done where the suggestions are made.
+     */
+    private boolean isAtSentenceStartForStarters(final SettingsValues settingsValues) {
+        if (mWordComposer.isComposingWord() || mWordComposer.isBatchMode()) return false;
+        if (!SentenceStarters.fieldAllows(settingsValues.mBigramPredictionEnabled,
+                settingsValues.mInputAttributes.mIsGeneralTextInput, settingsValues.mInputAttributes.mShouldShowSuggestions)) {
+            return false;
+        }
+        return SentenceStarters.isSentenceStart(mConnection.getTextBeforeCursor(SentenceStarters.LOOKBACK, 0));
     }
 
     /**
