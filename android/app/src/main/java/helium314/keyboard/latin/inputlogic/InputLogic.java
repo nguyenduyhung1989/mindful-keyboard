@@ -893,6 +893,8 @@ public final class InputLogic {
             case KeyCode.SEND_INTENT_ONE, KeyCode.SEND_INTENT_TWO, KeyCode.SEND_INTENT_THREE:
                 IntentUtils.handleSendIntentKey(mLatinIME, event.getKeyCode());
             case KeyCode.IME_HIDE_UI:
+                // keep the word being composed (e.g. by the Vietnamese combiner) as it is
+                commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR);
                 mLatinIME.requestHideSelf(0);
                 break;
             case KeyCode.INLINE_EMOJI_SEARCH_DONE:
@@ -907,7 +909,7 @@ public final class InputLogic {
                 // {@link KeyboardSwitcher#onEvent(Event)}, or {@link #onPressKey(int,int,boolean)} and {@link #onReleaseKey(int,boolean)}.
                 // We need to switch to the shortcut IME. This is handled by LatinIME since the
                 // input logic has no business with IME switching.
-            case KeyCode.EMOJI, KeyCode.NOTES_PANEL, KeyCode.TOGGLE_ONE_HANDED_MODE, KeyCode.SWITCH_ONE_HANDED_MODE, KeyCode.TOGGLE_FLOATING_WINDOW,
+            case KeyCode.EMOJI, KeyCode.NOTES_PANEL, KeyCode.THEME_PANEL, KeyCode.TOGGLE_ONE_HANDED_MODE, KeyCode.SWITCH_ONE_HANDED_MODE, KeyCode.TOGGLE_FLOATING_WINDOW,
                  KeyCode.KEY_REPEAT: // can be configured on main layout using !code/-11000, and we shouldn't crash on this in debug mode
                 break;
             default:

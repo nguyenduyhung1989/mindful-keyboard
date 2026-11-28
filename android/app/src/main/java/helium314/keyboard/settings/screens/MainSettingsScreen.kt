@@ -43,6 +43,7 @@ fun MainSettingsScreen(
     onClickLayouts: () -> Unit,
     onClickDictionaries: () -> Unit,
     onClickNotes: () -> Unit,
+    onClickMyThemes: () -> Unit,
     onClickBack: () -> Unit,
 ) {
     SearchSettingsScreen(
@@ -70,6 +71,11 @@ fun MainSettingsScreen(
                     name = stringResource(R.string.settings_screen_appearance),
                     onClick = onClickAppearance,
                     icon = R.drawable.ic_settings_appearance
+                ) { NextScreenIcon() }
+                Preference(
+                    name = stringResource(R.string.my_themes_title),
+                    onClick = onClickMyThemes,
+                    icon = R.drawable.sym_keyboard_theme
                 ) { NextScreenIcon() }
                 Preference(
                     name = stringResource(R.string.settings_screen_toolbar),
@@ -130,7 +136,7 @@ private fun PreviewScreen() {
     initPreview(LocalContext.current)
     Theme(previewDark) {
         Surface {
-            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

@@ -12,6 +12,7 @@ import helium314.keyboard.compat.EditorInfoCompatUtils.imeActionName
 import helium314.keyboard.latin.CapsMode
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodSubtype
+import helium314.keyboard.latin.utils.ExtraKeysConfig
 import helium314.keyboard.latin.utils.InputTypeUtils
 
 /**
@@ -37,7 +38,8 @@ data class KeyboardId(
     val isSplitLayout: Boolean,
     val oneHandedModeEnabled: Boolean,
     val internalAction: KeyboardLayoutSet.InternalAction?,
-    val emojiSearchAvailable: Boolean
+    val emojiSearchAvailable: Boolean,
+    val extraKeys: ExtraKeysConfig = ExtraKeysConfig(),
 ) {
     lateinit var editorInfo: EditorInfo // we don't want it in the data class constructor
 
@@ -62,6 +64,7 @@ data class KeyboardId(
         params.settingsValues?.mOneHandedModeEnabled ?: false,
         params.internalAction,
         params.emojiSearchAvailable,
+        params.settingsValues?.mExtraKeys ?: ExtraKeysConfig(),
     ) {
         editorInfo = params.editorInfo
     }

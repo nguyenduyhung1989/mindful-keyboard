@@ -13,6 +13,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -28,6 +29,8 @@ import helium314.keyboard.keyboard.PointerTracker
 import helium314.keyboard.keyboard.internal.KeyDrawParams
 import helium314.keyboard.keyboard.internal.KeyVisualAttributes
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.keyboard.theme.ThemeChoice
+import helium314.keyboard.keyboard.theme.ThemeStore
 import helium314.keyboard.latin.ClipboardHistoryManager
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
@@ -75,6 +78,15 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private lateinit var addNoteButton: ImageButton
     private lateinit var openManagerButton: ImageButton
     private val tabViews = mutableMapOf<PanelTab, TextView>()
+
+    // the theme grid, which shares this view as well
+    private lateinit var panelTabRow: View
+    private lateinit var themeContainer: View
+    private lateinit var themeButtonRow: View
+    private lateinit var themeList: RecyclerView
+    private lateinit var themeAdapter: ThemeGridAdapter
+    private lateinit var themeCreateButton: TextView
+    private lateinit var themeMoreButton: TextView
     private var keyDrawParams: KeyDrawParams? = null
 
     lateinit var keyboardActionListener: KeyboardActionListener
@@ -160,6 +172,70 @@ class ClipboardHistoryView @JvmOverloads constructor(
             colors.setBackground(it, ColorType.KEY_BACKGROUND)
             colors.setColor(it, ColorType.TOOL_BAR_KEY)
         }
+        initializeThemeGrid(colors)
+    }
+
+    private fun initializeThemeGrid(colors: Colors) {
+        panelTabRow = findViewById(R.id.panel_tab_row)
+        themeContainer = findViewById(R.id.theme_container)
+        themeButtonRow = findViewById(R.id.theme_button_row)
+        themeAdapter = ThemeGridAdapter(::applyTheme, ::toggleThemeFavorite)
+        themeList = findViewById<RecyclerView>(R.id.theme_list).apply { adapter = themeAdapter }
+        themeCreateButton = findViewById(R.id.theme_create_button)
+        themeMoreButton = findViewById(R.id.theme_more_button)
+        // "create" opens the colour and appearance settings for now, "more" opens the list of themes in the app
+        themeCreateButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.Appearance) }
+        themeMoreButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.MyThemes) }
+        themeCreateButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.sym_keyboard_theme, 0, 0, 0)
+        themeMoreButton.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_plus, 0, 0, 0)
+        listOf(themeCreateButton, themeMoreButton).forEach {
+            it.setBackgroundResource(keyBackgroundId)
+            colors.setBackground(it, ColorType.KEY_BACKGROUND)
+        }
+    }
+
+    /** Sizes the theme grid like the other tabs, and fills it. Needs the key text size and colours of the current theme. */
+    private fun setupThemeGrid(params: KeyDrawParams, keyboardWidth: Int) {
+        val colors = Settings.getValues().mColors
+        val density = resources.displayMetrics.density
+        val columns = maxOf(2, (keyboardWidth / (120 * density)).toInt())
+        val sidePadding = panelTextList.paddingLeft + panelTextList.paddingRight
+        val tileWidth = (keyboardWidth - sidePadding) / columns - 8 * density
+        themeButtonRow.apply {
+            layoutParams.height = clipboardLayoutParams.tabRowHeight
+            setPadding(panelTextList.paddingLeft, 0, panelTextList.paddingRight, 0)
+        }
+        themeList.apply {
+            layoutManager = GridLayoutManager(context, columns)
+            layoutParams.height = clipboardLayoutParams.listHeight
+            setPadding(panelTextList.paddingLeft, paddingTop, panelTextList.paddingRight, paddingBottom)
+        }
+        themeAdapter.apply {
+            tileHeight = (tileWidth * 0.62f).toInt()
+            nameColor = params.mTextColor
+            nameSize = params.mLabelSize * 0.75f
+            nameTypeface = params.mTypeface
+            ringColor = colors.get(ColorType.ACTION_KEY_BACKGROUND)
+        }
+        listOf(themeCreateButton, themeMoreButton).forEach {
+            it.apply {
+                KeyboardTypeface.applyToTextView(this)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize * 0.8f)
+                setTextColor(params.mTextColor)
+                compoundDrawableTintList = android.content.res.ColorStateList.valueOf(params.mTextColor)
+            }
+        }
+    }
+
+    private fun refreshThemeGrid() =
+        themeAdapter.submit(ThemeStore.sortedChoices(context), ThemeStore.favorites(context), ThemeStore.selectedId(context))
+
+    /** Picks a theme on the keyboard; the word being typed is finished first, then the keyboard is redrawn in the new theme. */
+    private fun applyTheme(choice: ThemeChoice) = KeyboardSwitcher.getInstance().applyTheme(choice)
+
+    private fun toggleThemeFavorite(choice: ThemeChoice) {
+        ThemeStore.toggleFavorite(context, choice.id)
+        refreshThemeGrid()
     }
 
     /** Shows the given tab. Notes and text shortcuts are read again each time, so changes made in the settings show up. */
@@ -168,8 +244,16 @@ class ClipboardHistoryView @JvmOverloads constructor(
         PanelState.tab = tab
         updateTabViews()
         val isClipboard = tab == PanelTab.CLIPBOARD
+        val isThemes = tab == PanelTab.THEMES
+        panelTabRow.visibility = if (isThemes) GONE else VISIBLE
         clipboardContainer.visibility = if (isClipboard) VISIBLE else GONE
-        panelTextContainer.visibility = if (isClipboard) GONE else VISIBLE
+        panelTextContainer.visibility = if (isClipboard || isThemes) GONE else VISIBLE
+        themeContainer.visibility = if (isThemes) VISIBLE else GONE
+        if (isThemes) {
+            refreshThemeGrid()
+            themeList.scrollToPosition(0)
+            return
+        }
         if (isClipboard) return
         val items = if (tab == PanelTab.NOTES)
             NotesStore.load(context).map { PanelItem(it.text, color = it.color.cardColor) }
@@ -269,7 +353,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
         setupBottomRowKeyboard(editorInfo, keyboardActionListener)
 
         keyDrawParams = params
-        findViewById<View>(R.id.panel_tab_row).apply { layoutParams.height = clipboardLayoutParams.tabRowHeight }
+        panelTabRow.apply { layoutParams.height = clipboardLayoutParams.tabRowHeight }
         listOf(placeholderView, panelTextEmptyView).forEach {
             it.apply {
                 KeyboardTypeface.applyToTextView(this)
@@ -298,6 +382,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
             keyboardAttr.recycle()
             setPadding(leftPadding, paddingTop, rightPadding, paddingBottom)
         } }
+        setupThemeGrid(params, ResourceUtils.getKeyboardWidth(context, settings.current))
         selectTab(PanelState.tab)
 
         // absurd workaround so Android sets the correct color from stateList (depending on "activated")

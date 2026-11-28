@@ -481,7 +481,7 @@ class KeyboardState(private val switchActions: SwitchActions) {
                 toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)
             }
             // the notes tab does not depend on clipboard history being enabled
-            KeyCode.NOTES_PANEL -> PanelTabs.resolve(code, mode == Mode.CLIPBOARD, PanelState.tab)?.let {
+            KeyCode.NOTES_PANEL, KeyCode.THEME_PANEL -> PanelTabs.resolve(code, mode == Mode.CLIPBOARD, PanelState.tab)?.let {
                 PanelState.tab = it.tab
                 if (it.action == PanelAction.SWITCH) KeyboardSwitcher.getInstance().showPanelTab(it.tab)
                 else toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)

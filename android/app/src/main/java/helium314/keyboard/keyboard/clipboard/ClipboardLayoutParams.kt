@@ -15,7 +15,8 @@ class ClipboardLayoutParams(ctx: Context) {
 
     private val keyVerticalGap: Int
     private val keyHorizontalGap: Int
-    private val listHeight: Int
+    /** Height of the list below the tabs; the theme grid, which has no tabs, adds a row of buttons above its list instead. */
+    val listHeight: Int
     val bottomRowKeyboardHeight: Int
     /** Height of the row with the tabs (notes, clipboard, text shortcuts) above the list. */
     val tabRowHeight: Int

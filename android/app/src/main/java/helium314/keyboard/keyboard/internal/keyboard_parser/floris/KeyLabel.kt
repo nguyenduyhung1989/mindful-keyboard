@@ -10,6 +10,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.getCodeForToolbarKey
+import helium314.keyboard.latin.utils.languageCodeLabel
 import helium314.keyboard.latin.utils.toolbarKeyStrings
 import java.util.Locale
 
@@ -29,6 +30,10 @@ object KeyLabel {
     const val COMMA = "comma"
     const val SPACE = "space"
     const val ZWNJ = "zwnj"
+    /** key that hides the keyboard, e.g. next to the space bar */
+    const val HIDE_KEYBOARD = "hide_keyboard"
+    /** language switch key labeled with the code of the current language, e.g. "VI" */
+    const val LANGUAGE_CODE = "language_code"
     const val CURRENCY = "$$$"
     const val CURRENCY1 = "$$$1"
     const val CURRENCY2 = "$$$2"
@@ -109,6 +114,8 @@ object KeyLabel {
             COM -> params.mLocaleKeyboardInfos.tlds.first()
             LANGUAGE_SWITCH -> "!icon/language_switch_key|!code/key_language_switch"
             ZWNJ -> "!icon/zwnj_key|\u200C"
+            HIDE_KEYBOARD -> "!icon/${KeyboardIconsSet.NAME_HIDE_KEYBOARD_KEY}|!code/${KeyCode.IME_HIDE_UI}"
+            LANGUAGE_CODE -> "${languageCodeLabel(params.mId.locale)}|!code/${KeyCode.LANGUAGE_SWITCH}"
             CURRENCY -> params.mLocaleKeyboardInfos.currencyKey.first
             CURRENCY1 -> params.mLocaleKeyboardInfos.currencyKey.second[0]
             CURRENCY2 -> params.mLocaleKeyboardInfos.currencyKey.second[1]

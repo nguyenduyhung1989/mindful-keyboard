@@ -1391,4 +1391,39 @@ New dictionary:
     <string name="panel_clipboard_off">Clipboard history is turned off. You can turn it on in the keyboard settings.</string>
     <string name="panel_open_notes">Manage notes</string>
     <string name="panel_open_shortcuts">Manage text shortcuts</string>
+    <!-- built-in themes ("My themes" and the theme grid on the keyboard) -->
+    <string name="theme" tools:keep="@string/theme">Theme</string>
+    <string name="my_themes_title">My themes</string>
+    <string name="my_themes_summary">Pick a ready-made theme, or star your favourites</string>
+    <string name="theme_name_auto" tools:keep="@string/theme_name_auto">Automatic</string>
+    <string name="theme_name_mk_green" tools:keep="@string/theme_name_mk_green">Soft moss</string>
+    <string name="theme_name_mk_sand" tools:keep="@string/theme_name_mk_sand">Warm sand</string>
+    <string name="theme_name_mk_sky" tools:keep="@string/theme_name_mk_sky">Clear sky</string>
+    <string name="theme_name_mk_night" tools:keep="@string/theme_name_mk_night">Quiet night</string>
+    <string name="theme_name_mk_lotus" tools:keep="@string/theme_name_mk_lotus">Lotus pink</string>
+    <string name="theme_name_mk_tea" tools:keep="@string/theme_name_mk_tea">Tea leaf</string>
+    <string name="theme_name_mk_stone" tools:keep="@string/theme_name_mk_stone">River stone</string>
+    <string name="theme_name_mk_ink" tools:keep="@string/theme_name_mk_ink">Ink wash</string>
+    <string name="theme_applied">Theme applied: %1$s</string>
+    <string name="theme_auto_summary">Light by day, dark at night</string>
+    <string name="theme_favorite_add">Add %1$s to favourites</string>
+    <string name="theme_favorite_remove">Remove %1$s from favourites</string>
+    <string name="theme_selected">In use</string>
+    <string name="theme_create">Create theme</string>
+    <string name="theme_more">More themes</string>
+    <!-- keys and gestures: space bar, keys next to it, navigation row, full screen -->
+    <string name="space_long_press_action">Long press on space bar</string>
+    <string name="space_long_press_cursor">Move the cursor</string>
+    <string name="space_long_press_picker">Switch keyboard</string>
+    <string name="show_hide_keyboard_key">Quick hide keyboard key</string>
+    <string name="show_hide_keyboard_key_summary">Adds a key next to the space bar that hides the keyboard</string>
+    <string name="show_language_code_key">Language switch key with language code</string>
+    <string name="show_language_code_key_summary">Adds a key next to the space bar that shows the current language (VI, EN) and switches the language on tap</string>
+    <string name="navigation_row">Navigation row</string>
+    <string name="navigation_row_summary">A row of arrow keys and keys to jump to the start and end of the line</string>
+    <string name="navigation_row_hidden">Always hidden</string>
+    <string name="navigation_row_top">Above the main keyboard</string>
+    <string name="navigation_row_bottom">Below the main keyboard</string>
+    <string name="disable_fullscreen_mode">Turn off full screen mode</string>
+    <string name="disable_fullscreen_mode_summary">The keyboard does not take the whole screen in landscape mode</string>
 </resources>

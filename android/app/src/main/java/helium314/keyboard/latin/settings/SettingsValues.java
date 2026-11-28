@@ -31,12 +31,15 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.permissions.PermissionsUtil;
+import helium314.keyboard.latin.utils.ExtraKeysConfig;
 import helium314.keyboard.latin.utils.FoldableUtils;
 import helium314.keyboard.latin.utils.InputTypeUtils;
 import helium314.keyboard.latin.utils.JniUtils;
+import helium314.keyboard.latin.utils.NavigationRowMode;
 import helium314.keyboard.latin.utils.NumberRowEmojis;
 import helium314.keyboard.latin.utils.NumberRowMode;
 import helium314.keyboard.latin.utils.ScriptUtils;
+import helium314.keyboard.latin.utils.SpaceLongPressAction;
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils;
 import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeUtilsKt;
@@ -90,6 +93,8 @@ public class SettingsValues {
     public final boolean mSpaceForLangChange;
     public final boolean mShowsEmojiKey;
     public final boolean mShowsDpadKey;
+    public final ExtraKeysConfig mExtraKeys;
+    public final boolean mDisableFullscreenMode;
     public final boolean mVarToolbarDirection;
     public final boolean mUsePersonalizedDicts;
     public final boolean mUseDoubleSpacePeriod;
@@ -235,9 +240,15 @@ public class SettingsValues {
         mShowsHints = prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS);
         mShowsPopupHints = prefs.getBoolean(Settings.PREF_SHOW_POPUP_HINTS, Defaults.PREF_SHOW_POPUP_HINTS);
         mShowTldPopupKeys = prefs.getBoolean(Settings.PREF_SHOW_TLD_POPUP_KEYS, Defaults.PREF_SHOW_TLD_POPUP_KEYS);
-        mSpaceForLangChange = prefs.getBoolean(Settings.PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG);
+        mSpaceForLangChange = SpaceLongPressAction.read(prefs) == SpaceLongPressAction.KEYBOARD_PICKER;
         mShowsEmojiKey = prefs.getBoolean(Settings.PREF_SHOW_EMOJI_KEY, Defaults.PREF_SHOW_EMOJI_KEY);
         mShowsDpadKey = prefs.getBoolean(Settings.PREF_SHOW_DPAD_KEY, Defaults.PREF_SHOW_DPAD_KEY);
+        mExtraKeys = new ExtraKeysConfig(
+                prefs.getBoolean(Settings.PREF_SHOW_HIDE_KEYBOARD_KEY, Defaults.PREF_SHOW_HIDE_KEYBOARD_KEY),
+                prefs.getBoolean(Settings.PREF_SHOW_LANGUAGE_CODE_KEY, Defaults.PREF_SHOW_LANGUAGE_CODE_KEY),
+                NavigationRowMode.Companion.fromPref(prefs.getString(Settings.PREF_NAVIGATION_ROW, Defaults.PREF_NAVIGATION_ROW))
+        );
+        mDisableFullscreenMode = prefs.getBoolean(Settings.PREF_DISABLE_FULLSCREEN_MODE, Defaults.PREF_DISABLE_FULLSCREEN_MODE);
         mVarToolbarDirection = mToolbarMode != ToolbarMode.HIDDEN && prefs.getBoolean(Settings.PREF_VARIABLE_TOOLBAR_DIRECTION, Defaults.PREF_VARIABLE_TOOLBAR_DIRECTION);
         mUsePersonalizedDicts = prefs.getBoolean(Settings.PREF_KEY_USE_PERSONALIZED_DICTS, Defaults.PREF_KEY_USE_PERSONALIZED_DICTS);
         mUseDoubleSpacePeriod = prefs.getBoolean(Settings.PREF_KEY_USE_DOUBLE_SPACE_PERIOD, Defaults.PREF_KEY_USE_DOUBLE_SPACE_PERIOD)

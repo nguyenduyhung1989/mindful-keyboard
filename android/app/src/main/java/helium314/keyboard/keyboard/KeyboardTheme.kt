@@ -14,6 +14,7 @@ import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import helium314.keyboard.keyboard.theme.MindfulThemes
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.AllColors
 import helium314.keyboard.latin.common.ColorType
@@ -81,7 +82,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             THEME_OCEAN,
             if (!isNight) THEME_SAND else null,
             THEME_VIOLETTE
-        )
+        ) + MindfulThemes.ownIds
         val STYLES = arrayOf(STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED)
 
         // These should be aligned with Keyboard.themeId and Keyboard.Case.keyboardTheme
@@ -336,7 +337,12 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
                     Color.WHITE,
                     keyboardBackground = backgroundImage
                 )
-                else -> { // user-defined theme
+                else -> MindfulThemes.ownById(themeName)?.palette?.let { p -> // one of our built-in themes
+                    DefaultColors(
+                        themeStyle, hasBorders, p.accent, p.background, p.keys, p.functionalKeys, p.spaceBar,
+                        p.text, p.hintText, p.suggestionText, p.spaceBarText, p.gesture, backgroundImage,
+                    )
+                } ?: run { // user-defined theme
                     val colorSettings = readUserColors(prefs, themeName)
                     val colors = readUserColorTheme(themeStyle, hasBorders, colorSettings, context, isNight, backgroundImage)
                     if (readUserMoreColors(prefs, themeName) == 2)

@@ -302,4 +302,39 @@
     <string name="panel_clipboard_off">Bảng nhớ tạm đang tắt. Bạn có thể bật lại trong phần cài đặt bàn phím.</string>
     <string name="panel_open_notes">Quản lý ghi chú</string>
     <string name="panel_open_shortcuts">Quản lý gõ tắt</string>
+    <!-- built-in themes ("My themes" and the theme grid on the keyboard) -->
+    <string name="theme" tools:keep="@string/theme">Chủ đề</string>
+    <string name="my_themes_title">Chủ đề của tôi</string>
+    <string name="my_themes_summary">Chọn chủ đề có sẵn, hoặc gắn sao các chủ đề bạn thích</string>
+    <string name="theme_name_auto" tools:keep="@string/theme_name_auto">Tự động</string>
+    <string name="theme_name_mk_green" tools:keep="@string/theme_name_mk_green">Rêu non</string>
+    <string name="theme_name_mk_sand" tools:keep="@string/theme_name_mk_sand">Cát ấm</string>
+    <string name="theme_name_mk_sky" tools:keep="@string/theme_name_mk_sky">Trời quang</string>
+    <string name="theme_name_mk_night" tools:keep="@string/theme_name_mk_night">Đêm tĩnh</string>
+    <string name="theme_name_mk_lotus" tools:keep="@string/theme_name_mk_lotus">Sen hồng</string>
+    <string name="theme_name_mk_tea" tools:keep="@string/theme_name_mk_tea">Hương trà</string>
+    <string name="theme_name_mk_stone" tools:keep="@string/theme_name_mk_stone">Đá suối</string>
+    <string name="theme_name_mk_ink" tools:keep="@string/theme_name_mk_ink">Mực tàu</string>
+    <string name="theme_applied">Đã áp dụng chủ đề: %1$s</string>
+    <string name="theme_auto_summary">Sáng ban ngày, tối ban đêm</string>
+    <string name="theme_favorite_add">Thêm %1$s vào mục yêu thích</string>
+    <string name="theme_favorite_remove">Bỏ %1$s khỏi mục yêu thích</string>
+    <string name="theme_selected">Đang dùng</string>
+    <string name="theme_create">Tạo chủ đề</string>
+    <string name="theme_more">Thêm chủ đề</string>
+    <!-- phím và cử chỉ: phím cách, các phím cạnh phím cách, hàng phím điều hướng, toàn màn hình -->
+    <string name="space_long_press_action">Nhấn giữ phím cách</string>
+    <string name="space_long_press_cursor">Di con trỏ</string>
+    <string name="space_long_press_picker">Đổi bàn phím</string>
+    <string name="show_hide_keyboard_key">Ẩn bàn phím nhanh</string>
+    <string name="show_hide_keyboard_key_summary">Thêm phím ẩn bàn phím cạnh phím cách</string>
+    <string name="show_language_code_key">Phím chuyển đổi ngôn ngữ có mã ngôn ngữ</string>
+    <string name="show_language_code_key_summary">Thêm phím cạnh phím cách hiện ngôn ngữ đang dùng (VI, EN); chạm để đổi ngôn ngữ</string>
+    <string name="navigation_row">Hàng phím điều hướng</string>
+    <string name="navigation_row_summary">Hàng phím mũi tên và phím về đầu, về cuối dòng</string>
+    <string name="navigation_row_hidden">Luôn ẩn</string>
+    <string name="navigation_row_top">Phía trên bàn phím chính</string>
+    <string name="navigation_row_bottom">Phía dưới bàn phím chính</string>
+    <string name="disable_fullscreen_mode">Tắt chế độ toàn màn hình</string>
+    <string name="disable_fullscreen_mode_summary">Bàn phím không chiếm toàn bộ màn hình khi xoay ngang</string>
 </resources>

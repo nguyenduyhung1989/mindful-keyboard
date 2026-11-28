@@ -34,12 +34,26 @@ class PanelTabsTest {
             assertEquals(PanelAction.CLOSE, resolve(KeyCode.CLIPBOARD, true, tab)?.action)
     }
 
+    @Test fun themeKeyOpensTheThemeGrid() {
+        assertEquals(PanelDecision(PanelAction.OPEN, PanelTab.THEMES), resolve(KeyCode.THEME_PANEL, false, PanelTab.CLIPBOARD))
+    }
+
+    @Test fun themeKeySwitchesFromAnotherTabAndClosesFromTheGrid() {
+        assertEquals(PanelDecision(PanelAction.SWITCH, PanelTab.THEMES), resolve(KeyCode.THEME_PANEL, true, PanelTab.NOTES))
+        assertEquals(PanelAction.CLOSE, resolve(KeyCode.THEME_PANEL, true, PanelTab.THEMES)?.action)
+    }
+
+    @Test fun notesKeySwitchesAwayFromTheThemeGrid() {
+        assertEquals(PanelDecision(PanelAction.SWITCH, PanelTab.NOTES), resolve(KeyCode.NOTES_PANEL, true, PanelTab.THEMES))
+        assertEquals(PanelAction.CLOSE, resolve(KeyCode.CLIPBOARD, true, PanelTab.THEMES)?.action)
+    }
+
     @Test fun otherKeysAreNotPanelKeys() {
         assertNull(resolve(KeyCode.EMOJI, false, PanelTab.NOTES))
         assertNull(resolve('a'.code, true, PanelTab.NOTES))
     }
 
-    @Test fun thereAreThreeTabsInTheOrderNotesClipboardShortcuts() {
-        assertEquals(listOf(PanelTab.NOTES, PanelTab.CLIPBOARD, PanelTab.SHORTCUTS), PanelTab.entries)
+    @Test fun theThemeGridIsTheFourthPanelAfterTheThreeTabs() {
+        assertEquals(listOf(PanelTab.NOTES, PanelTab.CLIPBOARD, PanelTab.SHORTCUTS, PanelTab.THEMES), PanelTab.entries)
     }
 }

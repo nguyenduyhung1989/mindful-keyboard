@@ -218,6 +218,7 @@ public final class Constants {
             case KeyCode.EMOJI -> "emoji";
             case KeyCode.CLIPBOARD -> "clipboard";
             case KeyCode.NOTES_PANEL -> "notesPanel";
+            case KeyCode.THEME_PANEL -> "themePanel";
             case KeyCode.SHIFT_ENTER -> "shiftEnter";
             case KeyCode.NOT_SPECIFIED -> "unspec";
             case CODE_TAB -> "tab";

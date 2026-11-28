@@ -25,6 +25,7 @@ import helium314.keyboard.settings.screens.DictionaryScreen
 import helium314.keyboard.settings.screens.GestureTypingScreen
 import helium314.keyboard.settings.screens.LanguageScreen
 import helium314.keyboard.settings.screens.MainSettingsScreen
+import helium314.keyboard.settings.screens.MyThemesScreen
 import helium314.keyboard.settings.screens.NotesScreen
 import helium314.keyboard.settings.screens.PersonalDictionariesScreen
 import helium314.keyboard.settings.screens.PersonalDictionaryScreen
@@ -81,6 +82,7 @@ fun SettingsNavHost(
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickNotes = { navController.navigate(SettingsDestination.Notes) },
+                onClickMyThemes = { navController.navigate(SettingsDestination.MyThemes) },
                 onClickBack = ::goBack,
             )
         }
@@ -95,6 +97,9 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.Notes) {
             NotesScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.MyThemes) {
+            MyThemesScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.NotesAdd) {
             NotesScreen(onClickBack = ::goBack, startAdding = true)
@@ -163,6 +168,7 @@ object SettingsDestination {
     const val Preferences = "preferences"
     const val VietnameseMacros = "vietnamese_macros"
     const val Notes = "notes"
+    const val MyThemes = "my_themes" // the built-in themes, also opened from the theme grid on the keyboard
     const val NotesAdd = "notes_add" // opens the notes screen with the "new note" dialog, used by the keyboard panel
     const val Toolbar = "toolbar"
     const val GestureTyping = "gesture_typing"

@@ -27,6 +27,7 @@ import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.checkTimestampFormat
+import helium314.keyboard.latin.utils.SpaceLongPressAction
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.NextScreenIcon
 import helium314.keyboard.settings.SettingsContainer
@@ -71,7 +72,8 @@ fun AdvancedSettingsScreen(
         if (Settings.readVerticalSpaceSwipe(prefs) == KeyboardActionListener.SwipeAction.TOUCHPAD_MODE)
             Settings.PREF_TOUCHPAD_EDGE_SCROLL else null,
         Settings.PREF_DELETE_SWIPE,
-        Settings.PREF_SPACE_TO_CHANGE_LANG,
+        Settings.PREF_SPACE_LONG_PRESS,
+        Settings.PREF_DISABLE_FULLSCREEN_MODE,
         Settings.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD,
         Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY,
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) Settings.PREF_SHOW_SETUP_WIZARD_ICON else null,
@@ -160,11 +162,19 @@ fun createAdvancedSettings(context: Context) = listOf(
     Setting(context, Settings.PREF_DELETE_SWIPE, R.string.delete_swipe, R.string.delete_swipe_summary) {
         SwitchPreference(it, Defaults.PREF_DELETE_SWIPE)
     },
-    Setting(context, Settings.PREF_SPACE_TO_CHANGE_LANG,
-        R.string.prefs_long_press_keyboard_to_change_lang,
-        R.string.prefs_long_press_keyboard_to_change_lang_summary)
-    {
-        SwitchPreference(it, Defaults.PREF_SPACE_TO_CHANGE_LANG)
+    Setting(context, Settings.PREF_SPACE_LONG_PRESS, R.string.space_long_press_action) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.space_long_press_cursor) to SpaceLongPressAction.MOVE_CURSOR.pref,
+                stringResource(R.string.space_long_press_picker) to SpaceLongPressAction.KEYBOARD_PICKER.pref,
+            ),
+            // shows the effective value also if only the setting of older versions exists
+            SpaceLongPressAction.read(LocalContext.current.prefs()).pref
+        )
+    },
+    Setting(context, Settings.PREF_DISABLE_FULLSCREEN_MODE, R.string.disable_fullscreen_mode, R.string.disable_fullscreen_mode_summary) {
+        SwitchPreference(it, Defaults.PREF_DISABLE_FULLSCREEN_MODE)
     },
     Setting(context, Settings.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD, R.string.prefs_long_press_symbol_for_numpad) {
         SwitchPreference(it, Defaults.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD)

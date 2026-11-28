@@ -487,6 +487,11 @@ public final class KeyboardSwitcher {
         mLatinIME.launchSettingsAt(destination);
     }
 
+    /** Applies a theme picked in the theme grid (see LatinIME#applyTheme). */
+    public void applyTheme(final helium314.keyboard.keyboard.theme.ThemeChoice choice) {
+        mLatinIME.applyTheme(choice);
+    }
+
     public boolean isShowingPopupKeysPanel() {
         if (isShowingEmojiPalettes() || isShowingClipboardHistory()) {
             return false;

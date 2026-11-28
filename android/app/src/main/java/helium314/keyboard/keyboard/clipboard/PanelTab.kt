@@ -4,8 +4,11 @@ package helium314.keyboard.keyboard.clipboard
 
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 
-/** The tabs of the panel that is built on the clipboard view: notes, clipboard history and text shortcuts. */
-enum class PanelTab { NOTES, CLIPBOARD, SHORTCUTS }
+/**
+ * What the panel that is built on the clipboard view shows: notes, clipboard history and text shortcuts (the three tabs),
+ * or the theme grid, which has no tab and is opened by its own toolbar key.
+ */
+enum class PanelTab { NOTES, CLIPBOARD, SHORTCUTS, THEMES }
 
 /** What a key that opens the panel has to do right now. */
 enum class PanelAction { OPEN, SWITCH, CLOSE }
@@ -32,6 +35,12 @@ object PanelTabs {
             !panelOpen -> PanelDecision(PanelAction.OPEN, PanelTab.NOTES)
             current == PanelTab.NOTES -> PanelDecision(PanelAction.CLOSE, current)
             else -> PanelDecision(PanelAction.SWITCH, PanelTab.NOTES)
+        }
+        // the theme key opens the theme grid, switches to it from another tab, and closes the panel if it is already shown
+        KeyCode.THEME_PANEL -> when {
+            !panelOpen -> PanelDecision(PanelAction.OPEN, PanelTab.THEMES)
+            current == PanelTab.THEMES -> PanelDecision(PanelAction.CLOSE, current)
+            else -> PanelDecision(PanelAction.SWITCH, PanelTab.THEMES)
         }
         else -> null
     }

@@ -15,9 +15,11 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyType
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.SimplePopups
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.TextKeyData
 import helium314.keyboard.latin.common.isEmoji
+import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.LayoutType
+import helium314.keyboard.latin.utils.NavigationRowMode
 import helium314.keyboard.latin.utils.NumberRowEmojis
 import helium314.keyboard.latin.utils.POPUP_KEYS_LAYOUT
 import helium314.keyboard.latin.utils.POPUP_KEYS_NUMBER
@@ -64,11 +66,14 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         }
         val baseKeys = LayoutParser.parseLayout(layoutType, params, context)
         val keysInRows = createRows(baseKeys)
+        val navigationRowMode = addNavigationRow(keysInRows)
         val heightRescale: Float
         if (params.mId.element.isBottomRow) {
             heightRescale = 4f
             // to have same height as alpha keyboard we act as if we had the default number of rows
-            val virtualRows = if (Settings.getValues().mShowsNumberRow) 5 else 4 // determine from Settings, because it's not actually in params for bottom rows
+            // determine from Settings, because it's not actually in params for bottom rows
+            val virtualRows = (if (Settings.getValues().mShowsNumberRow) 5 else 4) +
+                    (if (Settings.getValues().mExtraKeys.navigationRow != NavigationRowMode.HIDDEN) 1 else 0)
             // params rescale is not perfect, especially mTopPadding may cause 1 pixel offsets because it's already been converted to int once
             params.mOccupiedHeight /= virtualRows
             params.mBaseHeight /= virtualRows
@@ -84,12 +89,28 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         if (params.mId.element.takesFunctionalKeys) {
             val bottomRowScale = Settings.getValues().mBottomRowScale
             val otherRowScale = (keysInRows.size - bottomRowScale) / (keysInRows.size - 1)
+            // the navigation row at the bottom is not the bottom row
+            val bottomRowIndex = if (navigationRowMode == NavigationRowMode.BOTTOM) keysInRows.lastIndex - 1 else keysInRows.lastIndex
             keysInRows.forEachIndexed { i, row ->
-                row.forEach { it.mHeight *= if (i == keysInRows.lastIndex) bottomRowScale else otherRowScale }
+                row.forEach { it.mHeight *= if (i == bottomRowIndex) bottomRowScale else otherRowScale }
             }
         }
 
         return keysInRows
+    }
+
+    /**
+     * Adds the row with arrow and Home / End keys on top of or below the other rows, depending on the setting.
+     * Returns the mode that has been applied, which is [NavigationRowMode.HIDDEN] if the row is not added.
+     */
+    private fun addNavigationRow(keysInRows: ArrayList<ArrayList<KeyParams>>): NavigationRowMode {
+        val mode = params.mId.extraKeys.navigationRow
+        if (mode == NavigationRowMode.HIDDEN || !params.mId.element.isAlphaOrSymbol) return NavigationRowMode.HIDDEN
+        val row = ArrayList(NAVIGATION_ROW_LABELS.map {
+            TextKeyData(type = KeyType.FUNCTION, label = it).toKeyParams(params).apply { mWidth = 1f / NAVIGATION_ROW_LABELS.size }
+        })
+        if (mode == NavigationRowMode.TOP) keysInRows.add(0, row) else keysInRows.add(row)
+        return mode
     }
 
     private fun createRows(baseKeys: MutableList<MutableList<KeyData>>): ArrayList<ArrayList<KeyParams>> {
@@ -260,8 +281,27 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
             if (params.mLocaleKeyboardInfos.hasZwnjKey && params.mId.element.isAlphabet) {
                 functionalKeysBottom.add(spaceIndex + 1, TextKeyData(label = KeyLabel.ZWNJ))
             }
+            addExtraKeysNextToSpace(functionalKeysBottom, spaceIndex)
         }
         baseKeys.add(mutableListOf())
+    }
+
+    /** adds the language code key (e.g. "VI") left and the hide keyboard key right of the space bar, if enabled in the settings */
+    private fun addExtraKeysNextToSpace(functionalKeysBottom: MutableList<KeyData>, spaceIndex: Int) {
+        if (!params.mId.element.isAlphabet) return
+        val extraKeys = params.mId.extraKeys
+        if (extraKeys.hideKeyboardKey)
+            functionalKeysBottom.add(spaceIndex + 1, TextKeyData(type = KeyType.FUNCTION, label = KeyLabel.HIDE_KEYBOARD))
+        if (extraKeys.languageCodeKey && RichInputMethodManager.canSwitchLanguage()) {
+            // the language code key does the job of the language switch key
+            functionalKeysBottom.removeAll { it.label == KeyLabel.LANGUAGE_SWITCH }
+            val newSpaceIndex = functionalKeysBottom.indexOfFirst { it.label == KeyLabel.SPACE }
+            functionalKeysBottom.add(newSpaceIndex, TextKeyData(
+                type = KeyType.FUNCTION,
+                label = KeyLabel.LANGUAGE_CODE,
+                labelFlags = Key.LABEL_FLAGS_PRESERVE_CASE or Key.LABEL_FLAGS_AUTO_X_SCALE
+            ))
+        }
     }
 
     // ideally we would get all functional keys in a nice list of pairs from the start, but at least it works...
@@ -362,6 +402,9 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
 
     companion object {
         private const val TAG = "KeyboardParser"
+
+        /** keys of the navigation row: start of line, arrows, end of line (labels of toolbar keys) */
+        val NAVIGATION_ROW_LABELS = listOf("full_left", "left", "up", "down", "right", "full_right")
     }
 
 }

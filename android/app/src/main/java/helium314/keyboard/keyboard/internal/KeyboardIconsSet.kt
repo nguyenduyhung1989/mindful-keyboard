@@ -74,6 +74,7 @@ class KeyboardIconsSet private constructor() {
         const val NAME_SHORTCUT_KEY_DISABLED = "shortcut_key_disabled"
         const val NAME_LANGUAGE_SWITCH_KEY = "language_switch_key"
         const val NAME_ZWNJ_KEY = "zwnj_key"
+        const val NAME_HIDE_KEYBOARD_KEY = "hide_keyboard_key"
         const val NAME_ZWJ_KEY = "zwj_key"
         const val NAME_STOP_ONEHANDED_KEY = "stop_onehanded_mode_key"
         const val NAME_SWITCH_ONEHANDED_KEY = "switch_onehanded_key"
@@ -115,6 +116,7 @@ class KeyboardIconsSet private constructor() {
             NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_holo,
             NAME_LANGUAGE_SWITCH_KEY to         R.drawable.sym_keyboard_language_switch,
             NAME_ZWNJ_KEY to                    R.drawable.sym_keyboard_zwnj_holo,
+            NAME_HIDE_KEYBOARD_KEY to           R.drawable.ic_hide_keyboard,
             NAME_ZWJ_KEY to                     R.drawable.sym_keyboard_zwj_holo,
             NAME_STOP_ONEHANDED_KEY to          R.drawable.sym_keyboard_stop_onehanded_holo,
             NAME_SWITCH_ONEHANDED_KEY to        R.drawable.ic_arrow_left,
@@ -127,6 +129,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.VOICE -> R.drawable.sym_keyboard_voice_holo
                     ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_holo
                     ToolbarKey.NOTES -> R.drawable.sym_keyboard_notes
+                    ToolbarKey.THEME -> R.drawable.sym_keyboard_theme
                     ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_holo
                     ToolbarKey.DPAD -> R.drawable.ic_dpad
                     ToolbarKey.UNDO -> R.drawable.ic_undo
@@ -180,6 +183,7 @@ class KeyboardIconsSet private constructor() {
             NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_lxx,
             NAME_LANGUAGE_SWITCH_KEY to         R.drawable.sym_keyboard_language_switch_lxx,
             NAME_ZWNJ_KEY to                    R.drawable.sym_keyboard_zwnj_lxx,
+            NAME_HIDE_KEYBOARD_KEY to           R.drawable.ic_hide_keyboard,
             NAME_ZWJ_KEY to                     R.drawable.sym_keyboard_zwj_lxx,
             NAME_STOP_ONEHANDED_KEY to          R.drawable.sym_keyboard_stop_onehanded_lxx,
             NAME_SWITCH_ONEHANDED_KEY to        R.drawable.ic_arrow_left,
@@ -192,6 +196,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.VOICE -> R.drawable.sym_keyboard_voice_lxx
                     ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_lxx
                     ToolbarKey.NOTES -> R.drawable.sym_keyboard_notes
+                    ToolbarKey.THEME -> R.drawable.sym_keyboard_theme
                     ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_lxx
                     ToolbarKey.DPAD -> R.drawable.ic_dpad
                     ToolbarKey.UNDO -> R.drawable.ic_undo
@@ -245,6 +250,7 @@ class KeyboardIconsSet private constructor() {
             NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_rounded,
             NAME_LANGUAGE_SWITCH_KEY to         R.drawable.sym_keyboard_language_switch_lxx,
             NAME_ZWNJ_KEY to                    R.drawable.sym_keyboard_zwnj_lxx,
+            NAME_HIDE_KEYBOARD_KEY to           R.drawable.ic_hide_keyboard,
             NAME_ZWJ_KEY to                     R.drawable.sym_keyboard_zwj_lxx,
             NAME_STOP_ONEHANDED_KEY to          R.drawable.sym_keyboard_stop_onehanded_rounded,
             NAME_SWITCH_ONEHANDED_KEY to        R.drawable.ic_arrow_left_rounded,
@@ -257,6 +263,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.VOICE -> R.drawable.sym_keyboard_voice_rounded
                     ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_rounded
                     ToolbarKey.NOTES -> R.drawable.sym_keyboard_notes
+                    ToolbarKey.THEME -> R.drawable.sym_keyboard_theme
                     ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_lxx
                     ToolbarKey.DPAD -> R.drawable.ic_dpad_rounded
                     ToolbarKey.UNDO -> R.drawable.ic_undo_rounded

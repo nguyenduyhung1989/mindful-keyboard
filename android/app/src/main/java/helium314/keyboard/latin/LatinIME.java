@@ -1283,8 +1283,9 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public boolean onEvaluateFullscreenMode() {
-        if (isImeSuppressedByHardwareKeyboard() || mSettings.getCurrent().mIsFloatingKeyboard) {
-            // If there is a hardware keyboard or we're floating, disable full screen mode.
+        if (isImeSuppressedByHardwareKeyboard() || mSettings.getCurrent().mIsFloatingKeyboard
+                || mSettings.getCurrent().mDisableFullscreenMode) {
+            // If there is a hardware keyboard, we're floating or the user switched it off, disable full screen mode.
             return false;
         }
         // Reread resource value here, because this method is called by the framework as needed.
@@ -1755,6 +1756,17 @@ public class LatinIME extends InputMethodService implements
         if (destination != null)
             intent.putExtra(SettingsActivity.EXTRA_DESTINATION, destination);
         startActivity(intent);
+    }
+
+    /**
+     * Applies a theme picked in the theme grid on the keyboard. The word being typed is finished first, as the keyboard
+     * is redrawn (hidden and shown again) when the theme changes.
+     */
+    public void applyTheme(@NonNull final helium314.keyboard.keyboard.theme.ThemeChoice choice) {
+        mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
+        helium314.keyboard.keyboard.theme.ThemeStore.INSTANCE.apply(this, choice);
+        android.widget.Toast.makeText(this, getString(R.string.theme_applied, getString(choice.getNameRes())),
+                android.widget.Toast.LENGTH_SHORT).show();
     }
 
     public void launchEmojiSearch() {

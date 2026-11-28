@@ -18,6 +18,7 @@ import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.NavigationRowMode
 import helium314.keyboard.latin.utils.NumberRowMode
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.getActivity
@@ -83,6 +84,9 @@ fun PreferencesScreen(
         Settings.PREF_LANGUAGE_SWITCH_KEY,
         Settings.PREF_SHOW_EMOJI_KEY,
         Settings.PREF_SHOW_DPAD_KEY,
+        Settings.PREF_SHOW_HIDE_KEYBOARD_KEY,
+        Settings.PREF_SHOW_LANGUAGE_CODE_KEY,
+        Settings.PREF_NAVIGATION_ROW,
         Settings.PREF_REMOVE_REDUNDANT_POPUPS,
         R.string.settings_category_clipboard_history,
         Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
@@ -190,6 +194,23 @@ fun createPreferencesSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_SHOW_DPAD_KEY, R.string.show_dpad_key) {
         SwitchPreference(it, Defaults.PREF_SHOW_DPAD_KEY) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_SHOW_HIDE_KEYBOARD_KEY, R.string.show_hide_keyboard_key, R.string.show_hide_keyboard_key_summary) {
+        SwitchPreference(it, Defaults.PREF_SHOW_HIDE_KEYBOARD_KEY) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_SHOW_LANGUAGE_CODE_KEY, R.string.show_language_code_key, R.string.show_language_code_key_summary) {
+        SwitchPreference(it, Defaults.PREF_SHOW_LANGUAGE_CODE_KEY) { KeyboardSwitcher.getInstance().reloadKeyboard() }
+    },
+    Setting(context, Settings.PREF_NAVIGATION_ROW, R.string.navigation_row, R.string.navigation_row_summary) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.navigation_row_hidden) to NavigationRowMode.HIDDEN.pref,
+                stringResource(R.string.navigation_row_top) to NavigationRowMode.TOP.pref,
+                stringResource(R.string.navigation_row_bottom) to NavigationRowMode.BOTTOM.pref,
+            ),
+            Defaults.PREF_NAVIGATION_ROW
+        ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_REMOVE_REDUNDANT_POPUPS,
         R.string.remove_redundant_popups, R.string.remove_redundant_popups_summary)

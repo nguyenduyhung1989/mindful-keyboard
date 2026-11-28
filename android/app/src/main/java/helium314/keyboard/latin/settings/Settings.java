@@ -61,6 +61,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_THEME_COLORS_NIGHT = "theme_colors_night";
     public static final String PREF_THEME_KEY_BORDERS = "theme_key_borders";
     public static final String PREF_THEME_DAY_NIGHT = "theme_auto_day_night";
+    public static final String PREF_FAVORITE_THEMES = "favorite_themes"; // comma separated ids of the starred themes in "My themes"
     public static final String PREF_USER_COLORS_PREFIX = "user_colors_";
     public static final String PREF_USER_ALL_COLORS_PREFIX = "user_all_colors_";
     public static final String PREF_USER_MORE_COLORS_PREFIX = "user_more_colors_";
@@ -103,6 +104,13 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_LANGUAGE_SWITCH_KEY = "language_switch_key";
     public static final String PREF_SHOW_EMOJI_KEY = "show_emoji_key";
     public static final String PREF_SHOW_DPAD_KEY = "show_dpad_key";
+    public static final String PREF_SHOW_HIDE_KEYBOARD_KEY = "show_hide_keyboard_key";
+    public static final String PREF_SHOW_LANGUAGE_CODE_KEY = "show_language_code_key";
+    /** where the navigation row is shown, one of NavigationRowMode: "hidden", "top", "bottom" */
+    public static final String PREF_NAVIGATION_ROW = "navigation_row";
+    /** what long pressing space does, one of SpaceLongPressAction: "cursor", "picker" */
+    public static final String PREF_SPACE_LONG_PRESS = "space_long_press_action";
+    public static final String PREF_DISABLE_FULLSCREEN_MODE = "disable_fullscreen_mode";
    public static final String PREF_VARIABLE_TOOLBAR_DIRECTION = "var_toolbar_direction";
     public static final String PREF_ADDITIONAL_SUBTYPES = "additional_subtypes";
     public static final String PREF_ENABLE_SPLIT_KEYBOARD = "split_keyboard";

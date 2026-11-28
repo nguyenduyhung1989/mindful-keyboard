@@ -53,6 +53,7 @@ object Defaults {
     const val PREF_THEME_KEY_BORDERS = false
     @JvmField
     val PREF_THEME_DAY_NIGHT = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    const val PREF_FAVORITE_THEMES = ""
     const val PREF_CUSTOM_ICON_NAMES = ""
     const val PREF_TOOLBAR_CUSTOM_KEY_CODES = ""
     const val PREF_AUTO_CAP = true
@@ -89,6 +90,11 @@ object Defaults {
     const val PREF_LANGUAGE_SWITCH_KEY = "internal"
     const val PREF_SHOW_EMOJI_KEY = false
     const val PREF_SHOW_DPAD_KEY = true
+    const val PREF_SHOW_HIDE_KEYBOARD_KEY = false
+    const val PREF_SHOW_LANGUAGE_CODE_KEY = false
+    const val PREF_NAVIGATION_ROW = "hidden"
+    const val PREF_SPACE_LONG_PRESS = "cursor"
+    const val PREF_DISABLE_FULLSCREEN_MODE = false
     const val PREF_VARIABLE_TOOLBAR_DIRECTION = true
     const val PREF_ADDITIONAL_SUBTYPES = "de${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwerty${Separators.SETS}" +
             "fr${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwertz${Separators.SETS}" +

@@ -109,6 +109,40 @@
 
         </FrameLayout>
 
+        <!-- theme grid -->
+        <LinearLayout
+            android:id="@+id/theme_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/theme_button_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/theme_create_button"
+                    style="@style/ThemeGridButton"
+                    android:text="@string/theme_create" />
+
+                <TextView
+                    android:id="@+id/theme_more_button"
+                    style="@style/ThemeGridButton"
+                    android:text="@string/theme_more" />
+
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/theme_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+        </LinearLayout>
+
     </FrameLayout>
 
     <helium314.keyboard.keyboard.MainKeyboardView

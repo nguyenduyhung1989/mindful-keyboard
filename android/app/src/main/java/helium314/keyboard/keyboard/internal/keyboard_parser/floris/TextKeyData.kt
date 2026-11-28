@@ -101,8 +101,13 @@ sealed interface KeyData : AbstractKeyData {
                 keys.add("!icon/clipboard_normal_key|!code/key_clipboard")
             if (!params.mId.emojiKeyEnabled && !params.mId.element.isNumberLayout)
                 keys.add("!icon/emoji_normal_key|!code/key_emoji")
+            // hiding the keyboard commits the word being composed, see InputLogic
+            keys.add("!icon/${KeyboardIconsSet.NAME_HIDE_KEYBOARD_KEY}|!code/${KeyCode.IME_HIDE_UI}")
             if (!params.mId.languageSwitchKeyEnabled && !params.mId.element.isNumberLayout && RichInputMethodManager.canSwitchLanguage())
                 keys.add("!icon/language_switch_key|!code/key_language_switch")
+            // hasShortcutKey is only true if a voice input method is installed
+            if (params.mId.hasShortcutKey && !params.mId.deviceLocked)
+                keys.add(ToolbarKey.VOICE.name.lowercase())
             if (!params.mId.oneHandedModeEnabled && !Settings.getValues().mIsFloatingKeyboard)
                 keys.add("!icon/start_onehanded_mode_key|!code/key_toggle_onehanded")
             if (!params.mId.deviceLocked)
