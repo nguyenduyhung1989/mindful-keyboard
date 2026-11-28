@@ -148,3 +148,17 @@ The wordlist can also be recompiled by hand:
 * Leipzig text is news and Wikipedia, so informal chat words (`nhé`, `ạ`, `vâng`) are present but
   rarer than in chat apps, and sentence-initial predictions would reflect news style.
 * Old and new tone placement (`hòa` / `hoà`) are kept as separate words, as in the corpora.
+
+## Bundled in the app (K3b)
+
+* `android/app/src/main/assets/dicts/main_vi.dict` is a copy of `out/main_vi.dict` (words and next words).
+  `out/main_vi_phrases.dict` is **not** shipped: on the emulator it gave no phrase completions
+  ("tiếng" still shows no "tiếng việt") and made plain suggestions worse (`nguoi` suggested a cut-off "Ngườ").
+* `android/app/src/main/assets/dicts/emoji_vi.dict` is the unmodified Vietnamese emoji dictionary from
+  https://codeberg.org/Helium314/aosp-dictionaries (`emoji_cldr_signal_dictionaries/emoji_vi.dict`, 7,912 entries).
+  Its data comes from Unicode CLDR (Unicode License V3, https://www.unicode.org/license.txt) and from
+  Signal's emoji data (AGPL-3.0). The app is GPL-3.0, which can include AGPL-3.0 code.
+* Both are extracted to `files/dicts/vi/` on first use (HeliBoard's asset dictionary mechanism, file names
+  `<type>_<language>.dict`), so no download and no network permission is needed.
+* Credits are listed in `android/README.md` (Leipzig Corpora CC BY 4.0; CLDR; Signal).
+  To refresh `main_vi.dict`, rebuild with the script above and copy `out/main_vi.dict` over the asset.

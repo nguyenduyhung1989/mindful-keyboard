@@ -34,6 +34,7 @@ import androidx.annotation.Nullable;
 
 import helium314.keyboard.event.Event;
 import helium314.keyboard.keyboard.clipboard.ClipboardHistoryView;
+import helium314.keyboard.keyboard.clipboard.PanelTab;
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView;
 import helium314.keyboard.keyboard.internal.KeyboardState;
 import helium314.keyboard.keyboard.internal.LayoutDirective;
@@ -472,6 +473,18 @@ public final class KeyboardSwitcher {
 
     public boolean isShowingClipboardHistory() {
         return mClipboardHistoryView != null && mClipboardHistoryView.isShown();
+    }
+
+    /** Shows another tab while the notes / clipboard / text shortcut panel is open. */
+    public void showPanelTab(final PanelTab tab) {
+        if (mClipboardHistoryView != null) {
+            mClipboardHistoryView.selectTab(tab);
+        }
+    }
+
+    /** Closes the keyboard and opens the settings screen with the given destination (see SettingsDestination). */
+    public void launchSettings(final String destination) {
+        mLatinIME.launchSettingsAt(destination);
     }
 
     public boolean isShowingPopupKeysPanel() {

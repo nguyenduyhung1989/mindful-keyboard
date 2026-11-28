@@ -84,6 +84,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_VIETNAMESE_AUTO_RESTORE = "vietnamese_auto_restore";
     public static final String PREF_VIETNAMESE_USE_MACRO = "vietnamese_use_macro";
     public static final String PREF_VIETNAMESE_MACROS = "vietnamese_macros"; // JSON list of shortcut/phrase pairs
+    public static final String PREF_NOTES = "notes"; // JSON list of saved notes, absent until first use (then the starter notes are created)
     public static final String PREF_VIETNAMESE_QUICK_START_CONSONANT = "vietnamese_quick_start_consonant";
     public static final String PREF_VIETNAMESE_QUICK_END_CONSONANT = "vietnamese_quick_end_consonant";
     public static final String PREF_MORE_AUTO_CORRECTION = "more_auto_correction";

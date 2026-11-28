@@ -25,6 +25,7 @@ import helium314.keyboard.settings.screens.DictionaryScreen
 import helium314.keyboard.settings.screens.GestureTypingScreen
 import helium314.keyboard.settings.screens.LanguageScreen
 import helium314.keyboard.settings.screens.MainSettingsScreen
+import helium314.keyboard.settings.screens.NotesScreen
 import helium314.keyboard.settings.screens.PersonalDictionariesScreen
 import helium314.keyboard.settings.screens.PersonalDictionaryScreen
 import helium314.keyboard.settings.screens.PreferencesScreen
@@ -79,6 +80,7 @@ fun SettingsNavHost(
                 onClickLanguage = { navController.navigate(SettingsDestination.Languages) },
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
+                onClickNotes = { navController.navigate(SettingsDestination.Notes) },
                 onClickBack = ::goBack,
             )
         }
@@ -90,6 +92,12 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.VietnameseMacros) {
             VietnameseMacrosScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.Notes) {
+            NotesScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.NotesAdd) {
+            NotesScreen(onClickBack = ::goBack, startAdding = true)
         }
         composable(SettingsDestination.Preferences) {
             PreferencesScreen(onClickBack = ::goBack)
@@ -154,6 +162,8 @@ object SettingsDestination {
     const val TextCorrection = "text_correction"
     const val Preferences = "preferences"
     const val VietnameseMacros = "vietnamese_macros"
+    const val Notes = "notes"
+    const val NotesAdd = "notes_add" // opens the notes screen with the "new note" dialog, used by the keyboard panel
     const val Toolbar = "toolbar"
     const val GestureTyping = "gesture_typing"
     const val DataGathering = "data_gathering" // remove when data gathering phase is done (end of 2026 latest)

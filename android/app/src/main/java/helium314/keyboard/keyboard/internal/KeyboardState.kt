@@ -9,6 +9,9 @@ import android.text.TextUtils
 import helium314.keyboard.event.Event
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.PointerTracker
+import helium314.keyboard.keyboard.clipboard.PanelAction
+import helium314.keyboard.keyboard.clipboard.PanelState
+import helium314.keyboard.keyboard.clipboard.PanelTabs
 import helium314.keyboard.keyboard.internal.LayoutDirective.Alphabet
 import helium314.keyboard.keyboard.internal.LayoutDirective.Utility
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
@@ -472,7 +475,16 @@ class KeyboardState(private val switchActions: SwitchActions) {
             KeyCode.ALPHA -> resetToAlpha(autoCapsFlags, recapitalizeMode)
             // Note: Printing clipboard content is handled in InputLogic.handleFunctionalEvent
             KeyCode.CLIPBOARD -> if (Settings.getValues().mClipboardHistoryEnabled) {
+                PanelTabs.resolve(code, mode == Mode.CLIPBOARD, PanelState.tab)?.let {
+                    if (it.action == PanelAction.OPEN) PanelState.tab = it.tab
+                }
                 toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)
+            }
+            // the notes tab does not depend on clipboard history being enabled
+            KeyCode.NOTES_PANEL -> PanelTabs.resolve(code, mode == Mode.CLIPBOARD, PanelState.tab)?.let {
+                PanelState.tab = it.tab
+                if (it.action == PanelAction.SWITCH) KeyboardSwitcher.getInstance().showPanelTab(it.tab)
+                else toggleLayout(Utility.CLIPBOARD, autoCapsFlags, recapitalizeMode)
             }
             KeyCode.NUMPAD -> toggleLayout(Utility.NUMPAD, autoCapsFlags, recapitalizeMode)
             KeyCode.DPAD -> toggleLayout(Utility.DPAD, autoCapsFlags, recapitalizeMode)

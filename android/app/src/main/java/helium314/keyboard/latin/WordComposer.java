@@ -137,6 +137,7 @@ public final class WordComposer {
         // should not be necessary after setting mCursorPositionWithinWord at the end of reset, but still better not crash
         if (mCursorPositionWithinWord < 0) mCursorPositionWithinWord = 0;
         else if (mCursorPositionWithinWord > mCodePointSize) mCursorPositionWithinWord = mCodePointSize;
+        if (mCombinerChain.getOwnsComposingText()) refreshCapitalizationFromTypedWord();
     }
 
     /**
@@ -239,7 +240,29 @@ public final class WordComposer {
             if (Character.isUpperCase(primaryCode)) mCapsCount++;
             if (Character.isDigit(primaryCode)) mDigitsCount++;
         }
+        if (mCombinerChain.getOwnsComposingText()) refreshCapitalizationFromTypedWord();
         mAutoCorrection = null;
+    }
+
+    /**
+     * The Vietnamese combiner rewrites the composing word (tone and shape keys replace letters),
+     * so the key codes of the events no longer say which letters are upper case: read it from the word.
+     */
+    private void refreshCapitalizationFromTypedWord() {
+        int caps = 0;
+        boolean firstIsUpper = false;
+        int index = 0;
+        for (int i = 0; i < mTypedWordCache.length(); ) {
+            final int codePoint = Character.codePointAt(mTypedWordCache, i);
+            if (Character.isUpperCase(codePoint)) {
+                caps++;
+                if (index == 0) firstIsUpper = true;
+            }
+            i += Character.charCount(codePoint);
+            index++;
+        }
+        mCapsCount = caps;
+        mIsOnlyFirstCharCapitalized = firstIsUpper && caps == 1;
     }
 
     public void setCursorPositionWithinWord(final int posWithinWord) {

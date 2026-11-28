@@ -6,13 +6,17 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.AttributeSet
+import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import helium314.keyboard.event.VietnameseMacros
 import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardElement
@@ -28,7 +32,11 @@ import helium314.keyboard.latin.ClipboardHistoryManager
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Constants
+import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.database.ClipboardDao
+import helium314.keyboard.latin.notes.NotesStore
+import helium314.keyboard.latin.notes.cardColor
+import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -38,6 +46,7 @@ import helium314.keyboard.latin.utils.onClickToolbarKey
 import helium314.keyboard.latin.utils.onLongClickToolbarKey
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.setToolbarButtonsActivatedStateOnPrefChange
+import helium314.keyboard.settings.SettingsDestination
 
 @SuppressLint("CustomViewStyleable")
 class ClipboardHistoryView @JvmOverloads constructor(
@@ -56,6 +65,17 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private lateinit var placeholderView: TextView
     private val toolbarKeys = mutableListOf<ImageButton>()
     private lateinit var clipboardAdapter: ClipboardAdapter
+
+    // the notes and text shortcut tabs, which share this view with the clipboard history
+    private lateinit var clipboardContainer: View
+    private lateinit var panelTextContainer: View
+    private lateinit var panelTextList: RecyclerView
+    private lateinit var panelTextEmptyView: TextView
+    private lateinit var panelTextAdapter: PanelTextAdapter
+    private lateinit var addNoteButton: ImageButton
+    private lateinit var openManagerButton: ImageButton
+    private val tabViews = mutableMapOf<PanelTab, TextView>()
+    private var keyDrawParams: KeyDrawParams? = null
 
     lateinit var keyboardActionListener: KeyboardActionListener
     private lateinit var clipboardHistoryManager: ClipboardHistoryManager
@@ -100,6 +120,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
             clipboardLayoutParams.setListProperties(this)
             placeholderView = this@ClipboardHistoryView.placeholderView
         }
+        initializePanelTabs(colors)
         val clipboardStrip = KeyboardSwitcher.getInstance().clipboardStrip
         toolbarKeys.forEach {
             clipboardStrip.addView(it)
@@ -110,8 +131,95 @@ class ClipboardHistoryView @JvmOverloads constructor(
         }
     }
 
+    private fun initializePanelTabs(colors: Colors) {
+        clipboardContainer = findViewById(R.id.clipboard_container)
+        panelTextContainer = findViewById(R.id.panel_text_container)
+        panelTextEmptyView = findViewById(R.id.panel_text_empty_view)
+        panelTextAdapter = PanelTextAdapter(clipboardLayoutParams,
+            onPress = { keyboardActionListener.onPressKey(KeyCode.NOT_SPECIFIED, 0, 1, HapticEvent.KEY_PRESS) },
+            onInsert = ::insertPanelText
+        ).apply { itemBackgroundId = keyBackgroundId }
+        panelTextList = findViewById<RecyclerView>(R.id.panel_text_list).apply {
+            layoutManager = LinearLayoutManager(context)
+            clipboardLayoutParams.setListProperties(this)
+            adapter = panelTextAdapter
+        }
+        tabViews[PanelTab.NOTES] = findViewById(R.id.panel_tab_notes)
+        tabViews[PanelTab.CLIPBOARD] = findViewById(R.id.panel_tab_clipboard)
+        tabViews[PanelTab.SHORTCUTS] = findViewById(R.id.panel_tab_shortcuts)
+        tabViews.forEach { (tab, view) -> view.setOnClickListener { selectTab(tab) } }
+        addNoteButton = findViewById(R.id.panel_add_note)
+        openManagerButton = findViewById(R.id.panel_open_manager)
+        addNoteButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.NotesAdd) }
+        openManagerButton.setOnClickListener {
+            KeyboardSwitcher.getInstance().launchSettings(
+                if (PanelState.tab == PanelTab.SHORTCUTS) SettingsDestination.VietnameseMacros else SettingsDestination.Notes)
+        }
+        listOf(addNoteButton, openManagerButton).forEach {
+            it.setBackgroundResource(keyBackgroundId)
+            colors.setBackground(it, ColorType.KEY_BACKGROUND)
+            colors.setColor(it, ColorType.TOOL_BAR_KEY)
+        }
+    }
+
+    /** Shows the given tab. Notes and text shortcuts are read again each time, so changes made in the settings show up. */
+    fun selectTab(tab: PanelTab) {
+        if (!this::panelTextAdapter.isInitialized) return
+        PanelState.tab = tab
+        updateTabViews()
+        val isClipboard = tab == PanelTab.CLIPBOARD
+        clipboardContainer.visibility = if (isClipboard) VISIBLE else GONE
+        panelTextContainer.visibility = if (isClipboard) GONE else VISIBLE
+        if (isClipboard) return
+        val items = if (tab == PanelTab.NOTES)
+            NotesStore.load(context).map { PanelItem(it.text, color = it.color.cardColor) }
+        else
+            VietnameseMacros.decode(context.prefs().getString(Settings.PREF_VIETNAMESE_MACROS, Defaults.PREF_VIETNAMESE_MACROS))
+                .map { PanelItem(it.phrase, label = it.shortcut) }
+        panelTextAdapter.items = items
+        panelTextEmptyView.setText(if (tab == PanelTab.NOTES) R.string.panel_notes_empty else R.string.panel_shortcuts_empty)
+        panelTextEmptyView.visibility = if (items.isEmpty()) VISIBLE else INVISIBLE
+        panelTextList.visibility = if (items.isEmpty()) INVISIBLE else VISIBLE
+        panelTextList.scrollToPosition(0)
+        addNoteButton.visibility = if (tab == PanelTab.NOTES) VISIBLE else GONE
+        openManagerButton.contentDescription = context.getString(
+            if (tab == PanelTab.NOTES) R.string.panel_open_notes else R.string.panel_open_shortcuts)
+    }
+
+    private fun updateTabViews() {
+        val params = keyDrawParams ?: return
+        val colors = Settings.getValues().mColors
+        tabViews.forEach { (tab, view) ->
+            val selected = tab == PanelState.tab
+            view.apply {
+                KeyboardTypeface.applyToTextView(this)
+                setTypeface(typeface, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat())
+                setTextColor(params.mTextColor)
+                alpha = if (selected) 1f else 0.7f
+                if (selected) {
+                    setBackgroundResource(keyBackgroundId)
+                    colors.setBackground(this, ColorType.KEY_BACKGROUND)
+                } else background = null
+            }
+        }
+    }
+
+    private fun insertPanelText(text: String) {
+        keyboardActionListener.onTextInput(text)
+        keyboardActionListener.onReleaseKey(KeyCode.NOT_SPECIFIED, false)
+        if (Settings.getValues().mAlphaAfterClipHistoryEntry)
+            keyboardActionListener.onCodeInput(KeyCode.ALPHA, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+    }
+
     private fun setupClipKey(params: KeyDrawParams) {
         clipboardAdapter.apply {
+            itemBackgroundId = keyBackgroundId
+            itemTypeFace = params.mTypeface
+            itemTextColor = params.mTextColor
+            itemTextSize = params.mLabelSize.toFloat()
+        }
+        panelTextAdapter.apply {
             itemBackgroundId = keyBackgroundId
             itemTypeFace = params.mTypeface
             itemTextColor = params.mTextColor
@@ -160,13 +268,19 @@ class ClipboardHistoryView @JvmOverloads constructor(
         setupClipKey(params)
         setupBottomRowKeyboard(editorInfo, keyboardActionListener)
 
-        placeholderView.apply {
-            KeyboardTypeface.applyToTextView(this)
-            setTextColor(params.mTextColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat() * 2)
+        keyDrawParams = params
+        findViewById<View>(R.id.panel_tab_row).apply { layoutParams.height = clipboardLayoutParams.tabRowHeight }
+        listOf(placeholderView, panelTextEmptyView).forEach {
+            it.apply {
+                KeyboardTypeface.applyToTextView(this)
+                setTextColor(params.mTextColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, params.mLabelSize.toFloat())
+            }
         }
-        clipboardRecyclerView.apply {
-            adapter = clipboardAdapter
+        placeholderView.setText(
+            if (Settings.getValues().mClipboardHistoryEnabled) R.string.panel_clipboard_empty else R.string.panel_clipboard_off)
+        clipboardRecyclerView.adapter = clipboardAdapter
+        listOf(clipboardRecyclerView, panelTextList).forEach { it.apply {
             val keyboardWidth = ResourceUtils.getKeyboardWidth(context, settings.current)
             layoutParams.width = keyboardWidth
             // new ClipboardLayoutParams means ClipboardAdapter has wrong gaps, but that's ok (only relevant when resizing floating keyboard)
@@ -183,7 +297,8 @@ class ClipboardHistoryView @JvmOverloads constructor(
                     * settings.current.mSidePaddingScale).toInt()
             keyboardAttr.recycle()
             setPadding(leftPadding, paddingTop, rightPadding, paddingBottom)
-        }
+        } }
+        selectTab(PanelState.tab)
 
         // absurd workaround so Android sets the correct color from stateList (depending on "activated")
         toolbarKeys.forEach { it.isEnabled = false; it.isEnabled = true }

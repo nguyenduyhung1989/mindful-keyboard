@@ -88,6 +88,8 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         settingsContainer = SettingsContainer(this)
 
         val spellchecker = intent?.getBooleanExtra("spellchecker", false) ?: false
+        // the keyboard panel opens the notes or text shortcut screens directly; only known screens, as this activity is exported
+        val startDestination = intent?.getStringExtra(EXTRA_DESTINATION)?.takeIf { it in allowedStartDestinations }
 
         val cv = ComposeView(context = this)
         setContentView(cv)
@@ -118,7 +120,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                             }
                         }
                     else {
-                        SettingsNavHost(onClickBack = { this.finish() })
+                        SettingsNavHost(onClickBack = { this.finish() }, startDestination = startDestination)
                         if (showWelcomeWizard) {
                             WelcomeWizard(close = { showWelcomeWizard = false }, finish = this::finish)
                         } else if (crashReports.isNotEmpty()) {
@@ -235,6 +237,11 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
 
         var forceNight: Boolean? = null
         var forceTheme: String? = null
+
+        /** Intent extra with a [SettingsDestination] to open instead of the main screen. */
+        const val EXTRA_DESTINATION = "destination"
+        private val allowedStartDestinations = setOf(
+            SettingsDestination.Notes, SettingsDestination.NotesAdd, SettingsDestination.VietnameseMacros)
     }
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {

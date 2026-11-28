@@ -130,6 +130,8 @@ The icon is licensed under [Creative Commons BY-SA 4.0](https://creativecommons.
 - [Simple Keyboard](https://github.com/rkkr/simple-keyboard)
 - [Indic Keyboard](https://gitlab.com/indicproject/indic-keyboard)
 - [FlorisBoard](https://github.com/florisboard/florisboard/)
+- Vietnamese word suggestions (`main_vi.dict`): built from the [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download/Vietnamese) (Vietnamese news 2020 and 2022, Wikipedia 2021), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see `tools/dict/README.md`
+- Vietnamese emoji dictionary (`emoji_vi.dict`) from [Helium314/aosp-dictionaries](https://codeberg.org/Helium314/aosp-dictionaries): emoji names and keywords from Unicode CLDR (Unicode License V3, https://www.unicode.org/license.txt) and from Signal's emoji data (AGPL-3.0)
 - Our [contributors](https://github.com/HeliBorg/HeliBoard/graphs/contributors)
 
 ## Funding

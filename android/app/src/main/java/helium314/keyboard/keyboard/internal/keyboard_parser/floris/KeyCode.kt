@@ -76,6 +76,7 @@ object KeyCode {
     const val IME_UI_MODE_TEXT =            -211
     const val EMOJI =                       -212 // IME_UI_MODE_MEDIA
     const val CLIPBOARD =                   -213 // IME_UI_MODE_CLIPBOARD
+    const val NOTES_PANEL =                 -214 // the notes / clipboard / text shortcut panel, opened on the notes tab
 
     const val SYSTEM_INPUT_METHOD_PICKER =  -221
     //const val SYSTEM_PREV_INPUT_METHOD =    -222
@@ -341,7 +342,7 @@ object KeyCode {
     }
 
     @JvmStatic fun isIsBlockedWhenLocked(keyCode: Int) = when (keyCode) {
-        SETTINGS, TOGGLE_FLOATING_WINDOW, CLIPBOARD, CLIPBOARD_PASTE -> true
+        SETTINGS, TOGGLE_FLOATING_WINDOW, CLIPBOARD, CLIPBOARD_PASTE, NOTES_PANEL -> true
         else -> false
     }
 }

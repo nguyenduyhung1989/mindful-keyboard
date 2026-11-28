@@ -90,6 +90,7 @@ import helium314.keyboard.latin.utils.SubtypeLocaleUtils;
 import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeState;
 import helium314.keyboard.latin.utils.ToolbarMode;
+import helium314.keyboard.settings.SettingsActivity;
 import helium314.keyboard.settings.SettingsActivity2;
 import kotlin.Unit;
 
@@ -1735,6 +1736,11 @@ public class LatinIME extends InputMethodService implements
     }
 
     void launchSettings() {
+        launchSettingsAt(null);
+    }
+
+    /** Opens the settings, on the screen with the given destination (see SettingsDestination) or on the main screen if null. */
+    public void launchSettingsAt(@Nullable final String destination) {
         mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
         requestHideSelf(0);
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1746,6 +1752,8 @@ public class LatinIME extends InputMethodService implements
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (destination != null)
+            intent.putExtra(SettingsActivity.EXTRA_DESTINATION, destination);
         startActivity(intent);
     }
 

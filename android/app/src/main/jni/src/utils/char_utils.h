@@ -67,6 +67,12 @@ class CharUtils {
         if (c < BASE_CHARS_SIZE) {
             return static_cast<int>(BASE_CHARS[c]);
         }
+        if (c >= BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_START
+                && c < BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_START
+                        + BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_SIZE) {
+            return static_cast<int>(BASE_CHARS_LATIN_EXTENDED_ADDITIONAL[
+                    c - BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_START]);
+        }
         return c;
     }
 
@@ -126,6 +132,10 @@ class CharUtils {
      */
     static const int BASE_CHARS_SIZE = 0x0500;
     static const unsigned short BASE_CHARS[BASE_CHARS_SIZE];
+    // Latin Extended Additional (U+1E00..U+1EFF), needed for precomposed Vietnamese letters
+    static const int BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_START = 0x1E00;
+    static const int BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_SIZE = 0x100;
+    static const unsigned short BASE_CHARS_LATIN_EXTENDED_ADDITIONAL[BASE_CHARS_LATIN_EXTENDED_ADDITIONAL_SIZE];
 
     static AK_FORCE_INLINE bool isAscii(int c) {
         return isascii(c) != 0;
