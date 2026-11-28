@@ -155,6 +155,11 @@ public final class WordComposer {
         return size() > 0;
     }
 
+    /** Whether a combiner (Vietnamese) holds the composing word itself. */
+    public boolean combinerOwnsComposingText() {
+        return mCombinerChain.getOwnsComposingText();
+    }
+
     public InputPointers getInputPointers() {
         return mInputPointers;
     }
@@ -166,10 +171,22 @@ public final class WordComposer {
      */
     @NonNull
     public Event processEvent(@NonNull final Event event) {
-        final Event processedEvent = mCombinerChain.processEvent(mEvents, event);
+        final boolean ownsText = mCombinerChain.getOwnsComposingText();
+        final boolean cursorAtEnd = mCursorPositionWithinWord == mCodePointSize;
+        final Event processedEvent;
+        if (ownsText && !cursorAtEnd) {
+            // Vietnamese combining is not resumed inside an existing word: end the combining
+            // session and let the input logic handle the event at the cursor position.
+            mCombinerChain.finishComposing();
+            processedEvent = event;
+        } else {
+            processedEvent = mCombinerChain.processEvent(mEvents, event);
+        }
         // The retained state of the combiner chain may have changed while processing the event,
         // so we need to update our cache.
         refreshTypedWordCache();
+        // the combiner shows the composing word itself, so the cursor stays at its end
+        if (ownsText && cursorAtEnd) mCursorPositionWithinWord = mCodePointSize;
         mEvents.add(event);
         return processedEvent;
     }
@@ -189,13 +206,15 @@ public final class WordComposer {
     // specifically for that KeyCode.MULTIPLE_CODE_POINTS Hangul event: try keeping cursor position
     // because typically nothing changes, todo: if really nothing changes maybe there is a better way to do it
     public void applyProcessedEvent(final Event event, final boolean keepCursorPosition) {
+        final boolean keepCursorAtEnd = mCombinerChain.getOwnsComposingText()
+                && mCursorPositionWithinWord == mCodePointSize;
         mCombinerChain.applyProcessedEvent(event);
         final int primaryCode = event.getCodePoint();
         final int keyX = event.getX();
         final int keyY = event.getY();
         final int newIndex = size();
         refreshTypedWordCache();
-        if (!keepCursorPosition || newIndex == mCodePointSize)
+        if (!keepCursorPosition || newIndex == mCodePointSize || keepCursorAtEnd)
             mCursorPositionWithinWord = mCodePointSize;
         // We may have deleted the last one.
         if (0 == mCodePointSize) {
@@ -307,6 +326,8 @@ public final class WordComposer {
     public void setComposingWord(final int[] codePoints, final int[] coordinates) {
         reset();
         final int length = codePoints.length;
+        // text that is already in the editor must not be run through the Vietnamese engine
+        mCombinerChain.setRawInput(true);
         for (int i = 0; i < length; ++i) {
             final Event processedEvent =
                     processEvent(Event.createEventForCodePointFromAlreadyTypedText(codePoints[i],
@@ -315,6 +336,7 @@ public final class WordComposer {
                     );
             applyProcessedEvent(processedEvent);
         }
+        mCombinerChain.setRawInput(false);
         mIsResumed = true;
     }
 

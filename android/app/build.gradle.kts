@@ -15,6 +15,8 @@ android {
         targetSdk = 37
         versionCode = 4201
         versionName = "4.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testProguardFiles("proguard-test-rules.pro")
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -84,6 +86,8 @@ android {
         }
     }
     ndkVersion = "28.0.13004108"
+    // instrumented tests run against the unminified debug build (R8 strips Compose $stable fields the test code refers to)
+    testBuildType = "debugNoMinify"
 
     packaging {
         jniLibs {
@@ -144,4 +148,6 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.16.1")
     testImplementation("androidx.test:runner:1.7.0")
     testImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("junit:junit:4.13.2")
 }

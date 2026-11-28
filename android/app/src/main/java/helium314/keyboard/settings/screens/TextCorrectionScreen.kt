@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import helium314.keyboard.event.VietnameseConfig
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.permissions.PermissionsUtil
@@ -37,6 +38,7 @@ import helium314.keyboard.settings.SettingsWithoutKey
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.initPreview
+import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.SwitchPreference
 import helium314.keyboard.settings.preferences.SwitchPreferenceWithEmojiDictWarning
@@ -59,6 +61,11 @@ fun TextCorrectionScreen(
     val suggestionsEnabled = suggestionsVisible && prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, Defaults.PREF_SHOW_SUGGESTIONS)
     val gestureEnabled = JniUtils.sHaveGestureLib && prefs.getBoolean(Settings.PREF_GESTURE_INPUT, Defaults.PREF_GESTURE_INPUT)
     val items = listOf(
+        R.string.settings_category_vietnamese,
+        Settings.PREF_VIETNAMESE_INPUT_TYPE,
+        Settings.PREF_VIETNAMESE_TONE_PLACEMENT,
+        Settings.PREF_VIETNAMESE_QUICK_TELEX,
+        Settings.PREF_VIETNAMESE_AUTO_RESTORE,
         SettingsWithoutKey.EDIT_PERSONAL_DICTIONARY,
         R.string.settings_category_correction,
         Settings.PREF_BLOCK_POTENTIALLY_OFFENSIVE,
@@ -105,6 +112,38 @@ fun TextCorrectionScreen(
 }
 
 fun createCorrectionSettings(context: Context) = listOf(
+    Setting(context, Settings.PREF_VIETNAMESE_INPUT_TYPE, R.string.vietnamese_input_type) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.vietnamese_input_telex) to VietnameseConfig.INPUT_TELEX,
+                stringResource(R.string.vietnamese_input_vni) to VietnameseConfig.INPUT_VNI,
+                stringResource(R.string.vietnamese_input_simple_telex_1) to VietnameseConfig.INPUT_SIMPLE_TELEX_1,
+                stringResource(R.string.vietnamese_input_simple_telex_2) to VietnameseConfig.INPUT_SIMPLE_TELEX_2,
+            ),
+            Defaults.PREF_VIETNAMESE_INPUT_TYPE
+        )
+    },
+    Setting(context, Settings.PREF_VIETNAMESE_TONE_PLACEMENT, R.string.vietnamese_tone_placement) {
+        ListPreference(
+            it,
+            listOf(
+                stringResource(R.string.vietnamese_tone_placement_old) to 0,
+                stringResource(R.string.vietnamese_tone_placement_new) to 1,
+            ),
+            Defaults.PREF_VIETNAMESE_TONE_PLACEMENT
+        )
+    },
+    Setting(context, Settings.PREF_VIETNAMESE_QUICK_TELEX,
+        R.string.vietnamese_quick_telex, R.string.vietnamese_quick_telex_summary
+    ) {
+        SwitchPreference(it, Defaults.PREF_VIETNAMESE_QUICK_TELEX)
+    },
+    Setting(context, Settings.PREF_VIETNAMESE_AUTO_RESTORE,
+        R.string.vietnamese_auto_restore, R.string.vietnamese_auto_restore_summary
+    ) {
+        SwitchPreference(it, Defaults.PREF_VIETNAMESE_AUTO_RESTORE)
+    },
     Setting(context, SettingsWithoutKey.EDIT_PERSONAL_DICTIONARY, R.string.edit_personal_dictionary) {
         Preference(
             name = stringResource(R.string.edit_personal_dictionary),

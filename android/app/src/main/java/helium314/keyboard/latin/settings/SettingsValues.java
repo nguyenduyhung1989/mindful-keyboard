@@ -20,6 +20,7 @@ import androidx.core.util.TypedValueCompat;
 
 import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.compat.IsLockedCompatKt;
+import helium314.keyboard.event.VietnameseConfig;
 import helium314.keyboard.keyboard.KeyboardActionListener;
 import helium314.keyboard.keyboard.KeyboardTheme;
 import helium314.keyboard.keyboard.internal.KeyboardState;
@@ -222,6 +223,11 @@ public class SettingsValues {
         mBlockPotentiallyOffensive = prefs.getBoolean(Settings.PREF_BLOCK_POTENTIALLY_OFFENSIVE, Defaults.PREF_BLOCK_POTENTIALLY_OFFENSIVE);
         mUrlDetectionEnabled = prefs.getBoolean(Settings.PREF_URL_DETECTION, Defaults.PREF_URL_DETECTION);
         mAutoCorrectionEnabledPerUserSettings = prefs.getBoolean(Settings.PREF_AUTO_CORRECTION, Defaults.PREF_AUTO_CORRECTION);
+        VietnameseConfig.update(
+                prefs.getInt(Settings.PREF_VIETNAMESE_INPUT_TYPE, Defaults.PREF_VIETNAMESE_INPUT_TYPE),
+                prefs.getInt(Settings.PREF_VIETNAMESE_TONE_PLACEMENT, Defaults.PREF_VIETNAMESE_TONE_PLACEMENT) == 1,
+                prefs.getBoolean(Settings.PREF_VIETNAMESE_QUICK_TELEX, Defaults.PREF_VIETNAMESE_QUICK_TELEX),
+                prefs.getBoolean(Settings.PREF_VIETNAMESE_AUTO_RESTORE, Defaults.PREF_VIETNAMESE_AUTO_RESTORE));
         mAutoCorrectEnabled = mAutoCorrectionEnabledPerUserSettings
                 && (mInputAttributes.mInputTypeShouldAutoCorrect || prefs.getBoolean(Settings.PREF_MORE_AUTO_CORRECTION, Defaults.PREF_MORE_AUTO_CORRECTION))
                 && (mUrlDetectionEnabled || !InputTypeUtils.isUriOrEmailType(mInputAttributes.mInputType));

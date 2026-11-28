@@ -43,6 +43,30 @@ class CombinerChain(initialText: String, combiningSpec: String) {
             mCombiners.add(HangulCombiner())
         else if (combiningSpec == "bn_khipro")
             mCombiners.add(BnKhiproCombiner())
+        else if (combiningSpec == VIETNAMESE_SPEC)
+            mCombiners.add(VietnameseCombiner())
+    }
+
+    private val vietnameseCombiner: VietnameseCombiner? get() = mCombiners.filterIsInstance<VietnameseCombiner>().firstOrNull()
+
+    /**
+     * Whether the combiners hold the composing word themselves (Vietnamese): then the word is shown
+     * through the combining state feedback and cursor tracking must be kept at the end of it.
+     */
+    val ownsComposingText: Boolean get() = vietnameseCombiner != null
+
+    /**
+     * Moves text held inside a combiner (not yet in the combined text) to the combined text and
+     * ends the combining session, e.g. because the cursor is inside the composing word.
+     */
+    fun finishComposing() {
+        vietnameseCombiner?.let { mCombinedText.append(it.flush()) }
+        updateStateFeedback()
+    }
+
+    /** While true, existing text is being put back into the composer: don't run it through the combiners. */
+    fun setRawInput(raw: Boolean) {
+        vietnameseCombiner?.rawInput = raw
     }
 
     fun reset() {
@@ -116,4 +140,8 @@ class CombinerChain(initialText: String, combiningSpec: String) {
             return s.append(mStateFeedback)
         }
 
+    companion object {
+        /** value of the `CombiningRules` subtype extra value that selects [VietnameseCombiner] */
+        const val VIETNAMESE_SPEC = "vietnamese"
+    }
 }

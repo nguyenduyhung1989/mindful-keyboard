@@ -229,4 +229,17 @@
     <string name="prefs_space_bar_text">Tuỳ chỉnh chữ cho phím khoảng cách</string>
     <string name="suggest_emojis_summary">Sử dụng từ điển biểu tượng cảm xúc trong chế độ gợi ý thường</string>
     <string name="center_suggestion_text_to_enter_summary">Khi nhấn giữ phím khoảng cách hoặc dấu câu, gợi ý ở giữa sẽ được nhập vào</string>
+    <string name="settings_category_vietnamese">Gõ tiếng Việt</string>
+    <string name="vietnamese_input_type">Kiểu gõ</string>
+    <string name="vietnamese_input_telex">Telex</string>
+    <string name="vietnamese_input_vni">VNI</string>
+    <string name="vietnamese_input_simple_telex_1">Simple Telex 1</string>
+    <string name="vietnamese_input_simple_telex_2">Simple Telex 2</string>
+    <string name="vietnamese_tone_placement">Vị trí dấu thanh</string>
+    <string name="vietnamese_tone_placement_old">Kiểu cũ (hòa, thúy)</string>
+    <string name="vietnamese_tone_placement_new">Kiểu mới (hoà, thuý)</string>
+    <string name="vietnamese_quick_telex">Telex nhanh</string>
+    <string name="vietnamese_quick_telex_summary">cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th, uu=ươ</string>
+    <string name="vietnamese_auto_restore">Khôi phục từ không phải tiếng Việt</string>
+    <string name="vietnamese_auto_restore_summary">Từ không phải tiếng Việt, ví dụ \"facebook\", được giữ nguyên như đã gõ</string>
 </resources>

@@ -96,6 +96,30 @@ LOCAL_LDFLAGS += -ldl
 LOCAL_LDFLAGS += -Wl,--build-id=none
 
 include $(BUILD_SHARED_LIBRARY)
+
+######################################
+# MindfulKey: OpenKey Vietnamese engine. The engine sources are shared with the Windows build and are
+# referenced in place (OpenKey/Sources/OpenKey/engine), never copied.
+include $(CLEAR_VARS)
+
+OPENKEY_ENGINE_DIR := ../../../../../OpenKey/Sources/OpenKey/engine
+
+LOCAL_MODULE := libjni_openkey
+LOCAL_MODULE_TAGS := optional
+LOCAL_SRC_FILES := \
+    openkey/openkey_jni.cpp \
+    $(OPENKEY_ENGINE_DIR)/ConvertTool.cpp \
+    $(OPENKEY_ENGINE_DIR)/Engine.cpp \
+    $(OPENKEY_ENGINE_DIR)/Macro.cpp \
+    $(OPENKEY_ENGINE_DIR)/SmartSwitchKey.cpp \
+    $(OPENKEY_ENGINE_DIR)/Vietnamese.cpp
+LOCAL_C_INCLUDES := $(LOCAL_PATH)/$(OPENKEY_ENGINE_DIR)
+LOCAL_CPPFLAGS := -DLINUX -std=c++14 -fexceptions -fvisibility=hidden -Wno-deprecated-declarations
+LOCAL_CLANG := true
+LOCAL_NDK_STL_VARIANT := c++_static
+LOCAL_LDFLAGS += -Wl,--build-id=none
+
+include $(BUILD_SHARED_LIBRARY)
 #################### Clean up the tmp vars
 include $(LOCAL_PATH)/CleanupNativeFileList.mk
 

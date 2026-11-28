@@ -58,6 +58,22 @@
     <string name="settings_category_correction">Corrections</string>
     <!-- Settings category title for Text correction/Space -->
     <string name="settings_category_space">Space</string>
+    <!-- MindfulKey: Vietnamese is always shown in its own language -->
+    <string name="subtype_vi" translatable="false">Tiếng Việt</string>
+    <!-- MindfulKey: Vietnamese typing settings (Text correction screen) -->
+    <string name="settings_category_vietnamese">Vietnamese typing</string>
+    <string name="vietnamese_input_type">Input method</string>
+    <string name="vietnamese_input_telex">Telex</string>
+    <string name="vietnamese_input_vni">VNI</string>
+    <string name="vietnamese_input_simple_telex_1">Simple Telex 1</string>
+    <string name="vietnamese_input_simple_telex_2">Simple Telex 2</string>
+    <string name="vietnamese_tone_placement">Tone placement</string>
+    <string name="vietnamese_tone_placement_old">Old style (hòa, thúy)</string>
+    <string name="vietnamese_tone_placement_new">New style (hoà, thuý)</string>
+    <string name="vietnamese_quick_telex">Quick Telex</string>
+    <string name="vietnamese_quick_telex_summary">cc=ch, gg=gi, kk=kh, nn=ng, qq=qu, pp=ph, tt=th, uu=ươ</string>
+    <string name="vietnamese_auto_restore">Restore non-Vietnamese words</string>
+    <string name="vietnamese_auto_restore_summary">Words that are not Vietnamese, such as \"facebook\", are left exactly as typed</string>
     <!-- Settings category title for Text correction/Suggestions -->
     <string name="settings_category_suggestions">Suggestions</string>
     <!-- Settings category title for Advanced/Experimental -->

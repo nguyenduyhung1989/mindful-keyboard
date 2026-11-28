@@ -687,6 +687,10 @@ public final class InputLogic {
      * @param inputTransaction The transaction in progress.
      */
     private void handleConsumedEvent(final Event event, final InputTransaction inputTransaction) {
+        // Vietnamese letters arrive as consumed events: reset the space state like any other typed input.
+        // Other combiners (Hangul, Khipro) keep their upstream behavior.
+        final boolean combinerOwnsText = mWordComposer.combinerOwnsComposingText();
+        if (combinerOwnsText) mSpaceState = SpaceState.NONE;
         // A consumed event may have text to commit and an update to the composing state, so
         // we evaluate both. With some combiners, it's possible than an event contains both
         // and we enter both of the following if clauses.
@@ -708,6 +712,12 @@ public final class InputLogic {
                 mSpaceState = SpaceState.NONE;
             }
             setComposingTextInternal(mWordComposer.getTypedWord(), 1);
+            inputTransaction.setDidAffectContents();
+            inputTransaction.setRequiresUpdateSuggestions();
+        } else if (combinerOwnsText && event.getKeyCode() == KeyCode.DELETE) {
+            // a combiner (Vietnamese) removed the last character of the composing word: clear the composing text
+            mConnection.commitText("", 1);
+            inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW);
             inputTransaction.setDidAffectContents();
             inputTransaction.setRequiresUpdateSuggestions();
         }
