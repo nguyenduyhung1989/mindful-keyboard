@@ -3,7 +3,6 @@ package helium314.keyboard.settings.screens
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.media.AudioManager
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -13,10 +12,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
+import helium314.keyboard.latin.KeySoundPlayer
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.KeySounds
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.NavigationRowMode
 import helium314.keyboard.latin.utils.NumberRowMode
@@ -63,6 +64,8 @@ fun PreferencesScreen(
         if (prefs.getBoolean(Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON))
             Settings.PREF_VIBRATE_IN_DND_MODE else null,
         Settings.PREF_SOUND_ON,
+        if (prefs.getBoolean(Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON))
+            Settings.PREF_KEYPRESS_SOUND else null,
         if (prefs.getBoolean(Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON))
             Settings.PREF_KEYPRESS_SOUND_VOLUME else null,
         Settings.PREF_SAVE_SUBTYPE_PER_APP,
@@ -273,8 +276,16 @@ fun createPreferencesSettings(context: Context) = listOf(
             onValueChanged = { it?.let { AudioAndHapticFeedbackManager.getInstance().vibrate(it.toLong()) } }
         )
     },
+    Setting(context, Settings.PREF_KEYPRESS_SOUND, R.string.key_sound) { setting ->
+        val ctx = LocalContext.current
+        ListPreference(
+            setting,
+            KeySounds.all.map { stringResource(it.nameRes) to it.id },
+            Defaults.PREF_KEYPRESS_SOUND
+        ) { KeySoundPlayer.preview(ctx, it, ctx.prefs().getFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, Defaults.PREF_KEYPRESS_SOUND_VOLUME)) }
+    },
     Setting(context, Settings.PREF_KEYPRESS_SOUND_VOLUME, R.string.prefs_keypress_sound_volume_settings) { setting ->
-        val audioManager = LocalContext.current.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val ctx = LocalContext.current
         SliderPreference(
             name = setting.title,
             key = setting.key,
@@ -284,7 +295,9 @@ fun createPreferencesSettings(context: Context) = listOf(
                 else (it * 100).toInt().toString()
             },
             range = -0.01f..1f,
-            onValueChanged = { it?.let { audioManager.playSoundEffect(AudioManager.FX_KEYPRESS_STANDARD, it) } }
+            onValueChanged = {
+                it?.let { volume -> KeySoundPlayer.preview(ctx, ctx.prefs().getString(Settings.PREF_KEYPRESS_SOUND, Defaults.PREF_KEYPRESS_SOUND) ?: KeySounds.SYSTEM, volume) }
+            }
         )
     },
 )

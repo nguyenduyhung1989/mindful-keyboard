@@ -12,6 +12,18 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,6 +59,12 @@ import androidx.core.content.edit
 import helium314.keyboard.latin.utils.IntentUtils
 import java.util.Locale
 
+/** Keys of the About items MindfulKey adds; the app has no other network use, so there is no feedback form. */
+private const val ABOUT_PRIVACY = "about_privacy"
+private const val ABOUT_OPEN_SOURCE = "about_open_source"
+private const val ABOUT_LICENSES = "about_licenses"
+private const val MINDFUL_GITHUB = "https://github.com/nguyenduyhung1989/mindful-keyboard"
+
 @Composable
 fun AboutScreen(
     onClickBack: () -> Unit,
@@ -54,10 +72,11 @@ fun AboutScreen(
     val items = listOf(
         SettingsWithoutKey.APP,
         SettingsWithoutKey.VERSION,
+        ABOUT_PRIVACY,
+        ABOUT_OPEN_SOURCE,
+        ABOUT_LICENSES,
         SettingsWithoutKey.LICENSE,
         SettingsWithoutKey.HIDDEN_FEATURES,
-        SettingsWithoutKey.GITHUB_WIKI,
-        SettingsWithoutKey.COMMUNITY_LINKS,
         SettingsWithoutKey.GITHUB,
         SettingsWithoutKey.SAVE_LOG,
     )
@@ -69,7 +88,7 @@ fun AboutScreen(
 }
 
 fun createAboutSettings(context: Context) = listOf(
-    Setting(context, SettingsWithoutKey.APP, R.string.english_ime_name, R.string.app_slogan) {
+    Setting(context, SettingsWithoutKey.APP, R.string.english_ime_name, R.string.mk_about_slogan) {
         Preference(
             name = it.title,
             description = it.description,
@@ -94,6 +113,62 @@ fun createAboutSettings(context: Context) = listOf(
             },
             icon = R.drawable.ic_settings_about_version
         )
+    },
+    Setting(context, ABOUT_PRIVACY, R.string.mk_about_privacy_title) {
+        Preference(
+            name = it.title,
+            description = stringResource(R.string.mk_about_privacy_text, stringResource(R.string.english_ime_name)),
+            onClick = { },
+            icon = R.drawable.ic_settings_about_license
+        )
+    },
+    Setting(context, ABOUT_OPEN_SOURCE, R.string.mk_about_open_source_title) {
+        val ctx = LocalContext.current
+        Preference(
+            name = it.title,
+            description = stringResource(R.string.mk_about_open_source_text, stringResource(R.string.english_ime_name))
+                    + "\n" + stringResource(R.string.mk_about_open_source_link),
+            onClick = {
+                val intent = Intent()
+                intent.data = MINDFUL_GITHUB.toUri()
+                intent.action = Intent.ACTION_VIEW
+                ctx.startActivity(intent)
+            },
+            icon = R.drawable.ic_settings_about_github
+        )
+    },
+    Setting(context, ABOUT_LICENSES, R.string.mk_about_licenses_title) {
+        var showList by rememberSaveable { mutableStateOf(false) }
+        val appName = stringResource(R.string.english_ime_name)
+        Preference(
+            name = it.title,
+            description = stringResource(R.string.mk_about_licenses_summary, appName),
+            onClick = { showList = true },
+            icon = R.drawable.ic_settings_about_license
+        )
+        if (showList)
+            AlertDialog(
+                onDismissRequest = { showList = false },
+                title = { Text(stringResource(R.string.mk_about_licenses_title)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf(
+                            stringResource(R.string.mk_about_licenses_item_app, appName),
+                            stringResource(R.string.mk_about_licenses_item_heliboard, appName),
+                            stringResource(R.string.mk_about_licenses_item_aosp),
+                            stringResource(R.string.mk_about_licenses_item_openkey),
+                            stringResource(R.string.mk_about_licenses_item_icons),
+                            stringResource(R.string.mk_about_licenses_item_icon),
+                            stringResource(R.string.mk_about_licenses_item_words),
+                            stringResource(R.string.mk_about_licenses_item_emoji),
+                            stringResource(R.string.mk_about_licenses_item_fonts),
+                        ).forEach { line -> Text(line, style = MaterialTheme.typography.bodyLarge) }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showList = false }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.dialog_close)) }
+                },
+            )
     },
     Setting(context, SettingsWithoutKey.LICENSE, R.string.license, R.string.gnu_gpl) {
         val ctx = LocalContext.current
@@ -131,48 +206,6 @@ fun createAboutSettings(context: Context) = listOf(
                 (builder.findViewById<View>(android.R.id.message) as TextView).movementMethod = LinkMovementMethod.getInstance()
             },
             icon = R.drawable.ic_settings_about_hidden_features
-        )
-    },
-    Setting(context, SettingsWithoutKey.GITHUB_WIKI, R.string.about_wiki_link, R.string.about_wiki_link_description) {
-        val ctx = LocalContext.current
-        Preference(
-            name = it.title,
-            description = it.description,
-            onClick = {
-                val intent = Intent()
-                intent.data = Links.WIKI_URL.toUri()
-                intent.action = Intent.ACTION_VIEW
-                ctx.startActivity(intent)
-            },
-            icon = R.drawable.ic_settings_about_wiki
-        )
-    },
-    Setting(context, SettingsWithoutKey.COMMUNITY_LINKS, R.string.about_community_links, R.string.about_community_links_description) {
-        val ctx = LocalContext.current
-        Preference(
-            name = it.title,
-            description = it.description,
-            onClick = {
-                val intent = Intent()
-                intent.data = Links.COMMUNITY_LINKS.toUri()
-                intent.action = Intent.ACTION_VIEW
-                ctx.startActivity(intent)
-            },
-            icon = R.drawable.ic_settings_about_community
-        )
-     },
-    Setting(context, SettingsWithoutKey.GITHUB, R.string.about_github_link) {
-        val ctx = LocalContext.current
-        Preference(
-            name = it.title,
-            description = it.description,
-            onClick = {
-                val intent = Intent()
-                intent.data = Links.GITHUB.toUri()
-                intent.action = Intent.ACTION_VIEW
-                ctx.startActivity(intent)
-            },
-            icon = R.drawable.ic_settings_about_github
         )
     },
     Setting(context, SettingsWithoutKey.SAVE_LOG, R.string.save_log) { setting ->

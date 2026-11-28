@@ -35,6 +35,7 @@ import helium314.keyboard.settings.screens.SecondaryLayoutScreen
 import helium314.keyboard.settings.screens.SubtypeScreen
 import helium314.keyboard.settings.screens.TextCorrectionScreen
 import helium314.keyboard.settings.screens.ToolbarScreen
+import helium314.keyboard.settings.screens.TryKeyboardScreen
 import helium314.keyboard.settings.screens.VietnameseMacrosScreen
 import helium314.keyboard.settings.screens.gesturedata.GestureDataScreen
 import helium314.keyboard.settings.screens.gesturedata.ReviewScreen
@@ -84,8 +85,12 @@ fun SettingsNavHost(
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickNotes = { navController.navigate(SettingsDestination.Notes) },
                 onClickMyThemes = { navController.navigate(SettingsDestination.MyThemes) },
+                onClickTryKeyboard = { navController.navigate(SettingsDestination.TryKeyboard) },
                 onClickBack = ::goBack,
             )
+        }
+        composable(SettingsDestination.TryKeyboard) {
+            TryKeyboardScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.About) {
             AboutScreen(onClickBack = ::goBack)
@@ -175,6 +180,7 @@ fun SettingsNavHost(
 object SettingsDestination {
     const val Settings = "settings"
     const val About = "about"
+    const val TryKeyboard = "try_keyboard" // "Gõ thử bàn phím", opened from the keyboard icon of the settings
     const val TextCorrection = "text_correction"
     const val Preferences = "preferences"
     const val VietnameseMacros = "vietnamese_macros"

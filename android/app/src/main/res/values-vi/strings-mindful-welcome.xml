@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- first-run setup -->
+    <string name="mk_setup_intro_about">%1$s là bàn phím gõ tiếng Việt. Mọi chữ bạn gõ được giữ ngay trong điện thoại của bạn.</string>
+    <string name="mk_setup_intro_how">Để dùng được, bạn làm 2 bước. Mỗi bước có một nút to. Khi bạn làm xong một bước, màn hình này tự chuyển sang bước tiếp theo.</string>
+    <string name="mk_setup_start">Bắt đầu</string>
+    <string name="mk_setup_next">Tiếp</string>
+    <string name="mk_setup_chip_enable">Bật</string>
+    <string name="mk_setup_chip_choose">Chọn</string>
+    <string name="mk_setup_chip_try">Gõ thử</string>
+    <string name="mk_setup_what">Việc này làm gì</string>
+    <string name="mk_setup_see">Bạn sẽ thấy</string>
+    <string name="mk_setup_enable_title">Bước 1: Bật %1$s</string>
+    <string name="mk_setup_enable_what">Cho phép điện thoại dùng %1$s để gõ chữ.</string>
+    <string name="mk_setup_enable_see">Một danh sách các bàn phím trong điện thoại. Hãy chạm vào công tắc ở dòng %1$s để bật.</string>
+    <string name="mk_setup_enable_warning">Sau đó điện thoại sẽ hiện một cảnh báo rằng bàn phím có thể thấy những gì bạn gõ. %1$s không có quyền dùng internet, nên không thể gửi chữ bạn gõ đi đâu cả. Bạn bấm OK trong cảnh báo đó.</string>
+    <string name="mk_setup_enable_button">Bật %1$s</string>
+    <string name="mk_setup_enable_done">%1$s đã được bật.</string>
+    <string name="mk_setup_choose_title">Bước 2: Chọn %1$s</string>
+    <string name="mk_setup_choose_what">Đặt %1$s làm bàn phím mà điện thoại đang dùng.</string>
+    <string name="mk_setup_choose_see">Một khung nhỏ ghi tên các bàn phím. Hãy chạm vào dòng %1$s. Khung sẽ tự đóng lại.</string>
+    <string name="mk_setup_choose_button">Chọn %1$s</string>
+    <string name="mk_setup_choose_done">%1$s đã được chọn.</string>
+    <string name="mk_setup_try_title">Bước 3: Gõ thử</string>
+    <string name="mk_setup_try_what">Gõ vài chữ vào ô bên dưới để xem bàn phím.</string>
+    <string name="mk_setup_needs_enable">Bước này cần làm xong Bước 1 (Bật %1$s) trước, mà Bước 1 chưa xong.</string>
+    <string name="mk_setup_needs_choose">Bước này cần làm xong Bước 2 (Chọn %1$s) trước, mà Bước 2 chưa xong.</string>
+    <string name="mk_setup_back_to_enable">Quay lại Bước 1: Bật</string>
+    <string name="mk_setup_back_to_choose">Quay lại Bước 2: Chọn</string>
+    <string name="mk_setup_finish">Xong</string>
+    <!-- try-typing screen -->
+    <string name="mk_try_title">Gõ thử bàn phím</string>
+    <string name="mk_try_greeting">%1$s chào bạn!</string>
+    <string name="mk_try_intro">Chọn kiểu gõ, rồi gõ thử vào ô bên dưới.</string>
+    <string name="mk_try_method">Kiểu gõ</string>
+    <string name="mk_try_telex">Telex</string>
+    <string name="mk_try_vni">VNI</string>
+    <string name="mk_try_example_telex">Ví dụ: gõ tieengs ra \"tiếng\".</string>
+    <string name="mk_try_example_vni">Ví dụ: gõ tie6ng1 ra \"tiếng\".</string>
+    <string name="mk_try_w">w = ư</string>
+    <string name="mk_try_w_on">Đang bật: gõ w ra chữ ư.</string>
+    <string name="mk_try_w_off">Đang tắt: chữ w đứng một mình vẫn là w.</string>
+    <string name="mk_try_w_vni">Chỉ dùng được với kiểu gõ Telex.</string>
+    <string name="mk_try_field">Gõ thử ở đây</string>
+    <string name="mk_try_not_current">Ô này chưa dùng %1$s. Hãy bấm nút bên dưới, rồi chạm vào %1$s.</string>
+    <string name="mk_try_pick">Chọn %1$s</string>
+    <!-- reset the settings -->
+    <string name="mk_reset_title">Thiết lập lại cài đặt</string>
+    <string name="mk_reset_summary">Đưa mọi cài đặt về như lúc mới cài ứng dụng</string>
+    <string name="mk_reset_question">Bạn có chắc muốn thiết lập lại toàn bộ cài đặt không?</string>
+    <string name="mk_reset_changes">Kiểu gõ, bố cục, giao diện (kể cả hình nền và phông chữ) và mọi cài đặt khác sẽ trở về như lúc mới cài ứng dụng.</string>
+    <string name="mk_reset_kept">Những thứ bạn đã làm vẫn được giữ: ghi chú, gõ tắt, chủ đề của bạn, lịch sử bảng nhớ tạm và các từ bàn phím đã học.</string>
+    <string name="mk_reset_check">Xóa luôn cả những thứ này</string>
+    <string name="mk_reset_check_list">Nếu bạn chọn ô này, những thứ sau sẽ bị xóa hẳn và không lấy lại được: tất cả ghi chú, tất cả gõ tắt, tất cả chủ đề do bạn tạo, toàn bộ lịch sử bảng nhớ tạm (kể cả mục đã ghim) và các từ bàn phím đã học.</string>
+    <string name="mk_reset_yes">Có</string>
+    <string name="mk_reset_no">Không</string>
+    <string name="mk_reset_done">Đã thiết lập lại cài đặt</string>
+    <!-- About -->
+    <string name="mk_about_slogan">Bàn phím tiếng Việt, giữ chữ bạn gõ ngay trong điện thoại</string>
+    <string name="mk_about_privacy_title">Cam kết về riêng tư</string>
+    <string name="mk_about_privacy_text">%1$s không có quyền dùng internet, nên không thể gửi bất cứ thứ gì bạn gõ ra khỏi điện thoại. Ghi chú, gõ tắt, chủ đề và các từ bàn phím đã học đều nằm trong điện thoại của bạn. %1$s không sao lưu gì lên đám mây.</string>
+    <string name="mk_about_open_source_title">Phần mềm nguồn mở</string>
+    <string name="mk_about_open_source_text">%1$s là phần mềm nguồn mở, theo giấy phép GNU GPL phiên bản 3. Bàn phím dựa trên HeliBoard, còn bộ gõ tiếng Việt dựa trên OpenKey.</string>
+    <string name="mk_about_open_source_link">Mã nguồn: github.com/nguyenduyhung1989/mindful-keyboard</string>
+    <string name="mk_about_licenses_title">Danh sách giấy phép</string>
+    <string name="mk_about_licenses_summary">Các phần mềm, phông chữ và dữ liệu mà %1$s sử dụng</string>
+    <string name="mk_about_licenses_item_app">%1$s: GNU GPL v3</string>
+    <string name="mk_about_licenses_item_heliboard">HeliBoard và OpenBoard (bàn phím mà %1$s dựa trên): GNU GPL v3</string>
+    <string name="mk_about_licenses_item_aosp">AOSP Keyboard (bàn phím nằm dưới HeliBoard): Apache 2.0</string>
+    <string name="mk_about_licenses_item_openkey">OpenKey (bộ gõ tiếng Việt): GNU GPL v3</string>
+    <string name="mk_about_licenses_item_icons">Biểu tượng từ Material Icons: Apache 2.0</string>
+    <string name="mk_about_licenses_item_icon">Biểu tượng ứng dụng: Creative Commons BY-SA 4.0</string>
+    <string name="mk_about_licenses_item_words">Danh sách từ tiếng Việt (Leipzig Corpora Collection): Creative Commons BY 4.0</string>
+    <string name="mk_about_licenses_item_emoji">Tên biểu tượng cảm xúc (Unicode CLDR): Unicode License V3; dữ liệu emoji của Signal: AGPL-3.0</string>
+    <string name="mk_about_licenses_item_fonts">Phông chữ Be Vietnam Pro, Comfortaa, Lora, Pacifico và Patrick Hand: SIL Open Font License 1.1</string>
+</resources>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- First-run setup, try-typing screen, reset of the settings and the About screen of MindfulKey. -->
+<resources>
+    <!-- first-run setup -->
+    <string name="mk_setup_intro_about">%1$s is a Vietnamese keyboard. It keeps everything you type on your phone.</string>
+    <string name="mk_setup_intro_how">To start using it, you do 2 steps. Each step has one big button. When you finish a step, this screen moves on by itself.</string>
+    <string name="mk_setup_start">Start</string>
+    <string name="mk_setup_next">Next</string>
+    <string name="mk_setup_chip_enable">Turn on</string>
+    <string name="mk_setup_chip_choose">Choose</string>
+    <string name="mk_setup_chip_try">Try typing</string>
+    <string name="mk_setup_what">What this does</string>
+    <string name="mk_setup_see">What you will see</string>
+    <string name="mk_setup_enable_title">Step 1: Turn on %1$s</string>
+    <string name="mk_setup_enable_what">Lets your phone use %1$s to type.</string>
+    <string name="mk_setup_enable_see">A list of the keyboards on your phone. Tap the switch on the %1$s line to turn it on.</string>
+    <string name="mk_setup_enable_warning">Your phone will then show a warning that a keyboard can see what you type. %1$s has no permission to use the internet, so it cannot send what you type anywhere. Tap OK in that warning.</string>
+    <string name="mk_setup_enable_button">Turn on %1$s</string>
+    <string name="mk_setup_enable_done">%1$s is turned on.</string>
+    <string name="mk_setup_choose_title">Step 2: Choose %1$s</string>
+    <string name="mk_setup_choose_what">Makes %1$s the keyboard your phone uses.</string>
+    <string name="mk_setup_choose_see">A small window with the names of the keyboards. Tap the %1$s line. The window closes by itself.</string>
+    <string name="mk_setup_choose_button">Choose %1$s</string>
+    <string name="mk_setup_choose_done">%1$s is chosen.</string>
+    <string name="mk_setup_try_title">Step 3: Try typing</string>
+    <string name="mk_setup_try_what">Type a few letters in the box below to see the keyboard.</string>
+    <string name="mk_setup_needs_enable">This step needs Step 1 (Turn on %1$s) to be done first, and Step 1 is not done yet.</string>
+    <string name="mk_setup_needs_choose">This step needs Step 2 (Choose %1$s) to be done first, and Step 2 is not done yet.</string>
+    <string name="mk_setup_back_to_enable">Go back to Step 1: Turn on</string>
+    <string name="mk_setup_back_to_choose">Go back to Step 2: Choose</string>
+    <string name="mk_setup_finish">Done</string>
+    <!-- try-typing screen -->
+    <string name="mk_try_title">Try the keyboard</string>
+    <string name="mk_try_greeting">%1$s says hello!</string>
+    <string name="mk_try_intro">Pick how you type, then try it in the box below.</string>
+    <string name="mk_try_method">How you type</string>
+    <string name="mk_try_telex">Telex</string>
+    <string name="mk_try_vni">VNI</string>
+    <string name="mk_try_example_telex">Example: type tieengs to get \"tiếng\".</string>
+    <string name="mk_try_example_vni">Example: type tie6ng1 to get \"tiếng\".</string>
+    <string name="mk_try_w">w = ư</string>
+    <string name="mk_try_w_on">On: typing w gives the letter ư.</string>
+    <string name="mk_try_w_off">Off: a w on its own stays w.</string>
+    <string name="mk_try_w_vni">Only works with Telex.</string>
+    <string name="mk_try_field">Type here to try</string>
+    <string name="mk_try_not_current">This box is not using %1$s yet. Tap the button below, then tap %1$s.</string>
+    <string name="mk_try_pick">Choose %1$s</string>
+    <!-- reset the settings -->
+    <string name="mk_reset_title">Reset settings</string>
+    <string name="mk_reset_summary">Put every setting back as it was when you installed the app</string>
+    <string name="mk_reset_question">Are you sure you want to reset all settings?</string>
+    <string name="mk_reset_changes">How you type, the layout, the look (including the background picture and font) and all other settings go back as they were when you installed the app.</string>
+    <string name="mk_reset_kept">What you made stays: your notes, text shortcuts, your themes, the clipboard history and the words the keyboard has learned.</string>
+    <string name="mk_reset_check">Also delete these</string>
+    <string name="mk_reset_check_list">If you tick this box, this is deleted and cannot be brought back: all your notes, all your text shortcuts, all the themes you made, the whole clipboard history (including pinned items) and the words the keyboard has learned.</string>
+    <string name="mk_reset_yes">Yes</string>
+    <string name="mk_reset_no">No</string>
+    <string name="mk_reset_done">Settings have been reset</string>
+    <!-- About -->
+    <string name="mk_about_slogan">A Vietnamese keyboard that keeps what you type on your phone</string>
+    <string name="mk_about_privacy_title">Our promise about privacy</string>
+    <string name="mk_about_privacy_text">%1$s has no permission to use the internet, so it cannot send anything you type out of your phone. Your notes, text shortcuts, themes and the words the keyboard has learned stay on your phone. %1$s does not back anything up to the cloud.</string>
+    <string name="mk_about_open_source_title">Open-source software</string>
+    <string name="mk_about_open_source_text">%1$s is open-source software under the GNU GPL version 3. The keyboard is based on HeliBoard and the Vietnamese typing engine is based on OpenKey.</string>
+    <string name="mk_about_open_source_link">Source code: github.com/nguyenduyhung1989/mindful-keyboard</string>
+    <string name="mk_about_licenses_title">List of licenses</string>
+    <string name="mk_about_licenses_summary">The software, fonts and data that %1$s uses</string>
+    <string name="mk_about_licenses_item_app">%1$s: GNU GPL v3</string>
+    <string name="mk_about_licenses_item_heliboard">HeliBoard and OpenBoard (the keyboard %1$s is based on): GNU GPL v3</string>
+    <string name="mk_about_licenses_item_aosp">AOSP Keyboard (the keyboard under HeliBoard): Apache 2.0</string>
+    <string name="mk_about_licenses_item_openkey">OpenKey (the Vietnamese typing engine): GNU GPL v3</string>
+    <string name="mk_about_licenses_item_icons">Icons from Material Icons: Apache 2.0</string>
+    <string name="mk_about_licenses_item_icon">App icon: Creative Commons BY-SA 4.0</string>
+    <string name="mk_about_licenses_item_words">Vietnamese word list (Leipzig Corpora Collection): Creative Commons BY 4.0</string>
+    <string name="mk_about_licenses_item_emoji">Emoji names (Unicode CLDR): Unicode License V3; emoji data from Signal: AGPL-3.0</string>
+    <string name="mk_about_licenses_item_fonts">Fonts Be Vietnam Pro, Comfortaa, Lora, Pacifico and Patrick Hand: SIL Open Font License 1.1</string>
+</resources>

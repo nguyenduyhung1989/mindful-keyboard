@@ -40,6 +40,8 @@ import helium314.keyboard.keyboard.internal.KeyPreviewChoreographer;
 import helium314.keyboard.keyboard.internal.KeyPreviewDrawParams;
 import helium314.keyboard.keyboard.internal.KeyPreviewView;
 import helium314.keyboard.keyboard.internal.PopupKeySpec;
+import helium314.keyboard.keyboard.internal.TouchEffectDrawingPreview;
+import helium314.keyboard.keyboard.internal.TouchEffects;
 import helium314.keyboard.keyboard.internal.NonDistinctMultitouchHelper;
 import helium314.keyboard.keyboard.internal.SlidingKeyInputDrawingPreview;
 import helium314.keyboard.keyboard.internal.TimerHandler;
@@ -100,6 +102,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     private final GestureFloatingTextDrawingPreview mGestureFloatingTextDrawingPreview;
     private final GestureTrailsDrawingPreview mGestureTrailsDrawingPreview;
     private final SlidingKeyInputDrawingPreview mSlidingKeyInputDrawingPreview;
+    private final TouchEffectDrawingPreview mTouchEffectDrawingPreview;
 
     // Key preview
     private final KeyPreviewDrawParams mKeyPreviewDrawParams;
@@ -204,6 +207,10 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
         mSlidingKeyInputDrawingPreview = new SlidingKeyInputDrawingPreview(mainKeyboardViewAttr);
         mSlidingKeyInputDrawingPreview.setDrawingView(drawingPreviewPlacerView);
+
+        mTouchEffectDrawingPreview = new TouchEffectDrawingPreview(context.getResources().getDisplayMetrics().density);
+        mTouchEffectDrawingPreview.setColor(colors.get(ColorType.KEY_TEXT));
+        mTouchEffectDrawingPreview.setDrawingView(drawingPreviewPlacerView);
         mainKeyboardViewAttr.recycle();
 
         mDrawingPreviewPlacerView = drawingPreviewPlacerView;
@@ -367,6 +374,12 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             return;
         }
         mKeyPreviewDrawParams.setVisibleOffset(-keyboard.mVerticalGap);
+        final String touchEffect = Settings.getValues().mTouchEffect;
+        if (!TouchEffects.OFF.equals(touchEffect) && key.getWidth() > 0) {
+            locatePreviewPlacerView();
+            mTouchEffectDrawingPreview.show(touchEffect, key.getX() + key.getWidth() / 2f,
+                    key.getY() + key.getHeight() / 2f, key.getHeight());
+        }
         if (withPreview && key.hasPreview() && mKeyPreviewDrawParams.isPopupEnabled()) {
             showKeyPreview(key);
         }

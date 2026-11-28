@@ -24,6 +24,7 @@ import helium314.keyboard.event.VietnameseConfig;
 import helium314.keyboard.keyboard.KeyboardActionListener;
 import helium314.keyboard.keyboard.KeyboardTheme;
 import helium314.keyboard.keyboard.internal.KeyboardState;
+import helium314.keyboard.keyboard.internal.TouchEffects;
 import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos;
 import helium314.keyboard.latin.InputAttributes;
 import helium314.keyboard.latin.PunctuationSuggestions;
@@ -36,6 +37,7 @@ import helium314.keyboard.latin.utils.ExtraKeysConfig;
 import helium314.keyboard.latin.utils.FoldableUtils;
 import helium314.keyboard.latin.utils.InputTypeUtils;
 import helium314.keyboard.latin.utils.JniUtils;
+import helium314.keyboard.latin.utils.KeySounds;
 import helium314.keyboard.latin.utils.NavigationRowMode;
 import helium314.keyboard.latin.utils.NumberRowEmojis;
 import helium314.keyboard.latin.utils.NumberRowMode;
@@ -172,6 +174,8 @@ public class SettingsValues {
     public final int mFloatingHeight;
     public final int mKeypressVibrationDuration;
     public final float mKeypressSoundVolume;
+    public final String mKeypressSound;
+    public final String mTouchEffect;
     public final boolean mAutoCorrectionEnabledPerUserSettings;
     public final boolean mAutoCorrectCapitalizedSuggestion;
     public final boolean mBackspaceRevertsAutocorrect;
@@ -308,6 +312,9 @@ public class SettingsValues {
         mKeyLongpressTimeout = prefs.getInt(Settings.PREF_KEY_LONGPRESS_TIMEOUT, Defaults.PREF_KEY_LONGPRESS_TIMEOUT);
         mKeypressVibrationDuration = prefs.getInt(Settings.PREF_VIBRATION_DURATION_SETTINGS, Defaults.PREF_VIBRATION_DURATION_SETTINGS);
         mKeypressSoundVolume = prefs.getFloat(Settings.PREF_KEYPRESS_SOUND_VOLUME, Defaults.PREF_KEYPRESS_SOUND_VOLUME);
+        mKeypressSound = KeySounds.INSTANCE.resolve(prefs.getString(Settings.PREF_KEYPRESS_SOUND, Defaults.PREF_KEYPRESS_SOUND));
+        mTouchEffect = TouchEffects.INSTANCE.effective(prefs.getString(Settings.PREF_TOUCH_EFFECT, Defaults.PREF_TOUCH_EFFECT),
+                TouchEffects.INSTANCE.animatorScale(context));
         mEnableEmojiAltPhysicalKey = prefs.getBoolean(Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY, Defaults.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY);
         mEnableHardwareKeyboard = prefs.getBoolean(Settings.PREF_ENABLE_HARDWARE_KEYBOARD, Defaults.PREF_ENABLE_HARDWARE_KEYBOARD);
         mGestureInputEnabled = JniUtils.sHaveGestureLib && prefs.getBoolean(Settings.PREF_GESTURE_INPUT, Defaults.PREF_GESTURE_INPUT);

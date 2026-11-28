@@ -16,6 +16,7 @@ import helium314.keyboard.event.HapticEvent;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.settings.SettingsValues;
+import helium314.keyboard.latin.utils.KeySounds;
 
 /**
  * This class gathers audio feedback and haptic feedback functions.
@@ -30,6 +31,7 @@ public final class AudioAndHapticFeedbackManager {
     private SettingsValues mSettingsValues;
     private boolean mSoundOn;
     private boolean mDoNotDisturb;
+    private KeySoundPlayer mSoundPlayer;
 
     private static final AudioAndHapticFeedbackManager sInstance =
             new AudioAndHapticFeedbackManager();
@@ -49,6 +51,7 @@ public final class AudioAndHapticFeedbackManager {
     private void initInternal(final Context context) {
         mAudioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         mVibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        mSoundPlayer = new KeySoundPlayer(context);
     }
 
     public void performHapticAndAudioFeedback(
@@ -89,6 +92,13 @@ public final class AudioAndHapticFeedbackManager {
         if (hapticEvent != HapticEvent.KEY_PRESS) {
             return;
         }
+        if (mSettingsValues != null && !KeySounds.INSTANCE.isSystem(mSettingsValues.mKeypressSound)) {
+            // one of our own sounds: a preloaded sample, started without blocking
+            mSoundPlayer.play(
+                    KeySounds.INSTANCE.rateFor(code == Constants.CODE_SPACE, code == KeyCode.DELETE, code == Constants.CODE_ENTER),
+                    KeySounds.INSTANCE.volumeFor(mSettingsValues.mKeypressSoundVolume));
+            return;
+        }
         final int sound = switch (code) {
             case KeyCode.DELETE -> AudioManager.FX_KEYPRESS_DELETE;
             case Constants.CODE_ENTER -> AudioManager.FX_KEYPRESS_RETURN;
@@ -121,6 +131,9 @@ public final class AudioAndHapticFeedbackManager {
     public void onSettingsChanged(final SettingsValues settingsValues) {
         mSettingsValues = settingsValues;
         mSoundOn = reevaluateIfSoundIsOn();
+        if (mSoundPlayer != null) {
+            mSoundPlayer.select(mSoundOn ? settingsValues.mKeypressSound : KeySounds.SYSTEM);
+        }
     }
 
     public void onRingerModeChanged(boolean doNotDisturb) {

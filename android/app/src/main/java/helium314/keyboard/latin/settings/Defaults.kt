@@ -8,9 +8,11 @@ import android.util.TypedValue
 import android.view.Gravity
 import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyboard.internal.TouchEffects
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
+import helium314.keyboard.latin.utils.KeySounds
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.NumberRowEmojis
 import helium314.keyboard.latin.utils.POPUP_KEYS_LABEL_DEFAULT
@@ -139,6 +141,8 @@ object Defaults {
     const val PREF_GESTURE_INPUT = true
     const val PREF_VIBRATION_DURATION_SETTINGS = -1
     const val PREF_KEYPRESS_SOUND_VOLUME = -0.01f
+    const val PREF_KEYPRESS_SOUND = KeySounds.SYSTEM
+    const val PREF_TOUCH_EFFECT = TouchEffects.OFF
     const val PREF_KEY_LONGPRESS_TIMEOUT = 400
     const val PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY = true
     // supporting hardware keyboard still has a bunch of issues

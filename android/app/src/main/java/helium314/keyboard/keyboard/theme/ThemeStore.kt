@@ -109,6 +109,8 @@ object ThemeStore {
             changes.dayNight?.let { putBoolean(Settings.PREF_THEME_DAY_NIGHT, it) }
             changes.style?.let { putString(Settings.PREF_THEME_STYLE, it) }
             changes.borders?.let { putBoolean(Settings.PREF_THEME_KEY_BORDERS, it) }
+            changes.sound?.let { putString(Settings.PREF_KEYPRESS_SOUND, it) }
+            changes.effect?.let { putString(Settings.PREF_TOUCH_EFFECT, it) }
             plan.scale?.let { putFloat(Settings.PREF_FONT_SCALE, it) }
             putString(PREF_THEME_OWNED, plan.owned.encode())
         }

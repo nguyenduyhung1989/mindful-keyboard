@@ -3,6 +3,8 @@
 package helium314.keyboard.keyboard.theme
 
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyboard.internal.TouchEffects
+import helium314.keyboard.latin.utils.KeySounds
 
 /** The preferences a theme choice writes. A null value leaves that preference as the user set it. */
 data class ThemePrefChanges(
@@ -11,6 +13,8 @@ data class ThemePrefChanges(
     val dayNight: Boolean?,
     val style: String?,
     val borders: Boolean?,
+    val sound: String? = null,
+    val effect: String? = null,
 )
 
 /** Pure rules for applying a theme choice, finding the chosen one again, sorting by favourites and storing the favourites. */
@@ -25,7 +29,12 @@ object ThemeSelection {
         if (choice.id == MindfulThemes.AUTO)
             ThemePrefChanges(KeyboardTheme.THEME_LIGHT, KeyboardTheme.THEME_DARK, true, choice.style, choice.borders)
         else
-            ThemePrefChanges(choice.id, choice.id, null, choice.style, choice.borders)
+            ThemePrefChanges(
+                choice.id, choice.id, null, choice.style, choice.borders,
+                // only a theme of the user can bring a sound and an effect; built-in themes leave the user's choice alone
+                sound = choice.userTheme?.sound?.let(KeySounds::resolve),
+                effect = choice.userTheme?.effect?.let(TouchEffects::resolve),
+            )
 
     /** The id of the choice (a built-in one or, by [isUserTheme], one the user made) that the stored preferences show, or null if they hold something else (e.g. the user's own colours). */
     fun selectedId(colors: String, colorsNight: String, dayNight: Boolean, isUserTheme: (String) -> Boolean = { false }): String? = when {

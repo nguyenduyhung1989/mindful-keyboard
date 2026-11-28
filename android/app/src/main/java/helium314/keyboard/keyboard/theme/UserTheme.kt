@@ -56,6 +56,10 @@ data class UserTheme(
     val labelColor: Int,
     val fontId: String = ThemeFonts.SYSTEM,
     val fontScale: Float = 1f,
+    /** The key-press sound this theme brings (an id of [helium314.keyboard.latin.utils.KeySounds]); null keeps the user's own choice. */
+    val sound: String? = null,
+    /** The touch effect this theme brings (an id of [helium314.keyboard.keyboard.internal.TouchEffects]); null keeps the user's own choice. */
+    val effect: String? = null,
 )
 
 /** The pure rules for user themes: the colours they stand for, the stored list and the ids. */
