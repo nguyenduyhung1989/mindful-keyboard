@@ -1,0 +1,2 @@
+# Word-list assets are read byte for byte by the app and its tests: keep LF even with core.autocrlf=true.
+*.tsv text eol=lf
