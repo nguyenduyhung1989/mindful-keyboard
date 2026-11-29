@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- The list shown when the space bar is held: only this keyboard's languages, then one line to the phone's other keyboards -->
+    <string name="picker_typing_language_title">Typing language</string>
+    <string name="picker_other_keyboards">Other keyboards on this phone…</string>
+</resources>

@@ -6,72 +6,53 @@ import android.app.AlertDialog
 import android.os.IBinder
 import android.text.Spannable
 import android.text.SpannableString
-import android.text.SpannableStringBuilder
 import android.text.style.RelativeSizeSpan
 import android.view.WindowManager
-import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodSubtype
-import helium314.keyboard.compat.ImeCompat.switchInputMethodAndSubtype
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils.displayName
 
+/** One line of the language picker: a language of this keyboard, or the way out to the phone's other keyboards. */
+sealed interface PickerEntry {
+    data class Language(val subtype: InputMethodSubtype) : PickerEntry
+    data object OtherKeyboards : PickerEntry
+}
+
+/**
+ * The picker lists only this keyboard's own languages. Mixing in the languages of other keyboards made it easy to
+ * pick e.g. "Tiếng Việt" of another keyboard and end up stuck there, so other keyboards are one separate last line
+ * that opens the phone's own keyboard chooser, the same one used to come back.
+ */
+fun pickerEntries(ownSubtypes: List<InputMethodSubtype>, hasOtherKeyboards: Boolean): List<PickerEntry> =
+    ownSubtypes.filterNot { it.isAuxiliary }.map { PickerEntry.Language(it) } +
+        if (hasOtherKeyboards) listOf(PickerEntry.OtherKeyboards) else emptyList()
+
 // similar to what showSubtypePicker does in https://github.com/rkkr/simple-keyboard/blob/master/app/src/main/java/rkr/simplekeyboard/inputmethod/latin/RichInputMethodManager.java
 fun createInputMethodPickerDialog(latinIme: LatinIME, richImm: RichInputMethodManager, windowToken: IBinder): AlertDialog {
-    val pm = latinIme.packageManager
     val thisImi = richImm.inputMethodInfoOfThisIme
     val currentSubtype = richImm.currentSubtype.rawSubtype
-    val enabledImis = richImm.inputMethodManager.enabledInputMethodList
-        .sortedBy { it.hashCode() }.sortedBy { it.loadLabel(pm).toString() } // first label, then hashCode
-    val enabledSubtypes = mutableListOf<Pair<InputMethodInfo, InputMethodSubtype?>>()
-    var currentSubtypeIndex = 0
-    enabledImis.forEach { imi ->
-        val subtypes = if (imi != thisImi) richImm.getEnabledInputMethodSubtypes(imi, true)
-            else richImm.getEnabledInputMethodSubtypes(imi, true).sortedBy { it.displayName() }
-        if (subtypes.isEmpty()) {
-            enabledSubtypes.add(imi to null)
-        } else {
-            subtypes.forEach {
-                if (!it.isAuxiliary) {
-                    enabledSubtypes.add(imi to it)
-                    if (imi == thisImi && it == currentSubtype)
-                        currentSubtypeIndex = enabledSubtypes.lastIndex
-                }
-            }
+    val hasOtherKeyboards = richImm.inputMethodManager.enabledInputMethodList.any { it.id != thisImi.id }
+    val entries = pickerEntries(richImm.getEnabledInputMethodSubtypes(thisImi, true).sortedBy { it.displayName() }, hasOtherKeyboards)
+    val currentIndex = entries.indexOfFirst { it is PickerEntry.Language && it.subtype == currentSubtype }.coerceAtLeast(0)
+
+    val items = entries.map { entry ->
+        val text = when (entry) {
+            is PickerEntry.Language -> entry.subtype.displayName()
+            PickerEntry.OtherKeyboards -> latinIme.getString(R.string.picker_other_keyboards)
         }
-    }
-
-    val items = mutableListOf<SpannableStringBuilder>()
-    for (imiAndSubtype in enabledSubtypes) {
-        val (imi, subtype) = imiAndSubtype
-
-        val subtypeName = if (imi == thisImi) subtype?.displayName()
-            else subtype?.getDisplayName(latinIme, imi.packageName, imi.serviceInfo.applicationInfo)
-        val title = SpannableString(subtypeName?.ifBlank { imi.loadLabel(pm) } ?: imi.loadLabel(pm))
-        val subtitle = SpannableString(if (subtype == null) "" else "\n${imi.loadLabel(pm)}")
-        title.setSpan(
-            RelativeSizeSpan(0.9f), 0, title.length,
-            Spannable.SPAN_INCLUSIVE_INCLUSIVE
-        )
-        subtitle.setSpan(
-            RelativeSizeSpan(0.85f), 0, subtitle.length,
-            Spannable.SPAN_EXCLUSIVE_INCLUSIVE
-        )
-        items.add(SpannableStringBuilder().append(title).append(subtitle))
+        SpannableString(text).apply { setSpan(RelativeSizeSpan(0.9f), 0, length, Spannable.SPAN_INCLUSIVE_INCLUSIVE) }
     }
 
     val dialog = AlertDialog.Builder(getPlatformDialogThemeContext(latinIme))
-        .setTitle(R.string.select_input_method)
-        .setSingleChoiceItems(items.toTypedArray(), currentSubtypeIndex) { di, i ->
+        .setTitle(R.string.picker_typing_language_title)
+        .setSingleChoiceItems(items.toTypedArray(), currentIndex) { di, i ->
             di.dismiss()
-            val (imi, subtype) = enabledSubtypes[i]
-            if (imi == thisImi)
-                latinIme.switchToSubtype(subtype)
-            else if (subtype != null)
-                latinIme.switchInputMethodAndSubtype(imi, subtype)
-            else
-                latinIme.switchInputMethod(imi.id)
+            when (val entry = entries[i]) {
+                is PickerEntry.Language -> latinIme.switchToSubtype(entry.subtype)
+                PickerEntry.OtherKeyboards -> richImm.inputMethodManager.showInputMethodPicker()
+            }
         }
         .create()
 
