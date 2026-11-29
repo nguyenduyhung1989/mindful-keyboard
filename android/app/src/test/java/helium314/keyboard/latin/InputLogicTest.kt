@@ -702,6 +702,20 @@ class InputLogicTest {
         assertEquals("/48", InputLogic.getInlineEmojiSearchString("2606:127.0.0.1::/48")) // do we want this?
     }
 
+    @Test fun selectWordWithNothingToSelectSaysWhy() {
+        reset()
+        ShadowKeyboardSwitcher.lastToast = null
+        setText("")
+        functionalKeyPress(KeyCode.CLIPBOARD_SELECT_WORD)
+        assertEquals(latinIME.getString(R.string.select_word_nothing), ShadowKeyboardSwitcher.lastToast)
+
+        // the cursor after a space is not inside a word either
+        ShadowKeyboardSwitcher.lastToast = null
+        setText("hello ")
+        functionalKeyPress(KeyCode.CLIPBOARD_SELECT_WORD)
+        assertEquals(latinIME.getString(R.string.select_word_nothing), ShadowKeyboardSwitcher.lastToast)
+    }
+
     @Test fun moveCursorHorizontally() {
         chainInput("hello")
         assertEquals(5, cursor)
@@ -962,6 +976,11 @@ class ShadowKeyboardSwitcher {
     fun setOneHandedModeEnabled(enabled: Boolean, force: Boolean) = Unit
     @Implementation
     fun getCurrentKeyboardScript() = currentScript
+    @Implementation
+    fun showToast(text: String, briefToast: Boolean) { lastToast = text }
+    companion object {
+        var lastToast: String? = null
+    }
 }
 
 @Implements(DictionaryFacilitatorImpl::class)

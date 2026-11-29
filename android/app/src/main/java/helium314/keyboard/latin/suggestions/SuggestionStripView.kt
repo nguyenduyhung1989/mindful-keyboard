@@ -42,6 +42,7 @@ import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.define.DebugFlags
+import helium314.keyboard.latin.mindful.ui.MindfulStripView
 import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -88,9 +89,13 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val debugInfoViews = ArrayList<TextView>()
     private val dividerViews = ArrayList<View>()
 
+    /** The mindfulness layer's one-line messages: drawn over the whole strip, so the suggestions underneath keep working. */
+    val mindfulView = MindfulStripView(context)
+
     init {
         val inflater = LayoutInflater.from(context)
         inflater.inflate(R.layout.suggestions_strip, this)
+        addView(mindfulView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         moreSuggestionsContainer = inflater.inflate(R.layout.more_suggestions, null)
 
         val colors = Settings.getValues().mColors
@@ -319,6 +324,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     override fun onInterceptTouchEvent(motionEvent: MotionEvent): Boolean {
         // Detecting sliding up finger to show MoreSuggestionsView.
+        if (mindfulView.visibility == VISIBLE) return false // a message of the mindfulness layer is on top
         return moreSuggestionsView.shouldInterceptTouchEvent(motionEvent)
     }
 

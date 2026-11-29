@@ -759,15 +759,18 @@ public final class RichInputConnection implements PrivateCommandPerformer {
         } else mIC.performContextMenuAction(android.R.id.selectAll);
     }
 
-    public void selectWord(final SpacingAndPunctuations spacingAndPunctuations, final String script) {
-        if (!isConnected()) return;
+    /** Returns false when there is no word at the cursor, so nothing visible happened and the caller can say why. */
+    public boolean selectWord(final SpacingAndPunctuations spacingAndPunctuations, final String script) {
+        if (!isConnected()) return true;
         if (mExpectedSelStart != mExpectedSelEnd) { // already something selected
             mIC.setSelection(mExpectedSelEnd, mExpectedSelEnd);
-            return;
+            return true;
         }
         final TextRange range = getWordRangeAtCursor(spacingAndPunctuations, script);
-        if (range == null) return;
+        if (range == null || range.getNumberOfCharsInWordBeforeCursor() + range.getNumberOfCharsInWordAfterCursor() == 0)
+            return false;
         mIC.setSelection(mExpectedSelStart - range.getNumberOfCharsInWordBeforeCursor(), mExpectedSelStart + range.getNumberOfCharsInWordAfterCursor());
+        return true;
     }
 
     public void copyText(final boolean getSelection) {

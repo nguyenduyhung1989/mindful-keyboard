@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Nhắc tâm trên bàn phím: lời nhắc, tạm dừng khi gửi, lời cảm ơn sau khi hỏi thăm và màn hình thở. -->
+<resources>
+    <string name="mindful_nudge_angry">Đang nóng đấy. Hít một hơi rồi hãy gửi nhé?</string>
+    <string name="mindful_nudge_sad">Nghe như bạn đang buồn. Chậm lại một nhịp nhé.</string>
+    <string name="mindful_nudge_stressed">Bạn có vẻ đang căng. Thở chậm ba hơi nhé?</string>
+    <string name="mindful_nudge_close">Đóng</string>
+    <string name="mindful_send_warning">Tin này đang nóng. Bấm gửi lần nữa nếu vẫn muốn gửi.</string>
+    <string name="mindful_checkin_thanks">Cảm ơn bạn 🌿</string>
+
+    <string name="mindful_breath_in">Hít vào…</string>
+    <string name="mindful_breath_out">Thở ra…</string>
+    <string name="mindful_breath_counter">%1$d/%2$d</string>
+    <string name="mindful_breath_done">Xong</string>
+</resources>

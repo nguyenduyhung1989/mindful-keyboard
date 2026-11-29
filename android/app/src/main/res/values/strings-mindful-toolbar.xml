@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<resources>
+    <!-- Shown when the toolbar's "select word" button finds no word at the cursor -->
+    <string name="select_word_nothing">Nothing to select here. Tap inside a word, then press again. Hold the button to select everything.</string>
+</resources>

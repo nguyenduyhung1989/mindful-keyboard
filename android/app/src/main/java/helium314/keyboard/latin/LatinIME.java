@@ -68,6 +68,8 @@ import helium314.keyboard.latin.common.InputPointers;
 import helium314.keyboard.latin.common.ViewOutlineProviderUtilsKt;
 import helium314.keyboard.latin.define.DebugFlags;
 import helium314.keyboard.latin.inputlogic.InputLogic;
+import helium314.keyboard.latin.mindful.MindfulCoordinator;
+import helium314.keyboard.latin.mindful.MindfulWiring;
 import helium314.keyboard.latin.personalization.PersonalizationHelper;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.settings.SettingsSubtype;
@@ -147,6 +149,8 @@ public class LatinIME extends InputMethodService implements
     private View mInputView;
     private InsetsOutlineProvider mInsetsUpdater;
     private SuggestionStripView mSuggestionStripView;
+    // the mindfulness layer ("nhắc tâm"): nudges, send pause, check-in; null until onCreate has run
+    private MindfulCoordinator mMindful;
 
     private RichInputMethodManager mRichImm;
     final KeyboardSwitcher mKeyboardSwitcher;
@@ -636,6 +640,7 @@ public class LatinIME extends InputMethodService implements
         ContextCompat.registerReceiver(this, mEmojiSearchReceiver, emojiSearchFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
         StatsUtils.onCreate(mSettings.getCurrent(), mRichImm);
+        mMindful = MindfulWiring.create(this, () -> mSuggestionStripView, () -> mInputView, this::mindfulTextBeforeCursor);
     }
 
     private void loadSettings() {
@@ -903,6 +908,7 @@ public class LatinIME extends InputMethodService implements
 
     private void onStartInputInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInput(editorInfo, restarting);
+        if (mMindful != null) mMindful.onStartInput();
 
         RichInputMethodSubtype subtypeForApp = editorInfo == null
             ? null :
@@ -1068,6 +1074,8 @@ public class LatinIME extends InputMethodService implements
                 currentSettingsValues.mGestureTrailEnabled,
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
 
+        if (mMindful != null) mMindful.onStartInputView(editorInfo.inputType, editorInfo.imeOptions, currentSettingsValues.mIncognitoModeEnabled);
+
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }
 
@@ -1086,6 +1094,7 @@ public class LatinIME extends InputMethodService implements
     public void onWindowHidden() {
         super.onWindowHidden();
         Log.i(TAG, "onWindowHidden");
+        if (mMindful != null) mMindful.onWindowHidden();
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
             mainKeyboardView.closing();
@@ -1096,6 +1105,7 @@ public class LatinIME extends InputMethodService implements
     void onFinishInputInternal() {
         super.onFinishInput();
         Log.i(TAG, "onFinishInput");
+        if (mMindful != null) mMindful.onFinishInput();
 
         mDictionaryFacilitator.onFinishInput();
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1128,6 +1138,7 @@ public class LatinIME extends InputMethodService implements
                                   final int composingSpanStart, final int composingSpanEnd) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd,
                 composingSpanStart, composingSpanEnd);
+        if (mMindful != null) mMindful.onSelectionChanged();
         if (DebugFlags.DEBUG_ENABLED) {
             Log.i(TAG, "onUpdateSelection: oss=" + oldSelStart + ", ose=" + oldSelEnd
                     + ", nss=" + newSelStart + ", nse=" + newSelEnd
@@ -1714,6 +1725,20 @@ public class LatinIME extends InputMethodService implements
         if (inputTransaction.didAffectContents()) {
             mSubtypeState.setCurrentSubtypeHasBeenUsed();
         }
+        if (mMindful != null && (inputTransaction.didAffectContents() || inputTransaction.requiresUpdateSuggestions()))
+            mMindful.onTextChanged(inputTransaction.getEvent().getCodePoint());
+    }
+
+    /** The text before the cursor from the keyboard's own cache (no round trip to the app), for the mindfulness layer. */
+    @Nullable
+    private String mindfulTextBeforeCursor() {
+        final CharSequence text = mInputLogic.mConnection.getTextBeforeCursor(MindfulCoordinator.MAX_TEXT_CHARS, 0);
+        return text == null ? null : text.toString();
+    }
+
+    /** False when the Send key must not send now: the mindfulness layer shows its "press again" line instead. */
+    public boolean mindfulAllowsSend() {
+        return mMindful == null || mMindful.allowSend();
     }
 
     public void hapticAndAudioFeedback(final int code, final int repeatCount,

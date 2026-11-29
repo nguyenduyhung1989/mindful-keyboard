@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The mindfulness layer on the keyboard: the nudge, the send pause, the check-in thank-you and the breathing panel. -->
+<resources>
+    <!-- nudge in the suggestion strip, one sentence per mood -->
+    <string name="mindful_nudge_angry">Things are heating up. Take a breath before sending?</string>
+    <string name="mindful_nudge_sad">Sounds like you are feeling down. Slow down for a moment.</string>
+    <string name="mindful_nudge_stressed">You seem tense. Take three slow breaths?</string>
+    <!-- spoken name of the x button on the nudge and on the check-in question -->
+    <string name="mindful_nudge_close">Close</string>
+    <!-- shown instead of sending a very heated message; the next press of Send sends it -->
+    <string name="mindful_send_warning">This message is heated. Press send again if you still want to send it.</string>
+    <!-- shown for a moment after an answer to the check-in question -->
+    <string name="mindful_checkin_thanks">Thank you 🌿</string>
+
+    <!-- breathing panel -->
+    <string name="mindful_breath_in">Breathe in…</string>
+    <string name="mindful_breath_out">Breathe out…</string>
+    <!-- round counter, for example 1/3 -->
+    <string name="mindful_breath_counter">%1$d/%2$d</string>
+    <string name="mindful_breath_done">Done</string>
+</resources>

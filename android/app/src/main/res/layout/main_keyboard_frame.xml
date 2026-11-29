@@ -72,6 +72,12 @@
             android:tint="#a00000"
             android:layout_gravity="top"
             />
+        <!-- breathing exercise of the mindfulness layer: shown over the keys with the height of the keyboard -->
+        <helium314.keyboard.latin.mindful.ui.BreathingPanelView
+            android:id="@+id/mindful_breathing_panel"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
     </helium314.keyboard.latin.KeyboardWrapperView>
     <LinearLayout
         android:id="@+id/float_handle_container"

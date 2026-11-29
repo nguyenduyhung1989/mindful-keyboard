@@ -868,7 +868,9 @@ public final class InputLogic {
                 mConnection.selectAll();
                 break;
             case KeyCode.CLIPBOARD_SELECT_WORD:
-                mConnection.selectWord(sv.mSpacingAndPunctuations, currentKeyboardScript);
+                // MindfulKey: a press that selects nothing says why, instead of looking broken
+                if (!mConnection.selectWord(sv.mSpacingAndPunctuations, currentKeyboardScript))
+                    KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(helium314.keyboard.latin.R.string.select_word_nothing), false);
                 break;
             case KeyCode.CLIPBOARD_COPY:
                 mConnection.copyText(true);
@@ -1019,6 +1021,8 @@ public final class InputLogic {
                 // code for it - presumably it only handles one. It does not have to be treated
                 // in any specific way: anything that is not IME_ACTION_NONE should be sent to
                 // performEditorAction.
+                // A Send of a very heated message waits for a second press (mindfulness layer).
+                if (EditorInfo.IME_ACTION_SEND == imeOptionsActionId && !mLatinIME.mindfulAllowsSend()) return;
                 performEditorAction(imeOptionsActionId);
             } else {
                 // No action label, and the action from imeOptions is NONE: this is a regular
