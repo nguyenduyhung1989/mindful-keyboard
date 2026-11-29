@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="mindful_title">Mindfulness</string>
+    <string name="mindful_row_summary">A gentle word when a message gets heated, and a daily check on how you feel</string>
+
+    <string name="mindful_master_title">Turn on Mindfulness</string>
+    <string name="mindful_master_summary">When this is off, everything below rests.</string>
+    <string name="mindful_nudges_title">A gentle word when a message gets heated</string>
+    <string name="mindful_nudges_summary">The keyboard reads the message you are typing on your phone. If it sounds angry, sad or stressed, it says one gentle line above the keys.</string>
+    <string name="mindful_send_pause_title">Ask again before sending a very heated message</string>
+    <string name="mindful_send_pause_summary">Works only when the Enter key of the keyboard is the Send button of the app. The first press asks you again, a second press within 10 seconds sends.</string>
+    <string name="mindful_check_in_title">Ask how I feel</string>
+    <string name="mindful_check_in_summary">Now and then, when the keyboard opens, it asks how you are feeling.</string>
+    <string name="mindful_check_in_off">Off</string>
+    <string name="mindful_check_in_2h">Every 2 hours</string>
+    <string name="mindful_check_in_4h">Every 4 hours</string>
+    <string name="mindful_check_in_24h">Once a day</string>
+    <string name="mindful_check_in_night_note">It never asks between 22:00 and 07:00.</string>
+    <string name="mindful_journal_switch_title">Keep a mood journal</string>
+    <string name="mindful_journal_switch_summary">Writes down the time and strength of a feeling so you can look back.</string>
+    <string name="mindful_journal_row_title">Mood journal</string>
+    <string name="mindful_journal_row_summary">See today and the last 7 days</string>
+    <string name="mindful_privacy">What you type is never saved and never leaves your phone. The journal only writes down the time and the strength of a feeling, never what you typed.</string>
+
+    <string name="mindful_journal_title">Mood journal</string>
+    <string name="mindful_journal_today">Today</string>
+    <string name="mindful_journal_today_none">Nothing yet today.</string>
+    <string name="mindful_journal_week">The last 7 days</string>
+    <string name="mindful_journal_empty">Nothing yet. When you answer the check-in question, or the keyboard sees you are heated, the journal writes it down here.</string>
+    <string name="mindful_journal_clear">Delete the mood journal</string>
+    <string name="mindful_journal_clear_question">Delete the mood journal?</string>
+    <string name="mindful_journal_clear_message">The whole journal will be deleted from this phone. This cannot be undone.</string>
+    <string name="mindful_journal_clear_yes">Delete</string>
+    <string name="mindful_journal_clear_no">Keep it</string>
+    <string name="mindful_journal_cleared">The mood journal was deleted</string>
+    <string name="mindful_chart_description">Chart of the last 7 days</string>
+    <string name="mindful_chart_day_none">nothing</string>
+    <string name="mindful_chart_day">%1$s: %2$s</string>
+    <string name="mindful_chart_today_marker">today</string>
+
+    <string name="mindful_tips_title">These days seem a little heavy</string>
+    <string name="mindful_tips_intro">A few small things that often help:</string>
+    <string name="mindful_tip_walk">Take a short walk, even 10 minutes.</string>
+    <string name="mindful_tip_sleep">Go to bed a little earlier.</string>
+    <string name="mindful_tip_talk">Talk with someone you trust.</string>
+    <string name="mindful_tips_long">If the sadness lasts for weeks, please tell someone close to you or a professional.</string>
+
+    <!-- The moods, as words in a sentence ("2 times heated") and in the legend of the chart -->
+    <string name="mindful_mood_positive">happy</string>
+    <string name="mindful_mood_angry">heated</string>
+    <string name="mindful_mood_sad">sad</string>
+    <string name="mindful_mood_stressed">tired</string>
+    <plurals name="mindful_count_phrase">
+        <item quantity="one">%1$d time %2$s</item>
+        <item quantity="other">%1$d times %2$s</item>
+    </plurals>
+
+    <!-- The check-in question on the suggestion strip and its 5 answers -->
+    <string name="mindful_checkin_question">How are you feeling?</string>
+    <string name="mindful_checkin_great">Happy</string>
+    <string name="mindful_checkin_ok">Fine</string>
+    <string name="mindful_checkin_tired">Tired</string>
+    <string name="mindful_checkin_sad">Sad</string>
+    <string name="mindful_checkin_angry">Annoyed</string>
+</resources>

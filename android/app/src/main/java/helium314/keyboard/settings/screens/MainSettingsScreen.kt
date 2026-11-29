@@ -45,6 +45,7 @@ fun MainSettingsScreen(
     onClickAdvanced: () -> Unit,
     onClickAppearance: () -> Unit,
     onClickLanguage: () -> Unit,
+    onClickMindfulness: () -> Unit,
     onClickLayouts: () -> Unit,
     onClickDictionaries: () -> Unit,
     onClickNotes: () -> Unit,
@@ -73,6 +74,12 @@ fun MainSettingsScreen(
                     description = enabledSubtypes.joinToString(", ") { it.displayName() },
                     onClick = onClickLanguage,
                     icon = R.drawable.ic_settings_languages
+                ) { NextScreenIcon() }
+                Preference(
+                    name = stringResource(R.string.mindful_title),
+                    description = stringResource(R.string.mindful_row_summary),
+                    onClick = onClickMindfulness,
+                    icon = R.drawable.ic_emoji_smileys_emotion
                 ) { NextScreenIcon() }
                 Preference(
                     name = stringResource(R.string.settings_screen_preferences),
@@ -149,7 +156,7 @@ private fun PreviewScreen() {
     initPreview(LocalContext.current)
     Theme(previewDark) {
         Surface {
-            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

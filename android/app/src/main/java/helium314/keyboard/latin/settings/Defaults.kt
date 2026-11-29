@@ -96,6 +96,12 @@ object Defaults {
     const val PREF_SYNC_LAST_SUCCESS = 0L
     const val PREF_SYNC_LAST_ATTEMPT = 0L
     const val PREF_SYNC_LAST_FAILURE = ""
+    const val PREF_MINDFUL_ENABLED = true
+    const val PREF_MINDFUL_NUDGES = true
+    const val PREF_MINDFUL_SEND_PAUSE = true
+    const val PREF_MINDFUL_CHECK_IN_HOURS = 4
+    const val PREF_MINDFUL_JOURNAL = true
+    const val PREF_MINDFUL_LAST_CHECK_IN = 0L
     const val PREF_KEY_USE_DOUBLE_SPACE_PERIOD = true
     const val PREF_BLOCK_POTENTIALLY_OFFENSIVE = true
     const val PREF_SHOW_LANGUAGE_SWITCH_KEY = false

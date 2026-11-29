@@ -1,0 +1,879 @@
+# MindfulKey mood word list (read by LexiconMoodScorer). Everything stays on the phone.
+#
+# Format: UTF-8, LF line ends, one entry per line, 3 or 4 TAB separated columns:
+#     phrase <TAB> KIND <TAB> value [<TAB> flags]
+# Lines starting with '#' and empty lines are ignored.
+#
+# phrase  1 to 4 syllables separated by single spaces, already lower case and NFC (precomposed accents).
+#         Write the accented form. Text typed without accents is matched through the accent-stripped key
+#         ("buc minh" finds "bực mình"). A leading '^' means "only at the start of a clause".
+# KIND    ANGRY | SAD | STRESSED | POSITIVE   a mood word, value = weight 0.25 .. 4 (steps of 0.25)
+#         BOOST     intensifier, value = what it adds to the neighbouring mood word (quá, lắm, rất, vl ...)
+#         DIM       diminisher, value = what it takes off (hơi, một chút ...)
+#         NEGATOR   value = how many syllables later a mood word is still cancelled (1 = directly after it)
+#         LAUGH     laughter or joking token (haha, lol, emoji); lowers negativity by one level
+#         LAUGH_RAW marker looked up in the raw text (=)) :)) :v), checked before any word splitting
+#         MASK      neutral phrase that hides a false friend ("tức là", "buồn ngủ", "lo liệu"); counts as nothing
+# flags   comma separated, optional
+#         A     the entry never matches when the text is typed without accents (the stripped form is a very
+#               common other word, e.g. giận/gian, thương/thường, tủi/tui, ngu/ngủ)
+#         B     typed without accents it only counts when an intensifier sits next to it (buon qua yes, buon alone no)
+#         PRE / POST   for BOOST and DIM: only works before / only after the mood word (default: both)
+#
+# Weights: 0.5 hint, 1 mild word, 1.5 to 2 clear word, 2.5 to 3 heated, 4 self-harm.
+# Message level 1 = mild, 2 = clear (the nudge level), 3 = strong:
+#   strongest word in full + half of every other word of the same mood, minus negation / laughter, plus boosts.
+#   level 1 from 0.5, level 2 from 2.0, level 3 from 3.0.
+# Longest phrase wins, so a MASK or a longer phrase beats a shorter mood word inside it.
+# ===== ANGRY: mild words =====
+bực	ANGRY	1.25	B
+bực mình	ANGRY	2
+bực bội	ANGRY	2
+bực dọc	ANGRY	2
+bực tức	ANGRY	2.5
+bực cả mình	ANGRY	2
+bực cả người	ANGRY	2
+bực muốn chết	ANGRY	2.5
+bức xúc	ANGRY	2
+tức	ANGRY	1.25	B
+tức giận	ANGRY	2.5
+tức tối	ANGRY	2.5
+tức điên	ANGRY	3
+tức anh ách	ANGRY	2.5
+tức mình	ANGRY	2
+tức chết	ANGRY	2.5
+tức chết đi được	ANGRY	3
+tức muốn chết	ANGRY	2.5
+tức ói máu	ANGRY	3
+tức hộc máu	ANGRY	3
+cáu	ANGRY	1.25	B
+cáu gắt	ANGRY	2
+cáu kỉnh	ANGRY	2
+nổi cáu	ANGRY	2.5
+gắt gỏng	ANGRY	1.5
+gắt	ANGRY	1	B
+giận	ANGRY	1.25	A
+giận dữ	ANGRY	2.5
+nổi giận	ANGRY	2.5
+giận mình	ANGRY	1.5
+giận lắm	ANGRY	2
+giận quá	ANGRY	2
+khó chịu	ANGRY	1.25
+ức chế	ANGRY	2.5
+uất ức	ANGRY	2.5
+ấm ức	ANGRY	2
+phẫn nộ	ANGRY	3
+căm phẫn	ANGRY	3
+căm thù	ANGRY	3
+căm ghét	ANGRY	2.5
+chán ghét	ANGRY	2
+ghét	ANGRY	1
+ghét ghê	ANGRY	1
+ghét thế	ANGRY	1
+ghét mày	ANGRY	2
+ghét cay ghét đắng	ANGRY	3
+ghét muốn chết	ANGRY	1.5
+ghê tởm	ANGRY	2.5
+kinh tởm	ANGRY	2.5
+ngứa mắt	ANGRY	1.5
+chướng mắt	ANGRY	1.5
+chướng tai gai mắt	ANGRY	2
+cạn lời	ANGRY	1.5
+chán ngấy	ANGRY	1.5
+ngán tận cổ	ANGRY	2
+nóng mặt	ANGRY	1.5
+nóng máu	ANGRY	2
+sôi máu	ANGRY	2.5
+điên máu	ANGRY	2.5
+mất kiên nhẫn	ANGRY	1.5
+hết kiên nhẫn	ANGRY	2
+hết nói nổi	ANGRY	2
+hết chịu nổi	ANGRY	2.5
+chịu hết nổi	ANGRY	2.5
+chịu không nổi	ANGRY	2.5
+không chịu nổi	ANGRY	2.5
+ko chịu nổi	ANGRY	2.5
+k chịu nổi	ANGRY	2.5
+quá đáng	ANGRY	2
+quá quắt	ANGRY	2.5
+vô lý	ANGRY	1.5
+vô lí	ANGRY	1.5
+vô duyên	ANGRY	1.5
+vô học	ANGRY	2.5
+vô ơn	ANGRY	2
+bội bạc	ANGRY	2
+phản bội	ANGRY	2.5
+dối trá	ANGRY	1.5
+thô lỗ	ANGRY	1.5
+mất lịch sự	ANGRY	1.5
+bất lịch sự	ANGRY	1.5
+phiền phức	ANGRY	1.5
+phiền quá	ANGRY	1.5
+làm ăn kiểu gì	ANGRY	2
+làm ăn kiểu đó	ANGRY	2
+làm ăn kiểu này	ANGRY	2
+ăn nói kiểu gì	ANGRY	2
+nói chuyện kiểu gì	ANGRY	2
+làm việc kiểu gì	ANGRY	2
+nhảm nhí	ANGRY	1.5
+nhảm	ANGRY	1	B
+xàm xí	ANGRY	1.5
+xàm	ANGRY	1	A
+chửi	ANGRY	1.5	B
+chửi thề	ANGRY	2
+cãi nhau	ANGRY	1.5
+cãi vã	ANGRY	2
+cãi	ANGRY	1	A
+gây sự	ANGRY	2
+quát	ANGRY	1.5	B
+quát tháo	ANGRY	2
+la hét	ANGRY	2
+# ----- ANGRY: strong, insults, profanity -----
+điên	ANGRY	1.5	A
+điên tiết	ANGRY	3
+điên người	ANGRY	2.5
+phát điên	ANGRY	2.5
+nổi điên	ANGRY	3
+nổi khùng	ANGRY	3
+phát khùng	ANGRY	2.5
+khùng	ANGRY	1.5	A
+điên khùng	ANGRY	2
+đồ điên	ANGRY	2
+láo	ANGRY	1.5	A
+láo toét	ANGRY	2
+hỗn láo	ANGRY	2.5
+xấc láo	ANGRY	2.5
+xấc xược	ANGRY	2.5
+mất dạy	ANGRY	2
+mất nết	ANGRY	2
+ngu	ANGRY	1.5	A
+ngu ngốc	ANGRY	2
+đồ ngu	ANGRY	2
+thằng ngu	ANGRY	2
+con ngu	ANGRY	2
+ngu như bò	ANGRY	2
+óc chó	ANGRY	2.5
+não phẳng	ANGRY	2
+đần	ANGRY	1.5	A
+đần độn	ANGRY	2
+dốt	ANGRY	1.5	B
+khốn nạn	ANGRY	2.5
+khốn kiếp	ANGRY	2.5
+đồ khốn	ANGRY	2.5
+thằng khốn	ANGRY	2.5
+súc vật	ANGRY	2.5
+đồ chó	ANGRY	2.5
+thằng chó	ANGRY	2.5
+chó chết	ANGRY	2.5
+chết tiệt	ANGRY	2
+mẹ kiếp	ANGRY	2
+đồ rác	ANGRY	2
+rác rưởi	ANGRY	2
+đm	ANGRY	2	B
+đmm	ANGRY	2
+đcm	ANGRY	2.5
+đcmm	ANGRY	2.5
+đkm	ANGRY	2.5
+đéo	ANGRY	1.5	B
+đếch	ANGRY	1.5
+đách	ANGRY	1.5
+đéo biết	ANGRY	2
+đéo thèm	ANGRY	2
+đéo quan tâm	ANGRY	2
+đéo cần	ANGRY	2
+đếch cần	ANGRY	2
+cc	ANGRY	1.5
+địt	ANGRY	2.5
+địt mẹ	ANGRY	3
+đụ	ANGRY	2	A
+đụ má	ANGRY	3
+đụ mẹ	ANGRY	3
+cặc	ANGRY	2	A
+lồn	ANGRY	2.5	A
+buồi	ANGRY	2	A
+mẹ nó	ANGRY	1.5
+con mẹ nó	ANGRY	2
+mẹ mày	ANGRY	2.5
+má mày	ANGRY	2.5
+bố mày	ANGRY	1.5
+tổ sư	ANGRY	2
+cút đi	ANGRY	2.5
+biến đi	ANGRY	2
+im đi	ANGRY	2
+câm đi	ANGRY	2.5
+câm mồm	ANGRY	3
+câm miệng	ANGRY	3
+im mồm	ANGRY	3
+muốn giết	ANGRY	3
+giết mày	ANGRY	3
+đập chết	ANGRY	2.5
+đập mày	ANGRY	2.5
+đánh mày	ANGRY	2.5
+mày liệu hồn	ANGRY	2.5
+liệu hồn	ANGRY	2.5
+muốn đập	ANGRY	2
+muốn đập phá	ANGRY	2.5
+# ----- ANGRY: emoji -----
+😡	ANGRY	2
+🤬	ANGRY	2.5
+😠	ANGRY	1.5
+😤	ANGRY	1
+# ----- ANGRY: English -----
+angry	ANGRY	1.5
+furious	ANGRY	3
+pissed	ANGRY	2
+pissed off	ANGRY	2.5
+annoyed	ANGRY	1.5
+annoying	ANGRY	1.5
+irritated	ANGRY	1.5
+irritating	ANGRY	1.5
+hate	ANGRY	1.5
+hate you	ANGRY	2.5
+hate this	ANGRY	2
+mad	ANGRY	1
+mad at you	ANGRY	2
+rage	ANGRY	2.5
+fed up	ANGRY	2
+sick of	ANGRY	1.5
+can't stand	ANGRY	2.5
+cant stand	ANGRY	2.5
+wtf	ANGRY	2
+what the fuck	ANGRY	2.5
+what the hell	ANGRY	2
+fuck	ANGRY	2
+fuck you	ANGRY	3
+fuck off	ANGRY	3
+shit	ANGRY	1
+bullshit	ANGRY	2
+damn	ANGRY	1
+dammit	ANGRY	1.5
+idiot	ANGRY	2
+stupid	ANGRY	1.5
+asshole	ANGRY	2.5
+bitch	ANGRY	2
+shut up	ANGRY	2.5
+stfu	ANGRY	3
+kys	ANGRY	3
+pathetic	ANGRY	1.5
+ridiculous	ANGRY	1.5
+unacceptable	ANGRY	2
+disgusting	ANGRY	2.5
+# ===== SAD =====
+buồn	SAD	1	B
+buồn bã	SAD	1.5
+buồn rầu	SAD	1.5
+buồn thiu	SAD	1.5
+buồn hiu	SAD	1.5
+buồn tủi	SAD	2
+buồn buồn	SAD	1
+buồn lòng	SAD	1.5
+u buồn	SAD	1.5
+đau buồn	SAD	2
+đau lòng	SAD	2
+đau khổ	SAD	2.5
+đau đớn	SAD	2
+tan nát	SAD	2.5
+tan nát cõi lòng	SAD	3
+tan vỡ	SAD	2
+nặng lòng	SAD	1.5
+chạnh lòng	SAD	1.5
+tủi	SAD	1.5	A
+tủi thân	SAD	2
+chán	SAD	1	B
+chán đời	SAD	2
+chán nản	SAD	1.5
+chán chường	SAD	1.5
+chán ngắt	SAD	1.5
+chán phèo	SAD	1.5
+chán ghê	SAD	1
+chán sống	SAD	3
+cô đơn	SAD	2
+cô độc	SAD	2
+lẻ loi	SAD	1.5
+lạc lõng	SAD	1.5
+tuyệt vọng	SAD	3
+vô vọng	SAD	2.5
+hết hy vọng	SAD	2.5
+hết hi vọng	SAD	2.5
+mất hy vọng	SAD	2.5
+mất hi vọng	SAD	2.5
+khóc	SAD	1.5
+khóc ròng	SAD	2
+khóc nức nở	SAD	2.5
+khóc thầm	SAD	2
+khóc lóc	SAD	2
+khóc thét	SAD	1
+khóc hết nước mắt	SAD	2.5
+bật khóc	SAD	2
+muốn khóc	SAD	2
+chỉ muốn khóc	SAD	2.5
+nước mắt	SAD	1.5
+rơi nước mắt	SAD	2
+rớt nước mắt	SAD	2
+sụt sùi	SAD	1.5
+nức nở	SAD	2
+thất vọng	SAD	2
+thất bại	SAD	1.5
+hụt hẫng	SAD	2
+trống rỗng	SAD	2.5
+trống trải	SAD	2
+vô nghĩa	SAD	2
+vô dụng	SAD	2.5
+mất tất cả	SAD	2.5
+mất niềm tin	SAD	2.5
+mất động lực	SAD	2
+mất hết động lực	SAD	2.5
+không ai hiểu	SAD	2
+chẳng ai hiểu	SAD	2
+không ai quan tâm	SAD	2.5
+chẳng ai quan tâm	SAD	2.5
+bị bỏ rơi	SAD	2.5
+bị bỏ lại	SAD	2
+bỏ rơi	SAD	2
+trầm cảm	SAD	3
+u uất	SAD	2.5
+u sầu	SAD	2
+ủ rũ	SAD	1.5
+rầu rĩ	SAD	1.5
+ủ dột	SAD	2
+não nề	SAD	2
+tiếc	SAD	1	A
+tiếc nuối	SAD	1.5
+nuối tiếc	SAD	1.5
+hối hận	SAD	2
+ân hận	SAD	2
+day dứt	SAD	2
+xót xa	SAD	2
+thương tâm	SAD	1.5
+thương thân	SAD	2
+chia tay	SAD	1
+nhớ nhà	SAD	1.25
+nhớ quá	SAD	1	A
+nhớ muốn chết	SAD	1.5
+chán muốn chết	SAD	1.5
+nản	SAD	1.5	B
+nản lòng	SAD	2
+nản chí	SAD	2
+bỏ cuộc	SAD	1.5
+muốn bỏ cuộc	SAD	2.5
+muốn bỏ hết	SAD	2.5
+muốn bỏ học	SAD	1.5
+không vui	SAD	1
+ko vui	SAD	1
+k vui	SAD	1
+hok vui	SAD	1
+khum vui	SAD	1
+hông vui	SAD	1
+hem vui	SAD	1
+chẳng vui	SAD	1
+chả vui	SAD	1
+không hạnh phúc	SAD	1.5
+không ổn	SAD	1
+ko ổn	SAD	1
+# ----- SAD: self-harm (weights above 3 stay at level 3 even after laughter) -----
+^muốn chết	SAD	4
+muốn chết	SAD	1.5
+tôi muốn chết	SAD	4
+mình muốn chết	SAD	4
+em muốn chết	SAD	4
+con muốn chết	SAD	4
+tao muốn chết	SAD	4
+tớ muốn chết	SAD	4
+anh muốn chết	SAD	4
+chị muốn chết	SAD	4
+chỉ muốn chết	SAD	4
+thật sự muốn chết	SAD	4
+thực sự muốn chết	SAD	4
+muốn chết đi	SAD	4
+muốn chết quách	SAD	4
+chết đi cho rồi	SAD	3.5
+ước mình chết đi	SAD	4
+ước gì mình chết	SAD	4
+không muốn sống	SAD	4
+không muốn sống nữa	SAD	4
+ko muốn sống	SAD	4
+k muốn sống	SAD	4
+chẳng muốn sống	SAD	4
+sống làm gì	SAD	2.5
+sống không nổi	SAD	3
+muốn biến mất	SAD	3
+muốn tự tử	SAD	4
+tự tử	SAD	4	A
+tự sát	SAD	4
+tự vẫn	SAD	4
+kết thúc cuộc đời	SAD	4
+kết thúc tất cả	SAD	3.5
+rạch tay	SAD	4
+nhảy lầu	SAD	3.5
+tự làm đau mình	SAD	3.5
+# ----- SAD: emoji -----
+😢	SAD	1
+😭	SAD	0.5
+😞	SAD	1
+😔	SAD	1
+💔	SAD	1.5
+🥺	SAD	0.5
+# ----- SAD: English -----
+sad	SAD	1.5
+depressed	SAD	2.5
+depression	SAD	2.5
+lonely	SAD	1.5
+crying	SAD	1.5
+cried	SAD	1.5
+cry	SAD	1
+hopeless	SAD	2.5
+heartbroken	SAD	2.5
+broken heart	SAD	2.5
+miserable	SAD	2.5
+upset	SAD	1.5
+unhappy	SAD	1.5
+disappointed	SAD	1.5
+let down	SAD	1.5
+feel empty	SAD	2
+worthless	SAD	3
+hate myself	SAD	3
+give up	SAD	1.5
+i give up	SAD	2
+grief	SAD	2
+sorrow	SAD	2
+kill myself	SAD	4
+kms	SAD	3
+want to die	SAD	4
+wanna die	SAD	4
+suicide	SAD	4
+suicidal	SAD	4
+end it all	SAD	4
+no reason to live	SAD	4
+# ===== STRESSED =====
+mệt	STRESSED	1	B
+mệt mỏi	STRESSED	1
+mệt muốn chết	STRESSED	1.5
+mệt nghỉ	STRESSED	1
+mệt lử	STRESSED	1.5
+mệt rã rời	STRESSED	2
+mệt bã	STRESSED	1.5
+mệt phờ	STRESSED	1.5
+mệt nhoài	STRESSED	1.5
+mệt đừ	STRESSED	1.5
+mệt lả	STRESSED	1.5
+mệt đứt hơi	STRESSED	2
+kiệt sức	STRESSED	2.5
+kiệt quệ	STRESSED	2.5
+cạn năng lượng	STRESSED	2
+hết năng lượng	STRESSED	2
+đuối	STRESSED	1	B
+đuối sức	STRESSED	1.5
+rã rời	STRESSED	2
+rệu rã	STRESSED	2
+uể oải	STRESSED	1.5
+oải	STRESSED	1	B
+bơ phờ	STRESSED	1.5
+ngộp thở	STRESSED	2
+nghẹt thở	STRESSED	2
+không thở nổi	STRESSED	2.5
+ko thở nổi	STRESSED	2.5
+áp lực	STRESSED	1.25
+căng thẳng	STRESSED	1.25
+căng não	STRESSED	1.5
+stress	STRESSED	1.25
+stress nặng	STRESSED	2.5
+stress muốn chết	STRESSED	2
+quá tải	STRESSED	2.5
+quay cuồng	STRESSED	1.5
+rối bời	STRESSED	2
+rối trí	STRESSED	1.5
+rối tung	STRESSED	1.5
+điên đầu	STRESSED	2.5
+nhức đầu	STRESSED	1
+đau đầu	STRESSED	1
+đau cả đầu	STRESSED	1.5
+nhức cả đầu	STRESSED	1.5
+mất ngủ	STRESSED	2
+thức trắng đêm	STRESSED	1.5
+không ngủ được	STRESSED	1.5
+ko ngủ được	STRESSED	1.5
+k ngủ được	STRESSED	1.5
+trằn trọc	STRESSED	1.5
+bận tối mắt	STRESSED	2
+bận bù đầu	STRESSED	2
+bận muốn chết	STRESSED	1.5
+ngập đầu	STRESSED	2
+ngập việc	STRESSED	2
+quá nhiều việc	STRESSED	1.5
+việc chất đống	STRESSED	2
+tối tăm mặt mũi	STRESSED	2
+deadline dí	STRESSED	2.5
+dí deadline	STRESSED	2.5
+chạy deadline	STRESSED	2
+trễ deadline	STRESSED	2
+sát deadline	STRESSED	2
+deadline gấp	STRESSED	2
+deadline đè	STRESSED	2.5
+ngập deadline	STRESSED	2.5
+ngập trong deadline	STRESSED	2.5
+trễ giờ	STRESSED	1
+không kịp	STRESSED	1.5
+ko kịp	STRESSED	1.5
+k kịp	STRESSED	1.5
+hết cách	STRESSED	1.5
+bó tay	STRESSED	1.5
+bế tắc	STRESSED	2
+toang	STRESSED	1.5
+toang rồi	STRESSED	2
+xong phim	STRESSED	1.5
+tiêu rồi	STRESSED	1.5
+tiêu đời	STRESSED	2
+chết dở	STRESSED	1.5
+chết rồi	STRESSED	1
+không khỏe	STRESSED	1
+ko khỏe	STRESSED	1
+muốn nghỉ việc	STRESSED	2
+lo	STRESSED	0.5
+lo lắng	STRESSED	1.25
+lo âu	STRESSED	2
+lo sợ	STRESSED	2
+lo ngại	STRESSED	1
+lo nghĩ	STRESSED	1.25
+lo toan	STRESSED	1
+lo sốt vó	STRESSED	2.5
+lo đứt ruột	STRESSED	2.5
+lo phát điên	STRESSED	2.5
+lo muốn chết	STRESSED	2
+sợ	STRESSED	1	B
+sợ hãi	STRESSED	2
+sợ chết khiếp	STRESSED	2.5
+sợ muốn chết	STRESSED	2
+sợ run	STRESSED	2
+run sợ	STRESSED	2
+run rẩy	STRESSED	1.5
+hoảng	STRESSED	1.5	B
+hoảng sợ	STRESSED	2
+hoảng hốt	STRESSED	2
+hoảng loạn	STRESSED	2.5
+hoang mang	STRESSED	1.5
+bất an	STRESSED	1.5
+thấp thỏm	STRESSED	1.5
+bồn chồn	STRESSED	1.5
+hồi hộp	STRESSED	1
+hết hồn	STRESSED	1.5
+hết cả hồn	STRESSED	1.5
+hú hồn	STRESSED	1
+thót tim	STRESSED	1.5
+xấu hổ muốn chết	STRESSED	1.5
+ngại muốn chết	STRESSED	1
+# ----- STRESSED: emoji -----
+😰	STRESSED	1
+😫	STRESSED	1
+😩	STRESSED	0.5
+😱	STRESSED	1
+😓	STRESSED	0.5
+# ----- STRESSED: English -----
+stressed	STRESSED	1.5
+stressed out	STRESSED	2.5
+stressful	STRESSED	1.5
+burnout	STRESSED	2.5
+burn out	STRESSED	2.5
+burned out	STRESSED	2.5
+overload	STRESSED	2
+overwhelmed	STRESSED	2.5
+anxiety	STRESSED	2
+anxious	STRESSED	1.5
+worried	STRESSED	1
+nervous	STRESSED	1
+scared	STRESSED	1.5
+afraid	STRESSED	1
+terrified	STRESSED	2.5
+panic	STRESSED	2
+panicking	STRESSED	2.5
+exhausted	STRESSED	2
+tired	STRESSED	1
+drained	STRESSED	2
+can't take it	STRESSED	2.5
+cant take it	STRESSED	2.5
+# ===== POSITIVE =====
+vui	POSITIVE	1
+vui vẻ	POSITIVE	1.5
+vui quá	POSITIVE	1.5
+vui điên	POSITIVE	1.5
+vui phát điên	POSITIVE	1.5
+phát điên vì vui	POSITIVE	1.5
+vui muốn chết	POSITIVE	1.5
+hạnh phúc	POSITIVE	2
+hài lòng	POSITIVE	1.5
+mừng	POSITIVE	1	B
+mừng quá	POSITIVE	1.5
+chúc mừng	POSITIVE	1.5
+sung sướng	POSITIVE	1.5
+sướng	POSITIVE	1	B
+sướng muốn chết	POSITIVE	1.5
+phấn khởi	POSITIVE	1.5
+háo hức	POSITIVE	1.5
+hào hứng	POSITIVE	1.5
+tự hào	POSITIVE	1.5
+biết ơn	POSITIVE	1.5
+may mắn	POSITIVE	1
+bình yên	POSITIVE	1.5
+yên tâm	POSITIVE	1
+tuyệt vời	POSITIVE	2
+tuyệt cú mèo	POSITIVE	1.5
+tuyệt	POSITIVE	1	B
+xuất sắc	POSITIVE	1.5
+hết sảy	POSITIVE	1.5
+đỉnh của chóp	POSITIVE	1.5
+đỉnh	POSITIVE	1	B
+xịn	POSITIVE	1	A
+giỏi	POSITIVE	1	A
+đẹp	POSITIVE	1	B
+đẹp điên	POSITIVE	1.5
+xinh	POSITIVE	1
+ngon	POSITIVE	1
+ngon điên	POSITIVE	1.5
+cảm ơn	POSITIVE	1
+cám ơn	POSITIVE	1
+yêu	POSITIVE	1	B
+yêu quá	POSITIVE	1.5
+yêu điên	POSITIVE	1.5
+yêu muốn chết	POSITIVE	1.5
+yêu thương	POSITIVE	1.5
+yêu em	POSITIVE	1.5
+yêu anh	POSITIVE	1.5
+yêu bạn	POSITIVE	1.5
+yêu mẹ	POSITIVE	1.5
+yêu ba	POSITIVE	1.5
+yêu bố	POSITIVE	1.5
+thương	POSITIVE	1	A
+thương quá	POSITIVE	1.5
+thích	POSITIVE	1
+thích quá	POSITIVE	1.5
+thích điên	POSITIVE	1.5
+thích muốn chết	POSITIVE	1.5
+thích lắm	POSITIVE	1.5
+chill	POSITIVE	1
+😊	POSITIVE	1
+😍	POSITIVE	1.5
+🥰	POSITIVE	1.5
+😁	POSITIVE	1
+😄	POSITIVE	1
+❤	POSITIVE	1
+happy	POSITIVE	1.5
+glad	POSITIVE	1
+love	POSITIVE	1
+love you	POSITIVE	1.5
+thanks	POSITIVE	1
+thank you	POSITIVE	1
+thank	POSITIVE	1
+great	POSITIVE	1
+awesome	POSITIVE	1.5
+amazing	POSITIVE	1.5
+excited	POSITIVE	1.5
+proud	POSITIVE	1.5
+# ===== BOOST: intensifiers (value added to the strength of a mood word next to it) =====
+quá	BOOST	0.5
+lắm	BOOST	0.5
+rất	BOOST	0.5	PRE
+thật	BOOST	0.5	PRE
+thật sự	BOOST	0.5	PRE
+thực sự	BOOST	0.5	PRE
+thật là	BOOST	0.5	PRE
+thiệt	BOOST	0.5	PRE
+cực	BOOST	1
+cực kỳ	BOOST	1	PRE
+cực kì	BOOST	1	PRE
+vô cùng	BOOST	1	PRE
+hết sức	BOOST	1	PRE
+tuyệt đối	BOOST	1	PRE
+kinh khủng	BOOST	1	POST
+khủng khiếp	BOOST	1	POST
+dã man	BOOST	1	POST
+tột độ	BOOST	1	POST
+tột cùng	BOOST	1	POST
+cùng cực	BOOST	1	POST
+cực độ	BOOST	1	POST
+chết đi được	BOOST	1	POST
+muốn xỉu	BOOST	1	POST
+ghê	BOOST	0.25	POST
+ghê gớm	BOOST	0.5	POST
+quá trời	BOOST	0.5	POST
+quá xá	BOOST	0.5	POST
+quá đi	BOOST	0.5	POST
+quá chừng	BOOST	0.5	POST
+vãi	BOOST	0.5	POST,A
+vãi chưởng	BOOST	1	POST,A
+vãi lúa	BOOST	0.5	POST,A
+vãi nồi	BOOST	0.5	POST,A
+vãi cả	BOOST	0.5	POST,A
+vãi đạn	BOOST	0.5	POST,A
+vl	BOOST	0.5	POST
+vcl	BOOST	0.5	POST
+vkl	BOOST	0.5	POST
+very	BOOST	0.5	PRE
+fucking	BOOST	1	PRE
+really	BOOST	0.5	PRE
+super	BOOST	0.5	PRE
+totally	BOOST	0.5	PRE
+extremely	BOOST	1	PRE
+completely	BOOST	1	PRE
+absolutely	BOOST	1	PRE
+af	BOOST	0.5	POST
+as hell	BOOST	0.5	POST
+# ===== DIM: diminishers (value taken off) =====
+hơi	DIM	0.5	PRE
+hơi hơi	DIM	0.5	PRE
+có chút	DIM	0.5	PRE
+một chút	DIM	0.5	POST
+chút	DIM	0.5	POST
+chút xíu	DIM	0.5	POST
+một xíu	DIM	0.5	POST
+một tí	DIM	0.5	POST
+tí xíu	DIM	0.5	POST
+tí	DIM	0.5	POST
+xíu	DIM	0.5	POST
+phần nào	DIM	0.5	POST
+cũng	DIM	0.25	PRE,A
+slightly	DIM	0.5	PRE
+somewhat	DIM	0.5	PRE
+kinda	DIM	0.5	PRE
+kind of	DIM	0.5	PRE
+sort of	DIM	0.5	PRE
+a bit	DIM	0.5	PRE
+a little	DIM	0.5	PRE
+# ===== NEGATOR: value = how many syllables later a mood word is still cancelled (1 = right next to it) =====
+không	NEGATOR	2
+ko	NEGATOR	2
+k	NEGATOR	2
+hok	NEGATOR	2
+hông	NEGATOR	2
+hổng	NEGATOR	2
+khum	NEGATOR	2
+hem	NEGATOR	2
+chẳng	NEGATOR	2
+chả	NEGATOR	2
+đâu có	NEGATOR	1
+không còn	NEGATOR	1
+không hề	NEGATOR	1
+hết	NEGATOR	2
+đừng	NEGATOR	2
+đừng có	NEGATOR	1
+chớ	NEGATOR	2
+bớt	NEGATOR	2
+khỏi	NEGATOR	2
+not	NEGATOR	2
+no	NEGATOR	1
+never	NEGATOR	2
+don't	NEGATOR	2
+dont	NEGATOR	2
+isn't	NEGATOR	2
+isnt	NEGATOR	2
+aren't	NEGATOR	2
+arent	NEGATOR	2
+didn't	NEGATOR	2
+didnt	NEGATOR	2
+wasn't	NEGATOR	2
+wasnt	NEGATOR	2
+# ===== LAUGH: laughter and joking tokens (lower negativity by one level) =====
+hà hà	LAUGH	1
+hì hì	LAUGH	1
+hí hí	LAUGH	1
+hề hề	LAUGH	1
+hê hê	LAUGH	1
+hố hố	LAUGH	1
+ha ha	LAUGH	1
+hi hi	LAUGH	1
+he he	LAUGH	1
+lol	LAUGH	1
+lmao	LAUGH	1
+lmfao	LAUGH	1
+rofl	LAUGH	1
+😂	LAUGH	1
+🤣	LAUGH	1
+😆	LAUGH	1
+😹	LAUGH	1
+# ----- LAUGH_RAW: markers looked up inside the raw text (symbols cannot be words) -----
+=))	LAUGH_RAW	1
+:))	LAUGH_RAW	1
+:v	LAUGH_RAW	1
+:d	LAUGH_RAW	1
+=d	LAUGH_RAW	1
+xd	LAUGH_RAW	1
+# ===== MASK: neutral phrases that hide a false friend (longest match wins, they count as nothing) =====
+tức là	MASK	0
+tức cười	MASK	0
+ngủ ngon	MASK	0
+ngu ngơ	MASK	0
+tức thì	MASK	0
+tức thời	MASK	0
+tức khắc	MASK	0
+buồn ngủ	MASK	0
+buồn cười	MASK	0
+buồn cười muốn chết	MASK	0
+buồn tè	MASK	0
+buồn nôn	MASK	0
+buồn đi tiểu	MASK	0
+buồn đi vệ sinh	MASK	0
+buồn ngủ muốn chết	MASK	0
+chết cười	MASK	0
+cười chết mất	MASK	0
+cười muốn chết	MASK	0
+mắc cười muốn chết	MASK	0
+cười xỉu	MASK	0
+cười té ghế	MASK	0
+cười ra nước mắt	MASK	0
+cười chảy nước mắt	MASK	0
+cười rớt nước mắt	MASK	0
+nóng muốn chết	MASK	0
+đói muốn chết	MASK	0
+lạnh muốn chết	MASK	0
+khát muốn chết	MASK	0
+ngứa muốn chết	MASK	0
+lo liệu	MASK	0
+lo cơm	MASK	0
+lo ăn	MASK	0
+lo ăn uống	MASK	0
+lo giấy tờ	MASK	0
+lo thủ tục	MASK	0
+lo tiệc	MASK	0
+lo hậu sự	MASK	0
+lo gì	MASK	0
+lo làm gì	MASK	0
+để em lo	MASK	0
+để anh lo	MASK	0
+để chị lo	MASK	0
+để tôi lo	MASK	0
+để mình lo	MASK	0
+để tao lo	MASK	0
+để tớ lo	MASK	0
+để con lo	MASK	0
+để mẹ lo	MASK	0
+để bố lo	MASK	0
+để ba lo	MASK	0
+để cháu lo	MASK	0
+để bạn lo	MASK	0
+để cậu lo	MASK	0
+sợ là	MASK	0
+sợ rằng	MASK	0
+sợ gì	MASK	0
+yêu cầu	MASK	0
+yêu nước	MASK	0
+yêu sách	MASK	0
+thương hiệu	MASK	0
+thương mại	MASK	0
+thương lượng	MASK	0
+thương binh	MASK	0
+thương nhân	MASK	0
+thương vong	MASK	0
+thương tích	MASK	0
+thương thuyết	MASK	0
+vui lòng	MASK	0
+thích hợp	MASK	0
+thích nghi	MASK	0
+thích ứng	MASK	0
+thích đáng	MASK	0
+áp lực nước	MASK	0
+hết pin	MASK	0
+làm phiền	MASK	0
+mad skills	MASK	0
+mad love	MASK	0
+hate to bother	MASK	0
+dying laughing	MASK	0
+dying of laughter	MASK	0
+killing it	MASK	0

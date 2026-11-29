@@ -109,6 +109,13 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_SYNC_LAST_SUCCESS = "sync_learned_words_last_success";
     public static final String PREF_SYNC_LAST_ATTEMPT = "sync_learned_words_last_attempt";
     public static final String PREF_SYNC_LAST_FAILURE = "sync_learned_words_last_failure";
+    // mindfulness layer (latin.mindful): reads the mood of the message on the phone, nudges, check-in, mood journal
+    public static final String PREF_MINDFUL_ENABLED = "mindful_enabled"; // master switch for everything below
+    public static final String PREF_MINDFUL_NUDGES = "mindful_nudges";
+    public static final String PREF_MINDFUL_SEND_PAUSE = "mindful_send_pause";
+    public static final String PREF_MINDFUL_CHECK_IN_HOURS = "mindful_check_in_hours"; // 0 = off, 2, 4 or 24
+    public static final String PREF_MINDFUL_JOURNAL = "mindful_journal";
+    public static final String PREF_MINDFUL_LAST_CHECK_IN = "mindful_last_check_in"; // millis, bookkeeping, not shown in the settings
     public static final String PREF_KEY_USE_DOUBLE_SPACE_PERIOD = "use_double_space_period";
     public static final String PREF_BLOCK_POTENTIALLY_OFFENSIVE = "block_potentially_offensive";
     public static final String PREF_SHOW_LANGUAGE_SWITCH_KEY = "show_language_switch_key";

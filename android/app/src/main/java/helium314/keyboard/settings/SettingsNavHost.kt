@@ -25,6 +25,8 @@ import helium314.keyboard.settings.screens.DictionaryScreen
 import helium314.keyboard.settings.screens.GestureTypingScreen
 import helium314.keyboard.settings.screens.LanguageScreen
 import helium314.keyboard.settings.screens.MainSettingsScreen
+import helium314.keyboard.settings.screens.MindfulnessScreen
+import helium314.keyboard.settings.screens.MoodJournalScreen
 import helium314.keyboard.settings.screens.MyThemesScreen
 import helium314.keyboard.settings.screens.NotesScreen
 import helium314.keyboard.settings.screens.ThemeCreatorScreen
@@ -82,6 +84,7 @@ fun SettingsNavHost(
                 onClickAdvanced = { navController.navigate(SettingsDestination.Advanced) },
                 onClickAppearance = { navController.navigate(SettingsDestination.Appearance) },
                 onClickLanguage = { navController.navigate(SettingsDestination.Languages) },
+                onClickMindfulness = { navController.navigate(SettingsDestination.Mindfulness) },
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickNotes = { navController.navigate(SettingsDestination.Notes) },
@@ -104,6 +107,15 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.SyncLearnedWords) {
             SyncScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.Mindfulness) {
+            MindfulnessScreen(
+                onClickBack = ::goBack,
+                onClickJournal = { navController.navigate(SettingsDestination.MoodJournal) },
+            )
+        }
+        composable(SettingsDestination.MoodJournal) {
+            MoodJournalScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.Notes) {
             NotesScreen(onClickBack = ::goBack)
@@ -189,6 +201,8 @@ object SettingsDestination {
     const val Preferences = "preferences"
     const val VietnameseMacros = "vietnamese_macros"
     const val SyncLearnedWords = "sync_learned_words" // "Đồng bộ gợi ý từ"
+    const val Mindfulness = "mindfulness" // "Chánh niệm"
+    const val MoodJournal = "mood_journal" // "Nhật ký cảm xúc", opened from the Chánh niệm screen
     const val Notes = "notes"
     const val MyThemes = "my_themes" // the built-in themes, also opened from the theme grid on the keyboard
     const val ThemeCreator = "theme_creator" // the "Tạo chủ đề" screen, also opened from the theme grid on the keyboard

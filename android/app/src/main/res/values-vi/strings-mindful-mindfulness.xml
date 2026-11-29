@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="mindful_title">Chánh niệm</string>
+    <string name="mindful_row_summary">Nhắc nhẹ khi tin nhắn đang nóng, và hỏi thăm bạn đang thấy thế nào</string>
+
+    <string name="mindful_master_title">Bật Chánh niệm</string>
+    <string name="mindful_master_summary">Tắt đi thì mọi mục bên dưới đều nghỉ.</string>
+    <string name="mindful_nudges_title">Nhắc nhẹ khi tin nhắn đang nóng</string>
+    <string name="mindful_nudges_summary">Bàn phím đọc tin bạn đang gõ ngay trên điện thoại. Nếu tin nghe như đang giận, buồn hay căng thẳng, bàn phím nhắc nhẹ một câu phía trên các phím.</string>
+    <string name="mindful_send_pause_title">Hỏi lại trước khi gửi tin rất nóng</string>
+    <string name="mindful_send_pause_summary">Chỉ có tác dụng khi phím Enter của bàn phím là nút Gửi của ứng dụng. Bấm lần đầu thì bàn phím hỏi lại, bấm thêm lần nữa trong 10 giây thì tin được gửi đi.</string>
+    <string name="mindful_check_in_title">Hỏi thăm tâm trạng</string>
+    <string name="mindful_check_in_summary">Thỉnh thoảng, khi bàn phím mở ra, bàn phím hỏi bạn đang thấy thế nào.</string>
+    <string name="mindful_check_in_off">Tắt</string>
+    <string name="mindful_check_in_2h">Mỗi 2 tiếng</string>
+    <string name="mindful_check_in_4h">Mỗi 4 tiếng</string>
+    <string name="mindful_check_in_24h">Mỗi ngày một lần</string>
+    <string name="mindful_check_in_night_note">Bàn phím không bao giờ hỏi thăm từ 22:00 đến 07:00.</string>
+    <string name="mindful_journal_switch_title">Ghi nhật ký cảm xúc</string>
+    <string name="mindful_journal_switch_summary">Ghi lại giờ và mức cảm xúc để bạn xem lại.</string>
+    <string name="mindful_journal_row_title">Nhật ký cảm xúc</string>
+    <string name="mindful_journal_row_summary">Xem hôm nay và 7 ngày qua</string>
+    <string name="mindful_privacy">Chữ bạn gõ không được lưu và không rời khỏi máy. Nhật ký chỉ ghi giờ và mức cảm xúc, không ghi bạn đã gõ gì.</string>
+
+    <string name="mindful_journal_title">Nhật ký cảm xúc</string>
+    <string name="mindful_journal_today">Hôm nay</string>
+    <string name="mindful_journal_today_none">Hôm nay chưa có gì.</string>
+    <string name="mindful_journal_week">7 ngày qua</string>
+    <string name="mindful_journal_empty">Chưa có gì. Khi bạn trả lời câu hỏi thăm hay khi bàn phím thấy bạn đang nóng, nhật ký sẽ ghi lại ở đây.</string>
+    <string name="mindful_journal_clear">Xoá nhật ký cảm xúc</string>
+    <string name="mindful_journal_clear_question">Xoá nhật ký cảm xúc?</string>
+    <string name="mindful_journal_clear_message">Toàn bộ nhật ký sẽ bị xoá khỏi điện thoại này. Việc này không hoàn lại được.</string>
+    <string name="mindful_journal_clear_yes">Xoá</string>
+    <string name="mindful_journal_clear_no">Giữ lại</string>
+    <string name="mindful_journal_cleared">Đã xoá nhật ký cảm xúc</string>
+    <string name="mindful_chart_description">Biểu đồ 7 ngày qua</string>
+    <string name="mindful_chart_day_none">chưa có gì</string>
+    <string name="mindful_chart_day">%1$s: %2$s</string>
+    <string name="mindful_chart_today_marker">hôm nay</string>
+
+    <string name="mindful_tips_title">Mấy ngày nay bạn có vẻ nặng lòng</string>
+    <string name="mindful_tips_intro">Vài việc nhỏ thường giúp nhẹ lòng hơn:</string>
+    <string name="mindful_tip_walk">Đi bộ một đoạn ngắn, chừng 10 phút.</string>
+    <string name="mindful_tip_sleep">Đi ngủ sớm hơn một chút.</string>
+    <string name="mindful_tip_talk">Nói chuyện với một người mình tin.</string>
+    <string name="mindful_tips_long">Nếu nỗi buồn kéo dài nhiều tuần, hãy nói với người thân hoặc người có chuyên môn.</string>
+
+    <!-- The moods, as words in a sentence ("2 lần đang nóng") and in the legend of the chart -->
+    <string name="mindful_mood_positive">vui</string>
+    <string name="mindful_mood_angry">đang nóng</string>
+    <string name="mindful_mood_sad">buồn</string>
+    <string name="mindful_mood_stressed">mệt</string>
+    <plurals name="mindful_count_phrase">
+        <item quantity="other">%1$d lần %2$s</item>
+    </plurals>
+
+    <!-- The check-in question on the suggestion strip and its 5 answers -->
+    <string name="mindful_checkin_question">Bạn đang thấy thế nào?</string>
+    <string name="mindful_checkin_great">Vui</string>
+    <string name="mindful_checkin_ok">Ổn</string>
+    <string name="mindful_checkin_tired">Mệt</string>
+    <string name="mindful_checkin_sad">Buồn</string>
+    <string name="mindful_checkin_angry">Bực</string>
+</resources>
