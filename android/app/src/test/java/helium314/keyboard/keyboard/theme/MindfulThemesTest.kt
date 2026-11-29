@@ -3,6 +3,7 @@
 package helium314.keyboard.keyboard.theme
 
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.latin.settings.Defaults
 import java.io.File
 import kotlin.math.pow
 import kotlin.test.Test
@@ -195,16 +196,22 @@ class MindfulThemesTest {
         assertNull(ThemeSelection.selectedId(MindfulThemes.AUTO, MindfulThemes.AUTO, false))
     }
 
-    @Test fun ourThemesSetKeyStyleAndBordersWhileTheDefaultsLeaveThemAlone() {
+    @Test fun everyBuiltInThemeSetsKeyStyleAndBorders() {
         MindfulThemes.own.forEach {
             val c = ThemeSelection.changesFor(it)
             assertEquals(it.style, c.style)
             assertEquals(it.borders, c.borders)
         }
+        // the defaults bring back the look of a fresh install (rounded keys with a frame), whatever theme came before
         listOf(MindfulThemes.AUTO, KeyboardTheme.THEME_LIGHT, KeyboardTheme.THEME_DARK).forEach {
             val c = ThemeSelection.changesFor(MindfulThemes.byId(it)!!)
-            assertNull(c.style)
-            assertNull(c.borders)
+            assertEquals(Defaults.PREF_THEME_STYLE, c.style)
+            assertEquals(Defaults.PREF_THEME_KEY_BORDERS, c.borders)
         }
+    }
+
+    @Test fun freshInstallHasRoundedKeysWithAFrame() {
+        assertEquals(KeyboardTheme.STYLE_ROUNDED, Defaults.PREF_THEME_STYLE)
+        assertTrue(Defaults.PREF_THEME_KEY_BORDERS)
     }
 }

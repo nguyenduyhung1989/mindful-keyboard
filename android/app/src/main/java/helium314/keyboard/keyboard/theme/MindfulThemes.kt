@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.settings.Defaults
 
 /**
  * The colours of a built-in theme as ARGB values. The arguments of DefaultColors, so the keyboard draws
@@ -93,9 +94,10 @@ object MindfulThemes {
 
     /** Every tile in the list, in the default order: automatic, the two defaults, then ours. */
     val all: List<ThemeChoice> = listOf(
-        ThemeChoice(AUTO, R.string.theme_name_auto, LIGHT_PALETTE, nightPalette = DARK_PALETTE),
-        ThemeChoice(KeyboardTheme.THEME_LIGHT, R.string.theme_name_light, LIGHT_PALETTE),
-        ThemeChoice(KeyboardTheme.THEME_DARK, R.string.theme_name_dark, DARK_PALETTE),
+        // the defaults also bring back the fresh-install key look, so picking them after another theme looks the same
+        ThemeChoice(AUTO, R.string.theme_name_auto, LIGHT_PALETTE, Defaults.PREF_THEME_STYLE, Defaults.PREF_THEME_KEY_BORDERS, nightPalette = DARK_PALETTE),
+        ThemeChoice(KeyboardTheme.THEME_LIGHT, R.string.theme_name_light, LIGHT_PALETTE, Defaults.PREF_THEME_STYLE, Defaults.PREF_THEME_KEY_BORDERS),
+        ThemeChoice(KeyboardTheme.THEME_DARK, R.string.theme_name_dark, DARK_PALETTE, Defaults.PREF_THEME_STYLE, Defaults.PREF_THEME_KEY_BORDERS),
     ) + own
 
     private val ownById = own.associateBy { it.id }
