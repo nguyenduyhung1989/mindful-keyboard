@@ -17,16 +17,23 @@ import helium314.keyboard.latin.utils.AppLanguage
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.dialogs.ListPickerDialog
 
-/** Choice between Vietnamese (default) and English for the texts of the app. The settings screen reloads itself on change. */
+/**
+ * Language of the app's texts: the phone's language (default), Vietnamese or English.
+ * Shown in the settings and on the first setup page. The screen reloads itself on change.
+ */
 @Composable
 fun UiLanguagePreference() {
     var showDialog by rememberSaveable { mutableStateOf(false) }
     val prefs = LocalContext.current.prefs()
+    val vietnamese = stringResource(R.string.ui_language_vietnamese)
+    val english = stringResource(R.string.ui_language_english)
+    val phoneLanguage = if (AppLanguage.fromPhone() == AppLanguage.VIETNAMESE) vietnamese else english
     val items = listOf(
-        stringResource(R.string.ui_language_vietnamese) to AppLanguage.VIETNAMESE,
-        stringResource(R.string.ui_language_english) to AppLanguage.ENGLISH,
+        stringResource(R.string.ui_language_auto, phoneLanguage) to AppLanguage.AUTO,
+        vietnamese to AppLanguage.VIETNAMESE,
+        english to AppLanguage.ENGLISH,
     )
-    val current = AppLanguage.code(prefs)
+    val current = AppLanguage.choice(prefs)
     val selected = items.first { it.second == current }
     val title = stringResource(R.string.ui_language_title)
     Preference(

@@ -2,6 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ui_language_title">App language</string>
+    <!-- %s: the language the phone is set to, written in its own name (Tiếng Việt or English) -->
+    <string name="ui_language_auto">Same as the phone (%s)</string>
     <!-- each language is shown in its own name, so these are not translated -->
     <string name="ui_language_vietnamese" translatable="false">Tiếng Việt</string>
     <string name="ui_language_english" translatable="false">English</string>

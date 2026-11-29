@@ -2,4 +2,5 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="ui_language_title">Ngôn ngữ giao diện</string>
+    <string name="ui_language_auto">Theo ngôn ngữ của máy (%s)</string>
 </resources>

@@ -561,11 +561,15 @@ public class LatinIME extends InputMethodService implements
     private Resources mLocalizedResources;
     private final SharedPreferences.OnSharedPreferenceChangeListener mUiLanguageListener = (prefs, key) -> {
         if (!Settings.PREF_UI_LANGUAGE.equals(key)) return;
+        applyUiLanguage(prefs);
+    };
+
+    private void applyUiLanguage(final SharedPreferences prefs) {
         mUiLanguage = AppLanguage.INSTANCE.code(prefs);
         mLocalizedResources = null;
         mDisplayContext = KtxKt.getDisplayContext(this);
         KeyboardSwitcher.getInstance().setThemeNeedsReload(); // the keyboard view is rebuilt with the new texts when it is shown next
-    };
+    }
 
     @Override
     public Resources getResources() {
@@ -770,6 +774,11 @@ public class LatinIME extends InputMethodService implements
         SettingsValues settingsValues = mSettings.getCurrent();
         Log.i(TAG, "onConfigurationChanged");
         SubtypeSettings.INSTANCE.reloadSystemLocales(this);
+        // when the app follows the phone, a new phone language arrives here while the keyboard keeps running
+        final SharedPreferences languagePrefs = DeviceProtectedUtils.getSharedPreferences(this);
+        if (AppLanguage.AUTO.equals(AppLanguage.INSTANCE.choice(languagePrefs))
+                && !AppLanguage.INSTANCE.code(languagePrefs).equals(AppLanguage.INSTANCE.shownLanguage(this)))
+            applyUiLanguage(languagePrefs);
         if (settingsValues.mDisplayOrientation != conf.orientation) {
             mHandler.startOrientationChanging();
             mInputLogic.onOrientationChange(mSettings.getCurrent());

@@ -45,6 +45,7 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.UncachedInputMethodManagerUtils
 import helium314.keyboard.latin.utils.previewDark
+import helium314.keyboard.settings.preferences.UiLanguagePreference
 import helium314.keyboard.settings.screens.TryKeyboardContent
 import kotlinx.coroutines.delay
 
@@ -99,6 +100,7 @@ fun WelcomeWizard(
                     )
                     Text(stringResource(R.string.mk_setup_intro_about, appName), style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(R.string.mk_setup_intro_how), style = MaterialTheme.typography.titleMedium)
+                    UiLanguagePreference() // the setup follows the phone's language; switch it here before going on
                     StepList(page, progress) { page = it }
                     BigButton(stringResource(R.string.mk_setup_start), primary = true, onClick = ::goNext)
                 } else {

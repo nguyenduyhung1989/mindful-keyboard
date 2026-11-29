@@ -4,6 +4,7 @@ package helium314.keyboard.latin
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.content.res.Resources
 import helium314.keyboard.latin.utils.AppLanguage
 import android.os.Build
@@ -39,6 +40,16 @@ class App : Application() {
     override fun getResources(): Resources {
         val language = uiLanguage ?: return super.getResources()
         return localizedResources ?: AppLanguage.withLocale(baseContext, Locale(language)).resources.also { localizedResources = it }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // when the app follows the phone, a new phone language arrives here while the app keeps running
+        val prefs = prefs()
+        if (AppLanguage.choice(prefs) == AppLanguage.AUTO && AppLanguage.code(prefs) != AppLanguage.shownLanguage(this)) {
+            uiLanguage = AppLanguage.code(prefs)
+            localizedResources = null
+        }
     }
 
     override fun onCreate() {

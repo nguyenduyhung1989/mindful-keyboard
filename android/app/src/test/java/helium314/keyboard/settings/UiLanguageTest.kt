@@ -21,7 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-/** "Ngôn ngữ giao diện": Vietnamese unless the user picks English, whatever language the phone is set to. */
+/** "Ngôn ngữ giao diện": follows the phone by default (Vietnamese or English), or the language the user picked. */
 @RunWith(RobolectricTestRunner::class)
 @Config(shadows = [ShadowInputMethodManager2::class], qualifiers = "en-rUS") // an English phone, like the owner's
 class UiLanguageTest {
@@ -33,24 +33,44 @@ class UiLanguageTest {
         return runInLocale(ctx, AppLanguage.locale(ctx.prefs())) { it.getString(R.string.ui_language_title) }
     }
 
-    @Test fun defaultIsVietnameseOnAnEnglishPhone() {
-        assertEquals("vi", Defaults.PREF_UI_LANGUAGE)
+    @Test fun defaultFollowsAnEnglishPhone() {
+        assertEquals(AppLanguage.AUTO, Defaults.PREF_UI_LANGUAGE)
         assertEquals("en", AppLanguage.systemLocale().language) // the phone really is English
+        assertEquals("App language", title(null))
+        assertEquals(AppLanguage.AUTO, AppLanguage.choice(ctx.prefs()))
+    }
+
+    @Test @Config(qualifiers = "vi")
+    fun defaultFollowsAVietnamesePhone() {
+        assertEquals("vi", AppLanguage.systemLocale().language)
         assertEquals("Ngôn ngữ giao diện", title(null))
     }
 
-    @Test fun englishGivesEnglishStrings() {
-        assertEquals("App language", title("en"))
-    }
-
-    @Test fun vietnameseGivesVietnameseStrings() {
+    @Test fun vietnameseCanBePickedOnAnEnglishPhone() {
         assertEquals("Ngôn ngữ giao diện", title("vi"))
     }
 
-    @Test fun anythingUnknownMeansVietnamese() {
-        assertEquals("Ngôn ngữ giao diện", title("fr"))
-        assertEquals("vi", AppLanguage.normalize(""))
-        assertEquals("vi", AppLanguage.normalize(null))
+    @Test @Config(qualifiers = "vi")
+    fun englishCanBePickedOnAVietnamesePhone() {
+        assertEquals("App language", title("en"))
+    }
+
+    @Test fun anythingUnknownMeansFollowThePhone() {
+        assertEquals("App language", title("fr"))
+        assertEquals(AppLanguage.AUTO, AppLanguage.normalizeChoice(""))
+        assertEquals(AppLanguage.AUTO, AppLanguage.normalizeChoice(null))
+        assertEquals(AppLanguage.AUTO, AppLanguage.normalizeChoice("fr"))
+    }
+
+    @Test fun phoneLanguageIsTheFirstOfVietnameseOrEnglish() {
+        val en = Locale("en", "VN")
+        val vi = Locale("vi", "VN")
+        val fr = Locale("fr", "FR")
+        assertEquals("en", AppLanguage.fromPhone(listOf(en, vi))) // the owner's phone: English first, Vietnamese second
+        assertEquals("vi", AppLanguage.fromPhone(listOf(vi, en)))
+        assertEquals("vi", AppLanguage.fromPhone(listOf(fr, vi))) // the app has no French texts, so the next known language wins
+        assertEquals("en", AppLanguage.fromPhone(listOf(fr)))
+        assertEquals("en", AppLanguage.fromPhone(emptyList()))
     }
 
     @Test fun theOverrideChangesOnlyTheLocale() {

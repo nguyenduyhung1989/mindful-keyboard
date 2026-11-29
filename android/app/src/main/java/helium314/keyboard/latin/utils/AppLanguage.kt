@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
+import androidx.core.os.ConfigurationCompat
 import helium314.keyboard.compat.locale
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -13,18 +14,34 @@ import java.util.Locale
 
 /**
  * Language of the app's own texts (settings, toolbar descriptions, toasts, panels).
- * It is independent of the phone's language, and it never changes the typing language or the layouts.
- * The app shows Vietnamese by default, even on a phone set to English.
+ * It never changes the typing language or the layouts.
+ * By default it follows the phone ([AUTO]): Vietnamese when the phone's language list puts Vietnamese before
+ * English, otherwise English. The user can also pick Vietnamese or English for the app only.
  */
 object AppLanguage {
+    const val AUTO = "auto"
     const val VIETNAMESE = "vi"
     const val ENGLISH = "en"
 
-    /** Only the two known codes are accepted, anything else means Vietnamese. */
-    fun normalize(code: String?): String = if (code == ENGLISH) ENGLISH else VIETNAMESE
+    /** The user's choice: [AUTO], [VIETNAMESE] or [ENGLISH]; anything unknown means [AUTO]. */
+    fun normalizeChoice(choice: String?): String = if (choice == VIETNAMESE || choice == ENGLISH) choice else AUTO
 
-    fun code(prefs: SharedPreferences): String =
-        normalize(prefs.getString(Settings.PREF_UI_LANGUAGE, Defaults.PREF_UI_LANGUAGE))
+    fun choice(prefs: SharedPreferences): String =
+        normalizeChoice(prefs.getString(Settings.PREF_UI_LANGUAGE, Defaults.PREF_UI_LANGUAGE))
+
+    /**
+     * The language [AUTO] stands for: the first of Vietnamese or English in the phone's language list, English if neither.
+     * Other languages are skipped because the app's own texts exist only in these two.
+     */
+    @JvmOverloads
+    fun fromPhone(phoneLanguages: List<Locale> = systemLocales()): String =
+        phoneLanguages.firstOrNull { it.language == VIETNAMESE || it.language == ENGLISH }?.language ?: ENGLISH
+
+    /** The language the texts are shown in now: the user's pick, or the phone's language for [AUTO]. */
+    fun code(prefs: SharedPreferences): String {
+        val choice = choice(prefs)
+        return if (choice == AUTO) fromPhone() else choice
+    }
 
     fun locale(prefs: SharedPreferences): Locale = Locale(code(prefs))
 
@@ -50,4 +67,14 @@ object AppLanguage {
 
     /** The phone's own language, not the app language: wrapped contexts report the app language. */
     fun systemLocale(): Locale = Resources.getSystem().configuration.locale()
+
+    /** The language [context]'s texts are in right now. */
+    fun shownLanguage(context: Context): String =
+        ConfigurationCompat.getLocales(context.resources.configuration)[0]?.language ?: ENGLISH
+
+    /** All languages of the phone, in the user's order. */
+    fun systemLocales(): List<Locale> {
+        val list = ConfigurationCompat.getLocales(Resources.getSystem().configuration)
+        return (0 until list.size()).mapNotNull { list[it] }
+    }
 }

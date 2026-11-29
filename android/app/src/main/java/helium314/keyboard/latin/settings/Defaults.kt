@@ -142,7 +142,7 @@ object Defaults {
     const val PREF_VIBRATION_DURATION_SETTINGS = -1
     const val PREF_KEYPRESS_SOUND_VOLUME = -0.01f
     const val PREF_KEYPRESS_SOUND = KeySounds.SYSTEM
-    const val PREF_UI_LANGUAGE = "vi" // the app speaks Vietnamese unless the user picks English
+    const val PREF_UI_LANGUAGE = "auto" // AppLanguage.AUTO: the app follows the phone's language (Vietnamese or English)
     const val PREF_TOUCH_EFFECT = TouchEffects.OFF
     const val PREF_KEY_LONGPRESS_TIMEOUT = 400
     const val PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY = true
