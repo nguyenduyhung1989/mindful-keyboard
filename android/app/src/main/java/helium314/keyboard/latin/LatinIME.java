@@ -857,6 +857,8 @@ public class LatinIME extends InputMethodService implements
         mStatsUtilsManager.onFinishInputView();
         mGestureConsumer = GestureConsumer.NULL_GESTURE_CONSUMER;
         BackgroundGatheringCache.saveOrClear(this);
+        // sync of learned words (only if the user turned it on and it is time): checks the preferences, then works on its own thread
+        helium314.keyboard.latin.sync.LearnedWordsSync.onKeyboardClosed(this);
     }
 
     @Override

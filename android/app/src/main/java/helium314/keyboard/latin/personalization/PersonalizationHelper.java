@@ -51,6 +51,22 @@ public class PersonalizationHelper {
         }
     }
 
+    /**
+     * The languages whose user history dictionary is loaded right now. Their words may not be in a file yet
+     * (the file is written when the text field is left), so the sync of learned words (latin.sync) asks for them too.
+     */
+    @NonNull
+    public static java.util.List<Locale> getLoadedUserHistoryLocales() {
+        final java.util.ArrayList<Locale> locales = new java.util.ArrayList<>();
+        synchronized (sLangUserHistoryDictCache) {
+            for (final SoftReference<UserHistoryDictionary> ref : sLangUserHistoryDictCache.values()) {
+                final UserHistoryDictionary dict = ref == null ? null : ref.get();
+                if (dict != null && dict.mLocale != null) locales.add(dict.mLocale);
+            }
+        }
+        return locales;
+    }
+
     public static void removeAllUserHistoryDictionaries(final Context context) {
         synchronized (sLangUserHistoryDictCache) {
             for (final ConcurrentHashMap.Entry<String, SoftReference<UserHistoryDictionary>> entry

@@ -15,7 +15,7 @@
     <string name="mk_setup_enable_title">Step 1: Turn on %1$s</string>
     <string name="mk_setup_enable_what">Lets your phone use %1$s to type.</string>
     <string name="mk_setup_enable_see">A list of the keyboards on your phone. Tap the switch on the %1$s line to turn it on.</string>
-    <string name="mk_setup_enable_warning">Your phone will then show a warning that a keyboard can see what you type. %1$s has no permission to use the internet, so it cannot send what you type anywhere. Tap OK in that warning.</string>
+    <string name="mk_setup_enable_warning">Your phone will then show a warning that a keyboard can see what you type. %1$s does not send what you type anywhere. It only uses the internet if you turn on “Sync suggested words”, and then it only sends the learned words to your own Google Drive. Tap OK in that warning.</string>
     <string name="mk_setup_enable_button">Turn on %1$s</string>
     <string name="mk_setup_enable_done">%1$s is turned on.</string>
     <string name="mk_setup_choose_title">Step 2: Choose %1$s</string>
@@ -60,7 +60,7 @@
     <!-- About -->
     <string name="mk_about_slogan">A Vietnamese keyboard that keeps what you type on your phone</string>
     <string name="mk_about_privacy_title">Our promise about privacy</string>
-    <string name="mk_about_privacy_text">%1$s has no permission to use the internet, so it cannot send anything you type out of your phone. Your notes, text shortcuts, themes and the words the keyboard has learned stay on your phone. %1$s does not back anything up to the cloud.</string>
+    <string name="mk_about_privacy_text">%1$s does not send what you type out of your phone. Your notes, text shortcuts and themes always stay on your phone. So do the words the keyboard has learned, unless you turn on “Sync suggested words”: then a copy of them is kept in a hidden folder of your own Google Drive, so that your other phones can share them. This is the only thing %1$s uses the internet for.</string>
     <string name="mk_about_open_source_title">Open-source software</string>
     <string name="mk_about_open_source_text">%1$s is open-source software under the GNU GPL version 3. The keyboard is based on HeliBoard and the Vietnamese typing engine is based on OpenKey.</string>
     <string name="mk_about_open_source_link">Source code: github.com/nguyenduyhung1989/mindful-keyboard</string>

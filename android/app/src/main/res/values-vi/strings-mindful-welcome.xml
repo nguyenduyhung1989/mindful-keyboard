@@ -14,7 +14,7 @@
     <string name="mk_setup_enable_title">Bước 1: Bật %1$s</string>
     <string name="mk_setup_enable_what">Cho phép điện thoại dùng %1$s để gõ chữ.</string>
     <string name="mk_setup_enable_see">Một danh sách các bàn phím trong điện thoại. Hãy chạm vào công tắc ở dòng %1$s để bật.</string>
-    <string name="mk_setup_enable_warning">Sau đó điện thoại sẽ hiện một cảnh báo rằng bàn phím có thể thấy những gì bạn gõ. %1$s không có quyền dùng internet, nên không thể gửi chữ bạn gõ đi đâu cả. Bạn bấm OK trong cảnh báo đó.</string>
+    <string name="mk_setup_enable_warning">Sau đó điện thoại sẽ hiện một cảnh báo rằng bàn phím có thể thấy những gì bạn gõ. %1$s không gửi chữ bạn gõ đi đâu cả. Nó chỉ dùng mạng khi bạn tự bật “Đồng bộ gợi ý từ”, và khi đó chỉ gửi các từ đã học vào Google Drive của chính bạn. Bạn bấm OK trong cảnh báo đó.</string>
     <string name="mk_setup_enable_button">Bật %1$s</string>
     <string name="mk_setup_enable_done">%1$s đã được bật.</string>
     <string name="mk_setup_choose_title">Bước 2: Chọn %1$s</string>
@@ -59,7 +59,7 @@
     <!-- About -->
     <string name="mk_about_slogan">Bàn phím tiếng Việt, giữ chữ bạn gõ ngay trong điện thoại</string>
     <string name="mk_about_privacy_title">Cam kết về riêng tư</string>
-    <string name="mk_about_privacy_text">%1$s không có quyền dùng internet, nên không thể gửi bất cứ thứ gì bạn gõ ra khỏi điện thoại. Ghi chú, gõ tắt, chủ đề và các từ bàn phím đã học đều nằm trong điện thoại của bạn. %1$s không sao lưu gì lên đám mây.</string>
+    <string name="mk_about_privacy_text">%1$s không gửi chữ bạn gõ ra khỏi điện thoại. Ghi chú, gõ tắt và chủ đề luôn nằm trong điện thoại của bạn. Các từ bàn phím đã học cũng vậy, trừ khi bạn tự bật “Đồng bộ gợi ý từ”: khi đó một bản sao của chúng được cất vào thư mục ẩn trong Google Drive của chính bạn, để các điện thoại khác của bạn dùng chung. %1$s chỉ dùng mạng cho việc này.</string>
     <string name="mk_about_open_source_title">Phần mềm nguồn mở</string>
     <string name="mk_about_open_source_text">%1$s là phần mềm nguồn mở, theo giấy phép GNU GPL phiên bản 3. Bàn phím dựa trên HeliBoard, còn bộ gõ tiếng Việt dựa trên OpenKey.</string>
     <string name="mk_about_open_source_link">Mã nguồn: github.com/nguyenduyhung1989/mindful-keyboard</string>

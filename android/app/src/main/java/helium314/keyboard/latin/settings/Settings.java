@@ -103,6 +103,12 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_ALWAYS_SHOW_SUGGESTIONS = "always_show_suggestions";
     public static final String PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = "always_show_suggestions_except_web_text";
     public static final String PREF_KEY_USE_PERSONALIZED_DICTS = "use_personalized_dicts";
+    // sync of learned words through the user's Google Drive (latin.sync)
+    public static final String PREF_SYNC_LEARNED_WORDS = "sync_learned_words";
+    public static final String PREF_SYNC_RESET_EPOCH = "sync_learned_words_reset_epoch"; // kept when settings are reset
+    public static final String PREF_SYNC_LAST_SUCCESS = "sync_learned_words_last_success";
+    public static final String PREF_SYNC_LAST_ATTEMPT = "sync_learned_words_last_attempt";
+    public static final String PREF_SYNC_LAST_FAILURE = "sync_learned_words_last_failure";
     public static final String PREF_KEY_USE_DOUBLE_SPACE_PERIOD = "use_double_space_period";
     public static final String PREF_BLOCK_POTENTIALLY_OFFENSIVE = "block_potentially_offensive";
     public static final String PREF_SHOW_LANGUAGE_SWITCH_KEY = "show_language_switch_key";

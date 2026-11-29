@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="sync_row_title">Đồng bộ gợi ý từ</string>
+    <string name="sync_row_summary">Dùng chung các từ bàn phím đã học trên nhiều điện thoại của bạn</string>
+    <string name="sync_explain">Bàn phím nhớ những từ bạn hay gõ. Bật đồng bộ để các điện thoại của bạn dùng chung những từ đó, qua tài khoản Google của bạn. Chỉ các từ đã học được lưu, vào một chỗ riêng trong Google Drive mà bạn không nhìn thấy và chúng tôi cũng không xem được. Chữ bạn gõ không được gửi đi đâu khác.</string>
+
+    <string name="sync_status_never">Chưa đồng bộ</string>
+    <string name="sync_status_running">Đang đồng bộ...</string>
+    <string name="sync_status_done_today">Đã đồng bộ lúc %1$s hôm nay</string>
+    <string name="sync_status_done_yesterday">Đã đồng bộ lúc %1$s hôm qua</string>
+    <string name="sync_status_done_date">Đã đồng bộ lúc %1$s ngày %2$s</string>
+    <string name="sync_status_off">Đồng bộ đang tắt. Các từ đã học vẫn còn trên điện thoại này.</string>
+    <string name="sync_status_needs_sign_in">Cần đăng nhập lại</string>
+
+    <string name="sync_button_sign_in">Đăng nhập Google và bật đồng bộ</string>
+    <string name="sync_button_sign_in_again">Đăng nhập Google</string>
+    <string name="sync_button_sync_now">Đồng bộ ngay</string>
+    <string name="sync_button_turn_off">Tắt đồng bộ</string>
+    <string name="sync_button_retry">Thử lại</string>
+    <string name="sync_button_delete_remote">Xoá bản trên Google Drive</string>
+    <string name="sync_turn_off_note">Tắt đồng bộ vẫn giữ các từ trên điện thoại này.</string>
+
+    <string name="sync_error_no_network">Không có mạng.</string>
+    <string name="sync_error_needs_sign_in">Cần đăng nhập Google để đồng bộ. Bấm nút bên dưới.</string>
+    <string name="sync_error_not_allowed">Bản thử nghiệm này chưa được Google cho phép đăng nhập, nên chưa đồng bộ được. Các từ trên điện thoại vẫn dùng bình thường. Khi có bản chính thức, bạn sẽ đăng nhập được.</string>
+    <string name="sync_error_server">Google Drive đang bận hoặc chưa nhận được. Hãy thử lại sau ít phút.</string>
+    <string name="sync_error_bad_data">Bản lưu trên Google Drive đọc không được, nên bàn phím để yên và không ghi đè lên nó. Các từ trên điện thoại vẫn còn nguyên.</string>
+    <string name="sync_error_not_ready">Bàn phím chưa tải xong các từ. Hãy thử lại sau giây lát.</string>
+    <string name="sync_error_changed">Bạn vừa xoá các từ đã học, nên lần đồng bộ này đã dừng lại. Hãy thử lại.</string>
+    <string name="sync_error_not_available">Điện thoại này không đăng nhập Google được vì thiếu dịch vụ Google hoặc dịch vụ đã quá cũ.</string>
+    <string name="sync_error_other">Có lỗi nên chưa đồng bộ được. Hãy thử lại.</string>
+
+    <string name="sync_delete_remote_question">Xoá bản trên Google Drive?</string>
+    <string name="sync_delete_remote_message">Bản các từ đã học đang lưu trên Google Drive sẽ bị xoá. Các từ trên điện thoại này vẫn còn. Nếu điện thoại khác còn bật đồng bộ, nó sẽ lưu lại một bản mới lên Google Drive.</string>
+    <string name="sync_delete_remote_yes">Xoá bản trên Google Drive</string>
+    <string name="sync_delete_remote_no">Không xoá</string>
+    <string name="sync_delete_remote_done">Đã xoá bản trên Google Drive</string>
+    <string name="sync_turned_off_done">Đã tắt đồng bộ</string>
+</resources>

@@ -32,6 +32,7 @@ import helium314.keyboard.settings.screens.PersonalDictionariesScreen
 import helium314.keyboard.settings.screens.PersonalDictionaryScreen
 import helium314.keyboard.settings.screens.PreferencesScreen
 import helium314.keyboard.settings.screens.SecondaryLayoutScreen
+import helium314.keyboard.settings.screens.SyncScreen
 import helium314.keyboard.settings.screens.SubtypeScreen
 import helium314.keyboard.settings.screens.TextCorrectionScreen
 import helium314.keyboard.settings.screens.ToolbarScreen
@@ -100,6 +101,9 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.VietnameseMacros) {
             VietnameseMacrosScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.SyncLearnedWords) {
+            SyncScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.Notes) {
             NotesScreen(onClickBack = ::goBack)
@@ -184,6 +188,7 @@ object SettingsDestination {
     const val TextCorrection = "text_correction"
     const val Preferences = "preferences"
     const val VietnameseMacros = "vietnamese_macros"
+    const val SyncLearnedWords = "sync_learned_words" // "Đồng bộ gợi ý từ"
     const val Notes = "notes"
     const val MyThemes = "my_themes" // the built-in themes, also opened from the theme grid on the keyboard
     const val ThemeCreator = "theme_creator" // the "Tạo chủ đề" screen, also opened from the theme grid on the keyboard

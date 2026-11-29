@@ -9,6 +9,7 @@ import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.notes.NotesStore
 import helium314.keyboard.latin.personalization.PersonalizationHelper
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.sync.LearnedWordsSync
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.prefs
 
@@ -28,8 +29,11 @@ object SettingsReset {
      */
     val personalDataKeys: Set<String> = setOf(Settings.PREF_NOTES, Settings.PREF_VIETNAMESE_MACROS, ThemeStore.PREF_USER_THEMES)
 
-    /** Kept always: the version the app last started with (without it the app would run its upgrade code again). */
-    val bookkeepingKeys: Set<String> = setOf(Settings.PREF_VERSION_CODE)
+    /**
+     * Kept always: the version the app last started with (without it the app would run its upgrade code again), and the time of the
+     * last "delete learned words" (without it the sync would bring the deleted words back from Google Drive).
+     */
+    val bookkeepingKeys: Set<String> = setOf(Settings.PREF_VERSION_CODE, Settings.PREF_SYNC_RESET_EPOCH)
 
     fun plan(deletePersonalData: Boolean) = ResetPlan(
         emptyNotes = deletePersonalData,
@@ -44,7 +48,10 @@ object SettingsReset {
         allKeys.filterTo(HashSet()) { it !in personalDataKeys && it !in bookkeepingKeys }
 
     /** Forgets everything the keyboard learned from typing: next word history and the words people start sentences with. */
-    fun deleteLearnedWords(context: Context) = PersonalizationHelper.removeAllUserHistoryDictionaries(context)
+    fun deleteLearnedWords(context: Context) {
+        PersonalizationHelper.removeAllUserHistoryDictionaries(context)
+        LearnedWordsSync.recordReset(context) // so that the sync does not bring the words back from another phone or Google Drive
+    }
 
     /** Puts every setting back to its default. Only with [deletePersonalData] it also deletes what the user made (see [plan]). */
     fun resetAll(context: Context, deletePersonalData: Boolean) {

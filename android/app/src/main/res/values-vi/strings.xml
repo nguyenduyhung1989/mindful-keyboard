@@ -94,7 +94,7 @@
     <string name="select_input_method">Chọn bàn phím</string>
     <string name="undo">"Hoàn tác"</string>
     <string name="redo">"Làm lại"</string>
-    <string name="use_personalized_dicts_summary">Học từ những chữ bạn hay gõ để gợi ý đúng hơn. Mọi thứ chỉ nằm trong điện thoại của bạn</string>
+    <string name="use_personalized_dicts_summary">Học từ những chữ bạn hay gõ để gợi ý đúng hơn. Các từ này nằm trong điện thoại của bạn, chỉ được gửi lên Google Drive của chính bạn khi bạn bật Đồng bộ gợi ý từ</string>
     <string name="label_go_key">Đi</string>
     <string name="label_next_key">"Tiếp"</string>
     <string name="label_previous_key">"Trước"</string>

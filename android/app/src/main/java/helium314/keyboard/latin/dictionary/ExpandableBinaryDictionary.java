@@ -640,4 +640,79 @@ abstract public class ExpandableBinaryDictionary extends Dictionary {
         // TODO: Figure out the best timeout duration for this API.
         return result.get(DEFAULT_WORD_PROPERTIES_FOR_SYNC, TIMEOUT_FOR_READ_OPS_IN_MILLISECONDS);
     }
+
+    /**
+     * Returns all words and n-grams of this dictionary for the sync of learned words (latin.sync).
+     * Waits up to {@code timeoutMillis}. Unlike {@link #getWordPropertiesForSyncing()} it returns null when the dictionary
+     * is not loaded or the time ran out, so that "could not read" is never mistaken for "has no words".
+     */
+    @Nullable
+    public WordProperty[] getAllWordPropertiesForSync(final long timeoutMillis) {
+        reloadDictionaryIfRequired();
+        final AsyncResultHolder<WordProperty[]> result = new AsyncResultHolder<>("AllWordPropertiesForSync");
+        asyncExecuteTaskWithLock(mLock.readLock(), () -> {
+            final BinaryDictionary binaryDictionary = getBinaryDictionary();
+            if (binaryDictionary == null) {
+                result.set(null);
+                return;
+            }
+            final ArrayList<WordProperty> wordPropertyList = new ArrayList<>();
+            int token = 0;
+            do {
+                final BinaryDictionary.GetNextWordPropertyResult next = binaryDictionary.getNextWordProperty(token);
+                if (next.mWordProperty == null) break;
+                wordPropertyList.add(next.mWordProperty);
+                token = next.mNextToken;
+            } while (token != 0);
+            result.set(wordPropertyList.toArray(new WordProperty[0]));
+        });
+        return result.get(null, timeoutMillis);
+    }
+
+    /**
+     * For the sync of learned words: removes everything in this dictionary and waits until it is done,
+     * so that writes that follow cannot be overtaken by the removal. Returns false when it did not finish in time.
+     */
+    public boolean clearAndWaitForSync(final long timeoutMillis) {
+        final AsyncResultHolder<Boolean> done = new AsyncResultHolder<>("ClearForSync");
+        asyncExecuteTaskWithWriteLock(() -> {
+            try {
+                removeBinaryDictionaryLocked();
+                createOnMemoryBinaryDictionaryLocked();
+            } finally {
+                done.set(true);
+            }
+        });
+        return Boolean.TRUE.equals(done.get(false, timeoutMillis));
+    }
+
+    /**
+     * For the sync of learned words: records the words one after the other, in the given order, while holding the
+     * write lock, and waits until it is done. {@code contexts[i]}, {@code words[i]}, {@code counts[i]} and
+     * {@code timestampsInSeconds[i]} belong together (see {@link BinaryDictionary#updateEntriesForWordWithNgramContext}).
+     * Returns false when this dictionary is not loaded or it did not finish in time.
+     */
+    public boolean updateEntriesInOrderForSync(@NonNull final NgramContext[] contexts, @NonNull final String[] words,
+            @NonNull final int[] counts, @NonNull final int[] timestampsInSeconds, final boolean flushAfterwards,
+            final long timeoutMillis) {
+        reloadDictionaryIfRequired();
+        final AsyncResultHolder<Boolean> done = new AsyncResultHolder<>("UpdateEntriesForSync");
+        asyncExecuteTaskWithWriteLock(() -> {
+            boolean ok = false;
+            try {
+                final BinaryDictionary binaryDictionary = getBinaryDictionary();
+                if (binaryDictionary == null) return;
+                runGCIfRequiredLocked(true /* mindsBlockByGC */);
+                for (int i = 0; i < words.length; i++) {
+                    binaryDictionary.updateEntriesForWordWithNgramContext(contexts[i], words[i],
+                            true /* isValidWord */, counts[i], timestampsInSeconds[i]);
+                }
+                if (flushAfterwards) binaryDictionary.flush();
+                ok = true;
+            } finally {
+                done.set(ok);
+            }
+        });
+        return Boolean.TRUE.equals(done.get(false, timeoutMillis));
+    }
 }

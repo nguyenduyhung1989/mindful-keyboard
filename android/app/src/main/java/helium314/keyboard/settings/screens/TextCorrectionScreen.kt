@@ -100,9 +100,11 @@ fun TextCorrectionScreen(
             Settings.PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT else null,
         if (suggestionsEnabled) Settings.PREF_CENTER_SUGGESTION_TEXT_TO_ENTER else null,
         if (suggestionsEnabled || autocorrectEnabled) Settings.PREF_SUGGEST_EMOJIS else null,
+        if (suggestionsEnabled) Settings.PREF_SUGGEST_PLACE_NAMES else null,
         if (suggestionsEnabled || autocorrectEnabled) Settings.PREF_INLINE_EMOJI_SEARCH else null,
         Settings.PREF_KEY_USE_PERSONALIZED_DICTS,
         SettingsWithoutKey.DELETE_LEARNED_WORDS,
+        SYNC_LEARNED_WORDS_SETTING_KEY,
         Settings.PREF_BIGRAM_PREDICTIONS,
         Settings.PREF_SUGGEST_PUNCTUATION,
         if (prefs.getBoolean(Settings.PREF_SUGGEST_PUNCTUATION, Defaults.PREF_SUGGEST_PUNCTUATION))
@@ -323,6 +325,13 @@ fun createCorrectionSettings(context: Context) = listOf(
     Setting(context, SettingsWithoutKey.DELETE_LEARNED_WORDS, R.string.delete_learned_words_title) {
         DeleteLearnedWordsPreference()
     },
+    Setting(context, SYNC_LEARNED_WORDS_SETTING_KEY, R.string.sync_row_title, R.string.sync_row_summary) {
+        Preference(
+            name = it.title,
+            description = it.description,
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.SyncLearnedWords) },
+        ) { NextScreenIcon() }
+    },
     Setting(context, Settings.PREF_BIGRAM_PREDICTIONS,
         R.string.bigram_prediction, R.string.bigram_prediction_summary
     ) {
@@ -375,6 +384,11 @@ fun createCorrectionSettings(context: Context) = listOf(
         context, Settings.PREF_SUGGEST_EMOJIS, R.string.suggest_emojis, R.string.suggest_emojis_summary
     ) {
         SwitchPreferenceWithEmojiDictWarning(it, Defaults.PREF_SUGGEST_EMOJIS)
+    },
+    Setting(
+        context, Settings.PREF_SUGGEST_PLACE_NAMES, R.string.suggest_place_names, R.string.suggest_place_names_summary
+    ) {
+        SwitchPreference(it, Defaults.PREF_SUGGEST_PLACE_NAMES)
     },
     Setting(
         context, Settings.PREF_INLINE_EMOJI_SEARCH, R.string.inline_emoji_search, R.string.inline_emoji_search_summary) {

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="sync_row_title">Sync suggested words</string>
+    <string name="sync_row_summary">Share the words the keyboard has learned between your phones</string>
+    <string name="sync_explain">The keyboard remembers the words you often type. Turn on sync so your phones share those words through your Google account. Only the learned words are saved, in a private place in Google Drive that you cannot see and we cannot read. What you type is not sent anywhere else.</string>
+
+    <string name="sync_status_never">Not synced yet</string>
+    <string name="sync_status_running">Syncing...</string>
+    <string name="sync_status_done_today">Synced at %1$s today</string>
+    <string name="sync_status_done_yesterday">Synced at %1$s yesterday</string>
+    <string name="sync_status_done_date">Synced at %1$s on %2$s</string>
+    <string name="sync_status_off">Sync is off. The learned words stay on this phone.</string>
+    <string name="sync_status_needs_sign_in">Sign in again</string>
+
+    <string name="sync_button_sign_in">Sign in to Google and turn on sync</string>
+    <string name="sync_button_sign_in_again">Sign in to Google</string>
+    <string name="sync_button_sync_now">Sync now</string>
+    <string name="sync_button_turn_off">Turn off sync</string>
+    <string name="sync_button_retry">Try again</string>
+    <string name="sync_button_delete_remote">Delete the copy in Google Drive</string>
+    <string name="sync_turn_off_note">Turning sync off keeps the words on this phone.</string>
+
+    <string name="sync_error_no_network">There is no internet connection.</string>
+    <string name="sync_error_needs_sign_in">Sign in to Google to sync. Press the button below.</string>
+    <string name="sync_error_not_allowed">Google does not yet allow this test version to sign in, so it cannot sync. The words on this phone work as usual. Once the final version is out, you will be able to sign in.</string>
+    <string name="sync_error_server">Google Drive is busy or did not accept the words. Please try again in a few minutes.</string>
+    <string name="sync_error_bad_data">The copy in Google Drive cannot be read, so the keyboard leaves it alone and does not write over it. The words on this phone are untouched.</string>
+    <string name="sync_error_not_ready">The keyboard has not finished loading its words. Please try again in a moment.</string>
+    <string name="sync_error_changed">You just deleted the learned words, so this sync stopped. Please try again.</string>
+    <string name="sync_error_not_available">This phone cannot sign in to Google because Google services are missing or too old.</string>
+    <string name="sync_error_other">Something went wrong, so it did not sync. Please try again.</string>
+
+    <string name="sync_delete_remote_question">Delete the copy in Google Drive?</string>
+    <string name="sync_delete_remote_message">The copy of the learned words stored in Google Drive will be deleted. The words on this phone stay. If another phone still has sync on, it will save a new copy to Google Drive.</string>
+    <string name="sync_delete_remote_yes">Delete the copy in Google Drive</string>
+    <string name="sync_delete_remote_no">Do not delete</string>
+    <string name="sync_delete_remote_done">The copy in Google Drive was deleted</string>
+    <string name="sync_turned_off_done">Sync is off</string>
+</resources>

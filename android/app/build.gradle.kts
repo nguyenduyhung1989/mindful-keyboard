@@ -129,6 +129,9 @@ dependencies {
     // kotlin
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
+    // sign in to Google for the sync of learned words (AuthorizationClient); 21.5.0 and newer need minSdk 23
+    implementation("com.google.android.gms:play-services-auth:21.4.0")
+
     // compose
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(platform("androidx.compose:compose-bom:2025.11.01")) // newer requires minSdk 23
