@@ -21,6 +21,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.withLink
+import androidx.core.os.ConfigurationCompat
 import androidx.core.util.TypedValueCompat
 
 // generic extension functions
@@ -117,7 +118,16 @@ fun Context.getDisplayContext(): Context {
     // Currently we do a workaround is to create new display context directly and re-init
     // keyboard layout with this context.
     val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    return createDisplayContext(wm.defaultDisplay)
+    // MindfulKey: a display context takes its texts from the phone's language and drops the app language that
+    // LatinIME sets through getResources(), so carry that language over.
+    return withLanguageOf(this, createDisplayContext(wm.defaultDisplay))
+}
+
+/** [target] showing its texts in the language of [source]'s texts, or [target] itself when they already match. */
+fun withLanguageOf(source: Context, target: Context): Context {
+    val wanted = ConfigurationCompat.getLocales(source.resources.configuration)[0] ?: return target
+    if (ConfigurationCompat.getLocales(target.resources.configuration)[0] == wanted) return target
+    return AppLanguage.withLocale(target, wanted)
 }
 
 /** Override layout parameters to expand SoftInputWindow to the entire screen, See setInputView and SoftInputWindow.updateWidthHeight */
