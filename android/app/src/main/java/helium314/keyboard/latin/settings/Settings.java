@@ -122,6 +122,7 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     public static final String PREF_ENABLE_SPLIT_KEYBOARD_FOLDED = "split_keyboard_folded";
     public static final String PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE = "split_keyboard_folded_landscape";
     public static final String PREF_SPLIT_SPACER_SCALE_PREFIX = "split_spacer_scale";
+    public static final String PREF_SPLIT_KEYBOARD_AUTO = "split_keyboard_auto";
     public static final String PREF_KEYBOARD_HEIGHT_SCALE_PREFIX = "keyboard_height_scale";
     public static final String PREF_BOTTOM_ROW_SCALE_PREFIX = "bottom_row_scale";
     public static final String PREF_BOTTOM_PADDING_SCALE_PREFIX = "bottom_padding_scale";
@@ -464,14 +465,35 @@ public final class Settings implements SharedPreferences.OnSharedPreferenceChang
     }
 
     public void writeSplitKeyboardEnabled(boolean enabled, boolean isLandscape, boolean isFolded) {
+    /** A manual choice (e.g. the toolbar key) ends "automatic"; the other screen situations keep what automatic gave them. */
         String pref = isLandscape
                         ? (isFolded ? PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE : PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE)
                         : (isFolded ? PREF_ENABLE_SPLIT_KEYBOARD_FOLDED : PREF_ENABLE_SPLIT_KEYBOARD);
-        mPrefs.edit().putBoolean(pref, enabled).apply();
+        final SharedPreferences.Editor editor = mPrefs.edit();
+        if (mPrefs.getBoolean(PREF_SPLIT_KEYBOARD_AUTO, Defaults.PREF_SPLIT_KEYBOARD_AUTO)) {
+            final boolean automatic = splitAutomatically(Resources.getSystem().getConfiguration().smallestScreenWidthDp);
+            for (String key : new String[] { PREF_ENABLE_SPLIT_KEYBOARD, PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE,
+                    PREF_ENABLE_SPLIT_KEYBOARD_FOLDED, PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE })
+                editor.putBoolean(key, automatic);
+            editor.putBoolean(PREF_SPLIT_KEYBOARD_AUTO, false);
+        }
+        editor.putBoolean(pref, enabled).apply();
+    }
+
+    /**
+     * "Automatic" (Laban Key: "Tự động theo kích thước màn hình") splits the keyboard on tablet-sized screens,
+     * including the big screen of an unfolded foldable, in both orientations, and never on phone-sized screens.
+     */
+    public static boolean splitAutomatically(int smallestScreenWidthDp) {
+        return smallestScreenWidthDp >= SPLIT_AUTO_MIN_SMALLEST_WIDTH_DP;
     }
 
     public static boolean readSplitKeyboardEnabled(SharedPreferences prefs, boolean isLandscape, boolean isFolded) {
+    public static final int SPLIT_AUTO_MIN_SMALLEST_WIDTH_DP = 600;
+
         String pref = isLandscape
+        if (prefs.getBoolean(PREF_SPLIT_KEYBOARD_AUTO, Defaults.PREF_SPLIT_KEYBOARD_AUTO))
+            return splitAutomatically(Resources.getSystem().getConfiguration().smallestScreenWidthDp);
                       ? (isFolded ? PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE : PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE)
                       : (isFolded ? PREF_ENABLE_SPLIT_KEYBOARD_FOLDED : PREF_ENABLE_SPLIT_KEYBOARD);
         return prefs.getBoolean(pref, Defaults.PREF_ENABLE_SPLIT_KEYBOARD);

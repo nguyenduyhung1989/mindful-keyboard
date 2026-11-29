@@ -76,7 +76,9 @@ fun AppearanceScreen(
         R.string.settings_category_miscellaneous,
         SettingsWithoutKey.KEYBOARD_MODE,
         Settings.PREF_ENABLE_SPLIT_KEYBOARD,
-        if (prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
+        if (if (prefs.getBoolean(Settings.PREF_SPLIT_KEYBOARD_AUTO, Defaults.PREF_SPLIT_KEYBOARD_AUTO))
+                Settings.splitAutomatically(ctx.resources.configuration.smallestScreenWidthDp)
+            else prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
             || prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
             || prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
             || prefs.getBoolean(Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE, Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
@@ -235,11 +237,15 @@ fun createAppearanceSettings(context: Context) = listOf(
             if (!FoldableUtils.isFoldable) null else
                 Settings.PREF_ENABLE_SPLIT_KEYBOARD_FOLDED_LANDSCAPE to stringResource(R.string.folded) + " / " + stringResource(R.string.landscape)
         )
+        val splitPrefs = LocalContext.current.prefs()
+        var automatic by remember { mutableStateOf(splitPrefs.getBoolean(Settings.PREF_SPLIT_KEYBOARD_AUTO, Defaults.PREF_SPLIT_KEYBOARD_AUTO)) }
+        val automaticName = stringResource(R.string.split_keyboard_auto)
         Preference(
             name = stringResource(R.string.enable_split_keyboard),
             onClick = { show = true },
-            description = prefAndName.filter { LocalContext.current.prefs().getBoolean(it.first, Defaults.PREF_ENABLE_SPLIT_KEYBOARD) }
-                .joinToString(", ") { it.second }.takeIf { it.isNotEmpty() }
+            description = if (automatic) automaticName
+                else prefAndName.filter { splitPrefs.getBoolean(it.first, Defaults.PREF_ENABLE_SPLIT_KEYBOARD) }
+                    .joinToString(", ") { it.second }.takeIf { it.isNotEmpty() }
         )
         if (show) {
             ThreeButtonAlertDialog(
@@ -249,7 +255,14 @@ fun createAppearanceSettings(context: Context) = listOf(
                 cancelButtonText = stringResource(R.string.dialog_close),
                 content = {
                     Column {
-                        prefAndName.forEach {
+                        SwitchPreference(
+                            name = automaticName,
+                            key = Settings.PREF_SPLIT_KEYBOARD_AUTO,
+                            default = Defaults.PREF_SPLIT_KEYBOARD_AUTO,
+                            description = stringResource(R.string.split_keyboard_auto_summary),
+                            onCheckedChange = { automatic = it },
+                        )
+                        if (!automatic) prefAndName.forEach {
                             SwitchPreference(name = it.second, key = it.first, default = Defaults.PREF_ENABLE_SPLIT_KEYBOARD)
                         }
                     }

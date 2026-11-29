@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="split_keyboard_auto">Tự động theo kích thước màn hình</string>
+    <string name="split_keyboard_auto_summary">Bàn phím tự chia đôi trên máy tính bảng và trên màn hình lớn của máy gập. Trên điện thoại thường thì bàn phím vẫn liền một khối. Tắt mục này nếu muốn tự chọn cho từng kiểu màn hình.</string>
+</resources>

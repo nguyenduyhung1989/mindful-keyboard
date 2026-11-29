@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- Split keyboard: the "automatic" choice, like Laban Key's "Tự động theo kích thước màn hình" -->
+    <string name="split_keyboard_auto">Automatic, by screen size</string>
+    <string name="split_keyboard_auto_summary">Splits the keyboard on tablets and on the big screen of a foldable phone. On a normal phone it stays whole. Turn this off to choose for each screen yourself.</string>
+</resources>
