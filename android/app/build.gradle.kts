@@ -1,4 +1,5 @@
 import com.android.build.api.variant.ApplicationVariant
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -13,8 +14,10 @@ android {
         applicationId = "vn.gnh.mindfulkey"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
-        versionName = "4.2"
+        // MindfulKey's own version (semver). versionCode = 100000 + major*10000 + minor*100 + patch, which stays above
+        // HeliBoard's 4201, so test builds installed as "4.2" still update in place.
+        versionCode = 100100
+        versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testProguardFiles("proguard-test-rules.pro")
         ndk {
@@ -24,12 +27,30 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // Release signing: the key and its passwords live outside the repo, in C:/Users/Admin/dev/_keys or the folder given by
+    // the Gradle property gnhKeysDir. Without that file a release build is simply left unsigned.
+    val keysDirPath = providers.gradleProperty("gnhKeysDir").orNull ?: "C:/Users/Admin/dev/_keys"
+    val keystorePropertiesFile = File(keysDirPath, "mindfulkey-keystore.properties")
+    val hasReleaseSigning = keystorePropertiesFile.isFile
+    signingConfigs {
+        if (hasReleaseSigning) {
+            val props = Properties().apply { keystorePropertiesFile.inputStream().use { load(it) } }
+            create("release") {
+                storeFile = File(keystorePropertiesFile.parentFile, props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
             isJniDebuggable = false
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
         }
         create("nouserlib") { // same as release, but does not allow the user to provide a library
             isMinifyEnabled = true
