@@ -237,9 +237,11 @@ public class SettingsValues {
         mSlidingKeyInputPreviewEnabled = prefs.getBoolean(
                 DebugSettings.PREF_SLIDING_KEY_INPUT_PREVIEW, Defaults.PREF_SLIDING_KEY_INPUT_PREVIEW);
         mShowsVoiceInputKey = mInputAttributes.mShouldShowVoiceInputKey;
-        String languagePref = prefs.getString(Settings.PREF_LANGUAGE_SWITCH_KEY, Defaults.PREF_LANGUAGE_SWITCH_KEY);
-        mLanguageSwitchKeyToOtherImes = languagePref.equals("input_method") || languagePref.equals("both");
-        mLanguageSwitchKeyToOtherSubtypes = mIsLocked || languagePref.equals("internal") || languagePref.equals("both");
+        // MindfulKey: the language key only cycles this keyboard's own languages, whatever an older version stored in
+        // PREF_LANGUAGE_SWITCH_KEY. Pressing it again and again must never land in another keyboard; other keyboards are one
+        // deliberate step away (hold the key or the space bar, last line "Bàn phím khác trên máy…").
+        mLanguageSwitchKeyToOtherImes = false;
+        mLanguageSwitchKeyToOtherSubtypes = true;
         mShowsLanguageSwitchKey = prefs.getBoolean(Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY, Defaults.PREF_SHOW_LANGUAGE_SWITCH_KEY);
         final NumberRowMode numberRowMode = NumberRowMode.Companion.resolve(
                 prefs.getString(Settings.PREF_NUMBER_ROW_MODE, null),
