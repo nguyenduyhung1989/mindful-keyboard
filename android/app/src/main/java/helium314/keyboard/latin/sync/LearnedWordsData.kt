@@ -46,6 +46,8 @@ enum class SyncFailure {
     LOCAL_NOT_READY,
     /** The user deleted the learned words while the sync was running: try again. */
     CHANGED_DURING_SYNC,
+    /** The words on this phone were not what the sync expected (read incompletely, or changed meanwhile): nothing is sent, try again. */
+    LOCAL_WORDS_CHANGED,
     /** This phone cannot sign in to Google (no Google services, or Android too old). */
     NOT_AVAILABLE,
     OTHER,

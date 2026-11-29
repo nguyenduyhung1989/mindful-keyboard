@@ -78,7 +78,10 @@ public class PersonalizationHelper {
                     }
                 }
             }
-            sLangUserHistoryDictCache.clear();
+            // Keep the (now empty) dictionaries in the cache: the keyboard still holds these very objects and keeps learning
+            // into them. Dropping them would make the next getUserHistoryDictionary() create a second object on the same file
+            // (so the words the sync reads or writes would not be the keyboard's). Entries whose object is gone are removed.
+            sLangUserHistoryDictCache.values().removeIf(ref -> ref == null || ref.get() == null);
             final File filesDir = context.getFilesDir();
             if (filesDir == null) {
                 Log.e(TAG, "context.getFilesDir() returned null.");

@@ -251,6 +251,7 @@ private fun failureMessage(failure: SyncFailure): Int = when (failure) {
     SyncFailure.BAD_REMOTE_DATA -> R.string.sync_error_bad_data
     SyncFailure.LOCAL_NOT_READY -> R.string.sync_error_not_ready
     SyncFailure.CHANGED_DURING_SYNC -> R.string.sync_error_changed
+    SyncFailure.LOCAL_WORDS_CHANGED -> R.string.sync_error_local_changed
     SyncFailure.NOT_AVAILABLE -> R.string.sync_error_not_available
     SyncFailure.OTHER -> R.string.sync_error_other
 }

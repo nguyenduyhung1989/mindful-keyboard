@@ -6,7 +6,6 @@ interface LearnedWordsStore {
     /** All learned words by language tag, or null when the keyboard has not loaded them yet. */
     fun readAll(): Map<String, LearnedDictionary>?
     fun clearAll()
-    fun clear(languageTag: String)
     fun apply(languageTag: String, ops: List<WriteOp>)
 }
 
@@ -68,16 +67,23 @@ class SyncEngine(private val local: LearnedWordsStore, private val remote: Remot
      * Brings this phone and Google Drive to the same learned words. May take a while: call it on a background thread.
      * [readLocalResetEpoch] is read again while working: if the user deletes the learned words meanwhile, the sync stops
      * ([SyncFailure.CHANGED_DURING_SYNC]) so that the deleted words are never sent to Google Drive.
+     *
+     * A learned word is never lost by a sync. This phone is only ever written to by adding (counts can end a little higher, never
+     * lower). The one removal is when another phone deleted all learned words; it only happens when a second read of this phone
+     * equals the first. After writing, this phone is read once more: if any word it held before is missing or lower, or there are
+     * entries the first read did not show (so the first read was incomplete), the sync stops and sends nothing
+     * ([SyncFailure.LOCAL_WORDS_CHANGED]).
      */
     fun sync(readLocalResetEpoch: () -> Long): SyncOutcome {
         val epoch = readLocalResetEpoch()
-        val localDictionaries = local.readAll()
+        val snapshot = local.readAll()
             ?: throw SyncException(SyncFailure.LOCAL_NOT_READY, "The keyboard has not loaded its words")
         val remoteData = remote.read()?.let { LearnedWordsCodec.decode(it) }
-        val plan = SyncPlanner.plan(LearnedData(epoch, localDictionaries.filterValues { !it.isEmpty }), remoteData)
+        val plan = SyncPlanner.plan(LearnedData(epoch, snapshot.filterValues { !it.isEmpty }), remoteData)
         if (readLocalResetEpoch() != epoch) throw changed()
-        val localChanged = applyToLocal(localDictionaries, plan)
+        val localChanged = applyToLocal(snapshot, plan)
         if (readLocalResetEpoch() != epoch) throw changed()
+        verifyLocal(snapshot, plan)
         if (plan.upload) remote.write(LearnedWordsCodec.encode(plan.target))
         return SyncOutcome(plan.target.resetEpochMillis, plan.upload, localChanged)
     }
@@ -85,31 +91,49 @@ class SyncEngine(private val local: LearnedWordsStore, private val remote: Remot
     /** Deletes the copy in Google Drive. This phone keeps its words. */
     fun deleteRemote() = remote.delete()
 
-    private fun applyToLocal(current: Map<String, LearnedDictionary>, plan: SyncPlan): Boolean {
+    private fun applyToLocal(snapshot: Map<String, LearnedDictionary>, plan: SyncPlan): Boolean {
         val empty = LearnedDictionary()
         if (plan.wipeLocalFirst) {
-            val hadWords = current.values.any { !it.isEmpty }
+            // the only place where words are removed: make sure the picture of this phone is complete first
+            if (local.readAll() != snapshot) throw localChanged("this phone changed before the delete of the other phone was applied")
+            val hadWords = snapshot.values.any { !it.isEmpty }
             local.clearAll()
             for ((tag, wanted) in plan.target.dictionaries) local.apply(tag, LearnedWordsWritePlan.plan(empty, wanted))
             return hadWords || plan.target.dictionaries.isNotEmpty()
         }
         var changed = false
         for ((tag, wanted) in plan.target.dictionaries) {
-            val have = current[tag] ?: empty
+            val have = snapshot[tag] ?: empty
             if (have == wanted) continue
             changed = true
-            val ops = LearnedWordsWritePlan.plan(have, wanted)
-            if (LearnedWordsWritePlan.simulate(have, ops) == wanted) {
-                local.apply(tag, ops)
-            } else {
-                // the counters of the native dictionary only go up and the shorter runs go up together with the longer ones:
-                // when writing the difference would overshoot, writing everything again gives the exact state
-                local.clear(tag)
-                local.apply(tag, LearnedWordsWritePlan.plan(empty, wanted))
-            }
+            // only adds: when it overshoots a count, the count is a little too high, which is harmless
+            local.apply(tag, LearnedWordsWritePlan.plan(have, wanted))
         }
         return changed
     }
 
+    private fun verifyLocal(snapshot: Map<String, LearnedDictionary>, plan: SyncPlan) {
+        val after = local.readAll() ?: throw localChanged("this phone could not be read after writing")
+        // what must still be there: everything, except after another phone's delete the words from before it
+        val kept = if (plan.wipeLocalFirst) {
+            LearnedWordsMerge.dropOlderThan(LearnedData(0, snapshot), plan.target.resetEpochMillis).dictionaries
+        } else snapshot
+        for ((tag, before) in kept) {
+            val now = after[tag] ?: LearnedDictionary()
+            for ((word, stamp) in before.words) if ((now.words[word]?.count ?: -1) < stamp.count) throw localChanged("a word is missing after writing")
+            for ((key, stamp) in before.ngrams) if ((now.ngrams[key]?.count ?: -1) < stamp.count) throw localChanged("a word pair is missing after writing")
+        }
+        // nothing may have appeared that neither the first read nor the plan knows about
+        for ((tag, now) in after) {
+            val known = snapshot[tag] ?: LearnedDictionary()
+            val wanted = plan.target.dictionaries[tag] ?: LearnedDictionary()
+            if (now.words.keys.any { it !in known.words && it !in wanted.words } ||
+                now.ngrams.keys.any { it !in known.ngrams && it !in wanted.ngrams }
+            ) throw localChanged("the first read of this phone was incomplete or it changed meanwhile")
+        }
+    }
+
     private fun changed() = SyncException(SyncFailure.CHANGED_DURING_SYNC, "The learned words were deleted during the sync")
+
+    private fun localChanged(why: String) = SyncException(SyncFailure.LOCAL_WORDS_CHANGED, "Nothing was sent: $why")
 }

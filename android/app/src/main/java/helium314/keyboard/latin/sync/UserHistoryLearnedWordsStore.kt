@@ -28,7 +28,7 @@ class UserHistoryLearnedWordsStore(private val context: Context) : LearnedWordsS
         for (tag in languageTags()) clear(tag)
     }
 
-    override fun clear(languageTag: String) {
+    private fun clear(languageTag: String) {
         if (!dictionary(languageTag).clearAndWaitForSync(WRITE_TIMEOUT_MILLIS))
             throw SyncException(SyncFailure.LOCAL_NOT_READY, "Could not empty the learned words of $languageTag")
     }

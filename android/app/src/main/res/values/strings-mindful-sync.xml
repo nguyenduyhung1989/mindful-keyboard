@@ -28,6 +28,7 @@
     <string name="sync_error_bad_data">The copy in Google Drive cannot be read, so the keyboard leaves it alone and does not write over it. The words on this phone are untouched.</string>
     <string name="sync_error_not_ready">The keyboard has not finished loading its words. Please try again in a moment.</string>
     <string name="sync_error_changed">You just deleted the learned words, so this sync stopped. Please try again.</string>
+    <string name="sync_error_local_changed">The learned words on this phone changed while syncing, so this sync stopped and sent nothing. Please try again.</string>
     <string name="sync_error_not_available">This phone cannot sign in to Google because Google services are missing or too old.</string>
     <string name="sync_error_other">Something went wrong, so it did not sync. Please try again.</string>
 

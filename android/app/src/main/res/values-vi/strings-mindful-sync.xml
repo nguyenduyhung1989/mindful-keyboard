@@ -28,6 +28,7 @@
     <string name="sync_error_bad_data">Bản lưu trên Google Drive đọc không được, nên bàn phím để yên và không ghi đè lên nó. Các từ trên điện thoại vẫn còn nguyên.</string>
     <string name="sync_error_not_ready">Bàn phím chưa tải xong các từ. Hãy thử lại sau giây lát.</string>
     <string name="sync_error_changed">Bạn vừa xoá các từ đã học, nên lần đồng bộ này đã dừng lại. Hãy thử lại.</string>
+    <string name="sync_error_local_changed">Các từ đã học trên điện thoại thay đổi trong lúc đồng bộ, nên lần này đã dừng lại và không gửi gì đi. Hãy thử lại.</string>
     <string name="sync_error_not_available">Điện thoại này không đăng nhập Google được vì thiếu dịch vụ Google hoặc dịch vụ đã quá cũ.</string>
     <string name="sync_error_other">Có lỗi nên chưa đồng bộ được. Hãy thử lại.</string>
 

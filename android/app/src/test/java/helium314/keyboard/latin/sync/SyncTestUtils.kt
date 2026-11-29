@@ -11,27 +11,32 @@ fun ngram(word: String, vararg prev: String) = NgramKey(prev.toList(), word)
 class FakeLocalStore(initial: Map<String, LearnedDictionary> = emptyMap(), var ready: Boolean = true) : LearnedWordsStore {
     var dictionaries: MutableMap<String, LearnedDictionary> = initial.toMutableMap()
     var clearedAll = 0
-    val cleared = mutableListOf<String>()
     val writes = mutableListOf<Pair<String, List<WriteOp>>>()
     /** Runs when the first write arrives, to play "the user deleted the words in the middle of a sync". */
     var onFirstWrite: (() -> Unit)? = null
 
-    override fun readAll(): Map<String, LearnedDictionary>? = if (ready) dictionaries.toMap() else null
+    /** Plays "the first read returned fewer entries than the dictionary really holds". Used once. */
+    var partialFirstRead: ((Map<String, LearnedDictionary>) -> Map<String, LearnedDictionary>)? = null
+    /** Plays "the native dictionary lost an entry while writing": removes these words after every write. */
+    var loseWordsOnWrite: Set<String> = emptySet()
+
+    override fun readAll(): Map<String, LearnedDictionary>? {
+        if (!ready) return null
+        val all = dictionaries.toMap()
+        partialFirstRead?.let { partialFirstRead = null; return it(all) }
+        return all
+    }
 
     override fun clearAll() {
         clearedAll++
         dictionaries.clear()
     }
 
-    override fun clear(languageTag: String) {
-        cleared += languageTag
-        dictionaries.remove(languageTag)
-    }
-
     override fun apply(languageTag: String, ops: List<WriteOp>) {
         writes += languageTag to ops
         onFirstWrite?.let { onFirstWrite = null; it() }
-        dictionaries[languageTag] = LearnedWordsWritePlan.simulate(dictionaries[languageTag] ?: LearnedDictionary(), ops)
+        val written = LearnedWordsWritePlan.simulate(dictionaries[languageTag] ?: LearnedDictionary(), ops)
+        dictionaries[languageTag] = written.copy(words = written.words.filterKeys { it !in loseWordsOnWrite })
     }
 }
 
