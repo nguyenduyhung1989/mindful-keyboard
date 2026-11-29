@@ -256,6 +256,7 @@ public class SuggestedWords {
         public static final int KIND_RESUMED = 9;
         public static final int KIND_OOV_CORRECTION = 10; // Most probable string correction
         public static final int KIND_PHRASE = 11; // Typed word plus its most likely next word, committed together
+        public static final int KIND_PLACE = 12; // Name of a shop, brand or place, committed as one piece of text and never learned
 
         public static final int KIND_FLAG_POSSIBLY_OFFENSIVE = 0x80000000;
         public static final int KIND_FLAG_EXACT_MATCH = 0x40000000;

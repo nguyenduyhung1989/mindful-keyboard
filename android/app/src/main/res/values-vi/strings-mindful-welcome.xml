@@ -74,4 +74,5 @@
     <string name="mk_about_licenses_item_words">Danh sách từ tiếng Việt (Leipzig Corpora Collection): Creative Commons BY 4.0</string>
     <string name="mk_about_licenses_item_emoji">Tên biểu tượng cảm xúc (Unicode CLDR): Unicode License V3; dữ liệu emoji của Signal: AGPL-3.0</string>
     <string name="mk_about_licenses_item_fonts">Phông chữ Be Vietnam Pro, Comfortaa, Lora, Pacifico và Patrick Hand: SIL Open Font License 1.1</string>
+    <string name="mk_about_licenses_item_places">Tên cửa hàng và địa điểm: © những người đóng góp OpenStreetMap, giấy phép Open Database License (ODbL) 1.0; tên thương hiệu từ name-suggestion-index: BSD 3-Clause</string>
 </resources>

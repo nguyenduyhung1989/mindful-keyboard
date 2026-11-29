@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="suggest_place_names">Suggest shop and place names</string>
+    <string name="suggest_place_names_summary">When you start a word with a capital letter, also offer names of shops, brands and places in Vietnam, like Highlands Coffee. The names are inside the app. Nothing you type is sent anywhere.</string>
+</resources>

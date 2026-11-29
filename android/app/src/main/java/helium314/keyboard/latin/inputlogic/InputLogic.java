@@ -43,6 +43,7 @@ import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.NgramContext;
 import helium314.keyboard.latin.RichInputConnection;
 import helium314.keyboard.latin.SentenceStarters;
+import helium314.keyboard.latin.places.PlaceNames;
 import helium314.keyboard.latin.SingleDictionaryFacilitator;
 import helium314.keyboard.latin.Suggest;
 import helium314.keyboard.latin.Suggest.OnGetSuggestedWordsCallback;
@@ -303,6 +304,8 @@ public final class InputLogic {
         String suggestion = suggestionInfo.mWord;
         // a phrase ("tiếng Việt") is committed as its two words, the second one is added after the first
         String phraseTail = null;
+        // a shop or place name ("Highlands Coffee") is committed as one piece of text, see below
+        final boolean isPlaceName = suggestionInfo.isKindOf(SuggestedWordInfo.KIND_PLACE);
         if (suggestionInfo.isKindOf(SuggestedWordInfo.KIND_PHRASE)) {
             final int space = suggestion.indexOf(' ');
             if (space > 0 && space < suggestion.length() - 1) {
@@ -363,7 +366,8 @@ public final class InputLogic {
             return inputTransaction;
         }
 
-        commitChosenWord(settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR);
+        // a name is fixed text, not a word the user typed, so it is not learned into the history dictionary
+        commitChosenWord(settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR, !isPlaceName);
         if (phraseTail != null) {
             // the composing word is committed and its engine session ended, so this is plain text that
             // the next word predictions continue from; learn the pair like two words that were typed
@@ -2517,6 +2521,12 @@ public final class InputLogic {
      */
     private void commitChosenWord(final SettingsValues settingsValues, final String chosenWord,
             final int commitType, final String separatorString) {
+        commitChosenWord(settingsValues, chosenWord, commitType, separatorString, true);
+    }
+
+    /** Same, with {@code learn} false the word is only put into the text and not into the history dictionary. */
+    private void commitChosenWord(final SettingsValues settingsValues, final String chosenWord,
+            final int commitType, final String separatorString, final boolean learn) {
         long startTimeMillis = 0;
         if (DebugFlags.DEBUG_ENABLED) {
             startTimeMillis = SystemClock.elapsedRealtime();
@@ -2557,7 +2567,7 @@ public final class InputLogic {
             startTimeMillis = SystemClock.elapsedRealtime();
         }
         // Add the word to the user history dictionary
-        performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
+        if (learn) performAdditionToUserHistoryDictionary(settingsValues, chosenWord, ngramContext);
         if (DebugFlags.DEBUG_ENABLED) {
             long runTimeMillis = SystemClock.elapsedRealtime() - startTimeMillis;
             Log.d(TAG, "commitChosenWord() : " + runTimeMillis + " ms to run "
@@ -2653,7 +2663,8 @@ public final class InputLogic {
                     keyboard,
                     settingsValues.mSettingsValuesForSuggestion,
                     settingsValues.mAutoCorrectEnabled,
-                    inputStyle, sequenceNumber, isAtSentenceStartForStarters(settingsValues));
+                    inputStyle, sequenceNumber, isAtSentenceStartForStarters(settingsValues),
+                    placeNamesAllowed(settingsValues));
             callback.onGetSuggestedWords(suggestedWords);
         } catch (Exception e) {
             // better go without suggestions than have the keyboard crash
@@ -2661,6 +2672,20 @@ public final class InputLogic {
             callback.onGetSuggestedWords(SuggestedWords.getEmptyInstance());
             KeyboardSwitcher.getInstance().showToast("Error getting suggestions", true);
         }
+    }
+
+    /**
+     * Whether shop and place names may be added to the strip (Vietnamese only, setting on, normal text field, see {@link PlaceNames}).
+     * Also starts loading the bundled list in the background the first time, so the typing thread never waits for it.
+     */
+    private boolean placeNamesAllowed(final SettingsValues settingsValues) {
+        if (!PlaceNames.fieldAllows(settingsValues.mSuggestPlaceNames,
+                settingsValues.mInputAttributes.mIsGeneralTextInput, settingsValues.mInputAttributes.mShouldShowSuggestions)
+                || !SentenceStarters.isVietnamese(getDictionaryFacilitatorLocale())) {
+            return false;
+        }
+        PlaceNames.requestLoad(mLatinIME);
+        return true;
     }
 
     /** Whether a new text field gets the first words of a sentence in the strip right away (Vietnamese only, see {@link SentenceStarters}). */

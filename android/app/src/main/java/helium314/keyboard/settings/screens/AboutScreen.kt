@@ -162,6 +162,7 @@ fun createAboutSettings(context: Context) = listOf(
                             stringResource(R.string.mk_about_licenses_item_words),
                             stringResource(R.string.mk_about_licenses_item_emoji),
                             stringResource(R.string.mk_about_licenses_item_fonts),
+                            stringResource(R.string.mk_about_licenses_item_places),
                         ).forEach { line -> Text(line, style = MaterialTheme.typography.bodyLarge) }
                     }
                 },

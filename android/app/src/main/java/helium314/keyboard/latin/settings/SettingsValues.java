@@ -74,6 +74,7 @@ public class SettingsValues {
     public final boolean mVibrateInDndMode;
     public final boolean mSoundOn;
     public final boolean mSuggestEmojis;
+    public final boolean mSuggestPlaceNames;
     public final ComposingMark mComposingMark;
     public final boolean mAutoMoveCursor;
     public final int mSuggestionSlots;
@@ -224,6 +225,7 @@ public class SettingsValues {
         mVibrateInDndMode = prefs.getBoolean(Settings.PREF_VIBRATE_IN_DND_MODE, Defaults.PREF_VIBRATE_IN_DND_MODE);
         mSoundOn = prefs.getBoolean(Settings.PREF_SOUND_ON, Defaults.PREF_SOUND_ON);
         mSuggestEmojis = prefs.getBoolean(Settings.PREF_SUGGEST_EMOJIS, Defaults.PREF_SUGGEST_EMOJIS);
+        mSuggestPlaceNames = prefs.getBoolean(Settings.PREF_SUGGEST_PLACE_NAMES, Defaults.PREF_SUGGEST_PLACE_NAMES);
         mComposingMark = ComposingMark.Companion.fromPref(prefs.getString(Settings.PREF_COMPOSING_MARK, Defaults.PREF_COMPOSING_MARK));
         mAutoMoveCursor = prefs.getBoolean(Settings.PREF_AUTO_MOVE_CURSOR, Defaults.PREF_AUTO_MOVE_CURSOR);
         mSuggestionSlots = SuggestionCount.Companion.slots(

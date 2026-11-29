@@ -19,6 +19,8 @@ import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.InputPointers
 import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.places.PlaceIndex
+import helium314.keyboard.latin.places.PlaceNames
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.utils.SuggestionResults
@@ -64,6 +66,7 @@ class SuggestTest {
         tapTypingSuggestions = suggestionResults(emptyList())
         glideTypingSuggestions = suggestionResults(emptyList())
         nextWordSuggestions = suggestionResults(emptyList())
+        PlaceNames.setIndexForTesting(null)
     }
 
     @Test fun `'on' to 'in' if 'in' was used before in this context`() {
@@ -396,6 +399,70 @@ class SuggestTest {
         assertEquals(listOf("next", "another"), startersWords(CapsMode.AUTO).map { it.lowercase() })
     }
 
+    // shop, brand and place names (Vietnamese): behind the first normal suggestion, only for a capital start
+    private fun viWithNames(typed: String, capsMode: CapsMode = CapsMode.MANUAL, allowed: Boolean = true): SuggestedWords {
+        currentTypingLocale = Locale.forLanguageTag("vi")
+        PlaceNames.setIndexForTesting(PlaceIndex.of("Highlands Coffee", "Phúc Long", "Circle K", "Phúc Long Express", "Phở 24"))
+        tapTypingSuggestions = suggestionResults(listOf(
+            suggestion(typed, 300), suggestion("Phúc", 250), suggestion("Phục", 200), suggestion("Phức", 150),
+            suggestion("Phụ", 100), suggestion("Phù", 90),
+        ))
+        return getSuggestedWords(false, typed, capsMode, placeNamesAllowed = allowed)
+    }
+
+    private fun SuggestedWords.words() = mSuggestedWordInfoList.map { it.mWord }
+
+    @Test fun `vietnamese capital start adds a place name behind the first suggestion`() {
+        val without = viWithNames("Phuc", allowed = false).words()
+        val with = viWithNames("Phuc")
+        assertEquals(without.take(2) + "Phúc Long" + without.drop(2), with.words())
+        assertTrue(with.mSuggestedWordInfoList[2].isKindOf(SuggestedWordInfo.KIND_PLACE))
+        assertTrue(with.mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) } == 1) // 3 slots
+    }
+
+    @Test fun `place name matches the first word and the name without spaces`() {
+        assertTrue("Highlands Coffee" in viWithNames("High").words())
+        assertTrue("Highlands Coffee" in viWithNames("Highl").words())
+        assertTrue("Circle K" in viWithNames("Circ").words())
+    }
+
+    @Test fun `caps lock shows the name in capitals`() {
+        val words = viWithNames("PHU", CapsMode.MANUAL_LOCKED).words()
+        assertTrue("PHÚC LONG" in words)
+        assertFalse("Phúc Long" in words)
+    }
+
+    @Test fun `five slots get two place names`() {
+        latinIME.prefs().edit { putString(Settings.PREF_SUGGESTION_COUNT, "5") }
+        val names = viWithNames("Phuc").mSuggestedWordInfoList.filter { it.isKindOf(SuggestedWordInfo.KIND_PLACE) }
+        assertEquals(listOf("Phúc Long", "Phúc Long Express"), names.map { it.mWord })
+    }
+
+    @Test fun `place names never replace the first suggestions`() {
+        val without = viWithNames("Phuc", allowed = false).words()
+        val with = viWithNames("Phuc").words()
+        assertEquals(without.take(2), with.take(2))
+        assertTrue(with.containsAll(without))
+    }
+
+    @Test fun `no place names for a lower case word, one letter, other languages, setting off or a field that takes none`() {
+        assertEquals(0, viWithNames("phuc", CapsMode.OFF).mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) })
+        assertEquals(0, viWithNames("P").mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) })
+        assertEquals(0, viWithNames("Phuc", allowed = false).mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) })
+        viWithNames("Phuc")
+        currentTypingLocale = Locale.ENGLISH
+        assertEquals(0, getSuggestedWords(false, "Phuc", CapsMode.MANUAL, placeNamesAllowed = true)
+            .mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) })
+    }
+
+    @Test fun `no place names without a typed word or while the list is not loaded`() {
+        assertEquals(0, viWithNames("").mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) })
+        viWithNames("Phuc")
+        PlaceNames.setIndexForTesting(null)
+        assertEquals(0, getSuggestedWords(false, "Phuc", CapsMode.MANUAL, placeNamesAllowed = true)
+            .mSuggestedWordInfoList.count { it.isKindOf(SuggestedWordInfo.KIND_PLACE) })
+    }
+
     @Test fun `single letter suggestions are suppressed dependent on score of other suggestions`() {
         glideTypingSuggestions = suggestionResults(listOf(
             suggestion("a", 100),
@@ -661,7 +728,7 @@ class SuggestTest {
     }
 
     private fun getSuggestedWords(gesture: Boolean, typedWord: String, capsMode: CapsMode,
-                                  atSentenceStart: Boolean = false): SuggestedWords {
+                                  atSentenceStart: Boolean = false, placeNamesAllowed: Boolean = false): SuggestedWords {
         val wc = WordComposer()
         if (gesture) wc.setBatchInputPointers(InputPointers(1))
         if (typedWord.isNotEmpty()) {
@@ -689,7 +756,7 @@ class SuggestTest {
         suggest.clearNextWordSuggestionsCache()
         return suggest.getSuggestedWords(
             wc, NgramContext.EMPTY_PREV_WORDS_INFO, Keyboard(params), Settings.getValues().mSettingsValuesForSuggestion,
-            Settings.getValues().mAutoCorrectEnabled, 0, 0, atSentenceStart
+            Settings.getValues().mAutoCorrectEnabled, 0, 0, atSentenceStart, placeNamesAllowed
         )
     }
 

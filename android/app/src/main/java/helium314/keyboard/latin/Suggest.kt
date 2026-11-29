@@ -18,6 +18,7 @@ import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_AUTO_CORRECT_USING_NON_WHITE_LISTED_SUGGESTION
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_REMOVE_PREVIOUSLY_REJECTED_SUGGESTION
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.places.PlaceNames
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.suggestions.SuggestionStripView
@@ -57,24 +58,29 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         fun onGetSuggestedWords(suggestedWords: SuggestedWords?)
     }
 
-    /** [atSentenceStart]: nothing is composed and the cursor is at the start of a sentence in a field that takes starters (see [SentenceStarters]). */
+    /**
+     * [atSentenceStart]: nothing is composed and the cursor is at the start of a sentence in a field that takes starters (see [SentenceStarters]).
+     * [placeNamesAllowed]: the setting is on and the field takes suggestions (see [PlaceNames.fieldAllows]), shop and place names may be added.
+     */
     @JvmOverloads
     fun getSuggestedWords(wordComposer: WordComposer, ngramContext: NgramContext, keyboard: Keyboard,
                           settingsValuesForSuggestion: SettingsValuesForSuggestion, isCorrectionEnabled: Boolean,
-                          inputStyle: Int, sequenceNumber: Int, atSentenceStart: Boolean = false): SuggestedWords =
+                          inputStyle: Int, sequenceNumber: Int, atSentenceStart: Boolean = false,
+                          placeNamesAllowed: Boolean = false): SuggestedWords =
         if (wordComposer.isBatchMode) {
             getSuggestedWordsForBatchInput(wordComposer, ngramContext, keyboard, settingsValuesForSuggestion,
                 inputStyle, isCorrectionEnabled, sequenceNumber)
         } else {
             getSuggestedWordsForNonBatchInput(wordComposer, ngramContext, keyboard, settingsValuesForSuggestion,
-                inputStyle, isCorrectionEnabled, sequenceNumber, atSentenceStart)
+                inputStyle, isCorrectionEnabled, sequenceNumber, atSentenceStart, placeNamesAllowed)
         }
 
     // Retrieves suggestions for non-batch input (typing, recorrection, predictions...)
     // and calls the callback function with the suggestions.
     private fun getSuggestedWordsForNonBatchInput(wordComposer: WordComposer, ngramContextOfCursor: NgramContext, keyboard: Keyboard,
                       settingsValuesForSuggestion: SettingsValuesForSuggestion, inputStyleIfNotPrediction: Int,
-                      isCorrectionEnabled: Boolean, sequenceNumber: Int, atSentenceStart: Boolean): SuggestedWords {
+                      isCorrectionEnabled: Boolean, sequenceNumber: Int, atSentenceStart: Boolean,
+                      placeNamesAllowed: Boolean): SuggestedWords {
         val typedWordString = wordComposer.typedWord
         val resultsArePredictions = !wordComposer.isComposingWord
         val startersMode = atSentenceStart && typedWordString.isEmpty() && SentenceStarters.isVietnamese(mDictionaryFacilitator.mainLocale)
@@ -168,6 +174,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         }
         if (vietnamese) addVietnameseSideSuggestions(suggestionsList, ngramContext, keyboard, settingsValuesForSuggestion,
             inputStyleIfNotPrediction, typedWordString, vietnameseCenterWord, hasAutoCorrection, typedWordIsValid)
+        if (placeNamesAllowed && !resultsArePredictions && SentenceStarters.isVietnamese(mDictionaryFacilitator.mainLocale))
+            addPlaceNameSuggestions(suggestionsList, typedWordString, hasAutoCorrection)
         val isTypedWordValid = firstOccurrenceOfTypedWordInSuggestions > -1 || (!resultsArePredictions && !allowsToBeAutoCorrected)
         return SuggestedWords(suggestionsList, suggestionResults.mRawSuggestions, typedWordInfo,
             isTypedWordValid, hasAutoCorrection || correctToCapitalizedWord, false, inputStyle, sequenceNumber)
@@ -447,6 +455,24 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // behind the center word and, when auto-correcting, the typed word that stays beside it
         val firstSideIndex = if (hasAutoCorrection) 3 else 2
         suggestionsList.addAll(minOf(firstSideIndex, suggestionsList.size), sides)
+    }
+
+    /**
+     * Adds names of shops, brands and places for a typed word that starts with a capital (see [PlaceNames]).
+     * They go right behind the first normal suggestion (and the typed word that stays beside an auto-correction), at most
+     * one with 3 slots in the strip and two with 5: the first suggestion, the typed word and, with 3 slots, the second best
+     * suggestion keep their place, so a word the user is typing is never pushed out of the strip.
+     */
+    private fun addPlaceNameSuggestions(suggestionsList: ArrayList<SuggestedWordInfo>, typedWord: String, hasAutoCorrection: Boolean) {
+        val names = PlaceNames.suggest(typedWord, PlaceNames.maxNames(Settings.getValues().mSuggestionSlots))
+            .filter { name -> suggestionsList.none { it.mWord.equals(name, true) } }
+        if (names.isEmpty()) return
+        val infos = names.mapIndexed { index, name ->
+            SuggestedWordInfo(name, "", SuggestedWordInfo.MAX_SCORE - 1 - index, SuggestedWordInfo.KIND_PLACE,
+                Dictionary.DICTIONARY_USER_TYPED, SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE)
+        }
+        val firstSideIndex = if (hasAutoCorrection) 3 else 2
+        suggestionsList.addAll(minOf(firstSideIndex, suggestionsList.size), infos)
     }
 
     private fun nextWordInfos(ngramContext: NgramContext, base: String, keyboard: Keyboard, inputStyle: Int,

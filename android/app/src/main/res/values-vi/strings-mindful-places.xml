@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="suggest_place_names">Gợi ý tên cửa hàng, địa điểm</string>
+    <string name="suggest_place_names_summary">Khi bạn gõ chữ cái đầu viết hoa, bàn phím gợi ý thêm tên cửa hàng, thương hiệu và địa điểm ở Việt Nam, ví dụ Highlands Coffee. Các tên này nằm sẵn trong ứng dụng. Chữ bạn gõ không được gửi đi đâu cả.</string>
+</resources>

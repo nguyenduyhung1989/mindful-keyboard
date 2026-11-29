@@ -75,4 +75,5 @@
     <string name="mk_about_licenses_item_words">Vietnamese word list (Leipzig Corpora Collection): Creative Commons BY 4.0</string>
     <string name="mk_about_licenses_item_emoji">Emoji names (Unicode CLDR): Unicode License V3; emoji data from Signal: AGPL-3.0</string>
     <string name="mk_about_licenses_item_fonts">Fonts Be Vietnam Pro, Comfortaa, Lora, Pacifico and Patrick Hand: SIL Open Font License 1.1</string>
+    <string name="mk_about_licenses_item_places">Shop and place names: © OpenStreetMap contributors, Open Database License (ODbL) 1.0; brand names from name-suggestion-index: BSD 3-Clause</string>
 </resources>

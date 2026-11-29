@@ -1,0 +1,217 @@
+# Well-known Vietnamese shops, brands and places with their proper spelling (tone marks included).
+# OpenStreetMap mappers often leave the marks out ("Phuc Long"); a name here wins over the mapped spelling,
+# and a name that is not mapped yet is added. One name per line, '#' starts a comment. Facts only, no data from any app.
+# cafes and food
+Phúc Long
+Highlands Coffee
+The Coffee House
+Cộng Cà Phê
+Trung Nguyên Legend
+Katinat
+Phê La
+Passio Coffee
+Starbucks
+The Coffee Bean & Tea Leaf
+Gong Cha
+Koi Thé
+Ding Tea
+TocoToco
+Mixue
+Tous les Jours
+Paris Baguette
+Givral
+Kem Tràng Tiền
+Phở 24
+Phở Thìn
+Phở Hòa Pasteur
+Phở Lệ
+Bún Chả Hương Liên
+Bánh Mì Huỳnh Hoa
+Bánh Mì Phượng
+Cơm Tấm Ba Ghiền
+Quán Ăn Ngon
+Nhà hàng Ngon
+Kichi Kichi
+Golden Gate
+Gogi House
+Manwah
+Sumo BBQ
+Pizza 4P's
+Pizza Hut
+The Pizza Company
+Domino's
+Lotteria
+Jollibee
+KFC
+McDonald's
+Burger King
+Texas Chicken
+Popeyes
+Bibica
+Kinh Đô
+# shops and supermarkets
+Bách Hóa Xanh
+Thế Giới Di Động
+Điện Máy Xanh
+Thế Giới Điện Máy
+FPT Shop
+Nhà thuốc Long Châu
+Pharmacity
+An Khang
+Co.opmart
+Co.opXtra
+WinMart
+WinMart+
+Lotte Mart
+Aeon Mall
+Aeon Citimart
+Big C
+Go!
+MM Mega Market
+Circle K
+FamilyMart
+GS25
+Ministop
+7-Eleven
+B's Mart
+Bảo Tín Minh Châu
+Bảo Tín Mạnh Hải
+Phú Quý
+PNJ
+DOJI
+Nhà sách Phương Nam
+Fahasa
+Nhà sách Fahasa
+Mobifone
+Viettel Store
+CellphoneS
+Hoàng Hà Mobile
+Nguyễn Kim
+Pico
+Media Mart
+Miniso
+Uniqlo
+Canifa
+Owen
+Coolmate
+# banks and money
+Vietcombank
+VietinBank
+BIDV
+Agribank
+Techcombank
+MB Bank
+ACB
+VPBank
+TPBank
+Sacombank
+HDBank
+SHB
+SeABank
+OCB
+MSB
+VIB
+Eximbank
+LPBank
+Nam A Bank
+Ngân hàng Nhà nước
+MoMo
+ZaloPay
+# transport, telecom, services
+Vietnam Airlines
+Vietjet Air
+Bamboo Airways
+Phương Trang
+Thành Bưởi
+Mai Linh
+Vinasun
+Xanh SM
+Grab
+Viettel
+Vinaphone
+MobiFone
+VNPT
+FPT
+Zalo
+Shopee
+Lazada
+Tiki
+Sendo
+Petrolimex
+PV Oil
+Vietravel
+Saigontourist
+Bưu điện Việt Nam
+Viettel Post
+Giao Hàng Nhanh
+Giao Hàng Tiết Kiệm
+# groups, hospitals, schools
+Vingroup
+Vinhomes
+VinFast
+Vinmec
+Vinschool
+Vincom
+Vincom Center
+Vinamilk
+TH true MILK
+Bệnh viện Chợ Rẫy
+Bệnh viện Bạch Mai
+Bệnh viện Việt Đức
+Bệnh viện Nhi Đồng
+Đại học Quốc gia Hà Nội
+Đại học Bách khoa Hà Nội
+Đại học Kinh tế Quốc dân
+Đại học Y Hà Nội
+Đại học Cần Thơ
+# cities, provinces, famous places
+Hà Nội
+Hồ Chí Minh
+Thành phố Hồ Chí Minh
+Sài Gòn
+Đà Nẵng
+Hải Phòng
+Cần Thơ
+Huế
+Nha Trang
+Đà Lạt
+Vũng Tàu
+Phú Quốc
+Hạ Long
+Sa Pa
+Hội An
+Quy Nhơn
+Phan Thiết
+Buôn Ma Thuột
+Biên Hòa
+Thủ Đức
+Bà Nà Hills
+Hồ Hoàn Kiếm
+Hồ Tây
+Chợ Bến Thành
+Nhà thờ Đức Bà
+Dinh Độc Lập
+Landmark 81
+Vinhomes Central Park
+Sân bay Tân Sơn Nhất
+Sân bay Nội Bài
+Văn Miếu Quốc Tử Giám
+Lăng Chủ tịch Hồ Chí Minh
+Phố cổ Hà Nội
+Phố đi bộ Nguyễn Huệ
+Cầu Rồng
+Cầu Vàng
+Vịnh Hạ Long
+Phong Nha
+Mũi Né
+Côn Đảo
+Tràng An
+Đảo Phú Quốc
+Công viên Tao Đàn
+Công viên Thống Nhất
+Thảo Cầm Viên
+Suối Tiên
+VinWonders
+Sun World
+Ga Sài Gòn
+Ga Hà Nội
