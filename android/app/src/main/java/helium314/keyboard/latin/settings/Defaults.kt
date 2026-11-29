@@ -104,7 +104,7 @@ object Defaults {
     const val PREF_MINDFUL_LAST_CHECK_IN = 0L
     const val PREF_KEY_USE_DOUBLE_SPACE_PERIOD = true
     const val PREF_BLOCK_POTENTIALLY_OFFENSIVE = true
-    const val PREF_SHOW_LANGUAGE_SWITCH_KEY = false
+    const val PREF_SHOW_LANGUAGE_SWITCH_KEY = true // MindfulKey: easy to find; it hides itself while only one language is on
     const val PREF_SHOW_EMOJI_KEY = false
     const val PREF_SHOW_DPAD_KEY = true
     const val PREF_SHOW_HIDE_KEYBOARD_KEY = false

@@ -4,6 +4,7 @@ package helium314.keyboard.settings
 import androidx.core.content.edit
 import helium314.keyboard.ShadowInputMethodManager2
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.prefs
 import org.junit.runner.RunWith
@@ -27,5 +28,10 @@ class LanguageKeyTest {
             assertTrue(Settings.getValues().mLanguageSwitchKeyToOtherSubtypes, "stored: $stored")
         }
         ime.prefs().edit { remove(Settings.PREF_LANGUAGE_SWITCH_KEY) }
+    }
+
+    /** A fresh install shows the language key (it still hides itself when only one language is turned on). */
+    @Test fun languageKeyIsShownByDefault() {
+        assertTrue(Defaults.PREF_SHOW_LANGUAGE_SWITCH_KEY)
     }
 }
