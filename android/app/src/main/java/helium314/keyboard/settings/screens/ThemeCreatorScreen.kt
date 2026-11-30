@@ -210,6 +210,7 @@ fun ThemeCreatorScreen(editId: String?, onClickBack: () -> Unit) {
         title = { Text(stringResource(if (editId == null) R.string.theme_create else R.string.theme_edit_title)) },
         filteredItems = { emptyList() },
         itemContent = { },
+        compactTitle = true, // MindfulKey: these screens need all the room, so the title bar stays small
         icon = {
             IconButton(onClick = { showName = true }, enabled = !saving) {
                 Icon(painterResource(R.drawable.ic_theme_check), stringResource(R.string.theme_save_desc))

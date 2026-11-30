@@ -150,7 +150,7 @@ private fun todayText(today: DaySummary): String {
 }
 
 @Composable
-private fun countsText(day: DaySummary): String? {
+internal fun countsText(day: DaySummary): String? {
     val resources = LocalContext.current.resources
     LocalConfiguration.current
     val parts = SENTENCE_ORDER.mapNotNull { mood ->

@@ -2,6 +2,20 @@
 package helium314.keyboard.settings.preferences
 
 import androidx.annotation.DrawableRes
+import android.graphics.drawable.VectorDrawable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.ContextCompat
+import helium314.keyboard.latin.utils.MkAccent
+import helium314.keyboard.latin.utils.mkAccent
+import helium314.keyboard.settings.LocalGroupAccent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +24,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -34,19 +47,37 @@ import helium314.keyboard.latin.utils.previewDark
 
 // partially taken from StreetComplete / SCEE
 
+// MindfulKey: the rows live in rounded containers (see GroupedRows), the category title is coloured and has no divider,
+// and a row with an icon shows it on a round coloured badge.
+
 @Composable
 fun PreferenceCategory(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    Column {
-        HorizontalDivider()
-        Text(
-            text = title,
-            modifier = modifier.padding(top = 12.dp, start = 16.dp, end = 8.dp, bottom = 8.dp),
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.titleSmall
-        )
+    Text(
+        text = title,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 24.dp, start = 32.dp, end = 16.dp, bottom = 8.dp)
+            .semantics { heading() },
+        color = mkAccent(LocalGroupAccent.current).title,
+        style = MaterialTheme.typography.titleSmall
+    )
+}
+
+/** A round badge in the colour of the current group with [icon] on it. */
+@Composable
+fun IconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier, accent: MkAccent = mkAccent(LocalGroupAccent.current)) {
+    Box(
+        modifier.size(40.dp).clip(CircleShape).background(accent.container),
+        contentAlignment = Alignment.Center
+    ) {
+        val drawable = ContextCompat.getDrawable(LocalContext.current, icon)
+        if (drawable is VectorDrawable)
+            Icon(painterResource(icon), null, Modifier.size(22.dp), tint = accent.onContainer)
+        else
+            IconOrImage(icon, null, 22) // a picture cannot be tinted
     }
 }
 
@@ -63,15 +94,15 @@ fun Preference(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .heightIn(min = 44.dp)
-            .padding(vertical = 10.dp, horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .heightIn(min = 64.dp)
+            .padding(vertical = 12.dp, horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null)
-            IconOrImage(icon, name, 32)
+            IconBadge(icon)
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = name, style = MaterialTheme.typography.bodyLarge)
+            Text(text = name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             if (description != null) {
                 CompositionLocalProvider(
                     LocalTextStyle provides MaterialTheme.typography.bodyMedium,

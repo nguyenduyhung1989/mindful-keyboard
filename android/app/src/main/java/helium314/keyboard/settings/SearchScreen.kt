@@ -4,6 +4,16 @@ package helium314.keyboard.settings
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,7 +24,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -60,33 +69,37 @@ fun SearchSettingsScreen(
     title: String,
     settings: List<Any?>,
     extraActions: @Composable (() -> Unit)? = null, // shown in the toolbar next to the search button
+    topLevel: Boolean = false, // MindfulKey: a tab of the bottom bar, so no back arrow
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     SearchScreen(
         onClickBack = onClickBack,
         title = { Text(title) },
         extraActions = extraActions,
+        topLevel = topLevel,
         content = {
             if (content != null) content()
             else {
                 Scaffold(
                     contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                 ) { innerPadding ->
+                    // MindfulKey: the rows are grouped into rounded containers, a heading starts a new container
+                    val groups = GroupedRows.group(settings)
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
                     ) {
-                        settings.forEach {
-                            if (it is Int) {
-                                PreferenceCategory(stringResource(it))
-                            } else {
-                                // this only animates appearing prefs
-                                // a solution would be using a list(visible to key)
-                                AnimatedVisibility(visible = it != null) {
-                                    if (it != null)
-                                        SettingsActivity.settingsContainer[it]?.Preference()
+                        groups.forEachIndexed { groupIndex, group ->
+                            CompositionLocalProvider(LocalGroupAccent provides groupIndex) {
+                                val title = group.titleRes
+                                if (title != null) PreferenceCategory(stringResource(title))
+                                else Spacer(Modifier.height(8.dp))
+                                val positions = group.positions
+                                group.rows.forEachIndexed { i, key ->
+                                    GroupedRow(positions[i]) { SettingsActivity.settingsContainer[key]?.Preference() }
                                 }
                             }
                         }
+                        Spacer(Modifier.height(24.dp))
                     }
                     // lazyColumn has janky scroll for a while (not sure why compose gets smoother after a while)
                     // maybe related to unnecessary recompositions? but even for just displaying text it's there
@@ -122,6 +135,8 @@ fun <T: Any?> SearchScreen(
     icon: @Composable (() -> Unit)? = null,
     menu: List<Pair<String, () -> Unit>>? = null,
     extraActions: @Composable (() -> Unit)? = null, // shown before the search button (or [icon])
+    topLevel: Boolean = false, // MindfulKey: a tab of the bottom bar, so no back arrow
+    compactTitle: Boolean = false, // MindfulKey: small fixed title bar for screens that need all the room (typing, cropping)
     content: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
     // searchText and showSearch should have the same remember or rememberSaveable
@@ -129,9 +144,11 @@ fun <T: Any?> SearchScreen(
     // keyboard in unexpected situations such as going back from another screen, which is rather annoying
     var searchText by remember { mutableStateOf(TextFieldValue()) }
     var showSearch by remember { mutableStateOf(false) }
+    // MindfulKey: large title that collapses when the content scrolls
+    val scrollBehavior = if (compactTitle) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
     { innerPadding ->
-        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+        Column(Modifier.fillMaxSize().padding(innerPadding).nestedScroll(scrollBehavior.nestedScrollConnection)) {
 
             fun setShowSearch(value: Boolean) {
                 showSearch = value
@@ -142,19 +159,21 @@ fun <T: Any?> SearchScreen(
                 else onClickBack()
             }
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = MaterialTheme.colorScheme.background,
             ) {
                 Column {
-                    TopAppBar(
-                        title = title,
-                        windowInsets = WindowInsets(0),
-                        navigationIcon = {
+                    val barColors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    )
+                    val navigationIcon: @Composable () -> Unit = {
+                        if (!topLevel)
                             BackButton {
                                 if (showSearch) setShowSearch(false)
                                 else onClickBack()
                             }
-                        },
-                        actions = {
+                    }
+                    val actions: @Composable RowScope.() -> Unit = {
                             extraActions?.invoke()
                             if (icon == null)
                                 IconButton(onClick = { setShowSearch(!showSearch) }) { SearchIcon() }
@@ -178,8 +197,25 @@ fun <T: Any?> SearchScreen(
                                         }
                                     }
                                 }
-                        },
-                    )
+                    }
+                    if (compactTitle)
+                        TopAppBar(
+                            title = title,
+                            windowInsets = WindowInsets(0),
+                            navigationIcon = navigationIcon,
+                            actions = actions,
+                            colors = barColors,
+                            scrollBehavior = scrollBehavior,
+                        )
+                    else
+                        LargeTopAppBar(
+                            title = title,
+                            windowInsets = WindowInsets(0),
+                            navigationIcon = navigationIcon,
+                            actions = actions,
+                            colors = barColors,
+                            scrollBehavior = scrollBehavior,
+                        )
                     ExpandableSearchField(
                         expanded = showSearch,
                         onDismiss = { setShowSearch(false) },
@@ -189,8 +225,12 @@ fun <T: Any?> SearchScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface
-                        )
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                        shape = RoundedCornerShape(28.dp),
                     )
                 }
             }
@@ -204,9 +244,11 @@ fun <T: Any?> SearchScreen(
                     Scaffold(
                         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
                     ) { innerPadding ->
+                        // MindfulKey: the search results share one rounded container
+                        val positions = GroupedRows.positions(items.size)
                         LazyColumn(contentPadding = innerPadding) {
-                            items(items) {
-                                itemContent(it)
+                            itemsIndexed(items) { i, item ->
+                                GroupedRow(positions[i]) { itemContent(item) }
                             }
                         }
                     }
@@ -226,6 +268,7 @@ fun ExpandableSearchField(
     onSearchChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     colors: TextFieldColors = TextFieldDefaults.colors(),
+    shape: Shape = TextFieldDefaults.shape,
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -244,6 +287,7 @@ fun ExpandableSearchField(
             }) { CloseIcon(android.R.string.cancel) } },
             singleLine = true,
             colors = colors,
+            shape = shape,
             textStyle = contentTextDirectionStyle,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
         )

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- Bottom bar of the app -->
+    <string name="tab_themes">Themes</string>
+    <string name="tab_mindfulness">Mindfulness</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Themes tab -->
+    <string name="themes_tab_title">Keyboard themes</string>
+    <string name="themes_create_big">Create my own theme</string>
+    <string name="themes_current_card">Theme in use: %1$s</string>
+
+    <!-- Settings tab -->
+    <string name="settings_group_typing">Typing</string>
+    <string name="settings_group_look">Look</string>
+    <string name="settings_group_tools">Tools</string>
+    <string name="settings_group_app">App</string>
+    <string name="mk_status_ok">%1$s is working</string>
+    <string name="mk_status_enable_title">%1$s is not turned on yet</string>
+    <string name="mk_status_enable_text">Turn it on in the list of keyboards, then you can type with it.</string>
+    <string name="mk_status_choose_title">%1$s is not the keyboard you type with yet</string>
+    <string name="mk_status_choose_text">Choose it as your keyboard, then you can type with it.</string>
+
+    <!-- Mindfulness tab -->
+    <string name="mk_mind_hero_hint">Tap one. It is written in your mood journal.</string>
+    <string name="mk_mind_hero_not_saved">The mood journal is off, so this was not saved.</string>
+    <string name="mk_mind_off_title">Mindfulness is off</string>
+    <string name="mk_mind_off_text">Turn it on to get a gentle word while you type, and to be asked how you feel.</string>
+    <string name="mk_mind_group_settings">How it works</string>
+</resources>

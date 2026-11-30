@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <!-- Bottom bar of the app -->
+    <string name="tab_themes">Chủ đề</string>
+    <string name="tab_mindfulness">Chánh niệm</string>
+    <string name="tab_settings">Cài đặt</string>
+
+    <!-- Themes tab -->
+    <string name="themes_tab_title">Chủ đề bàn phím</string>
+    <string name="themes_create_big">Tự tạo chủ đề</string>
+    <string name="themes_current_card">Đang dùng: %1$s</string>
+
+    <!-- Settings tab -->
+    <string name="settings_group_typing">Gõ chữ</string>
+    <string name="settings_group_look">Giao diện</string>
+    <string name="settings_group_tools">Tiện ích</string>
+    <string name="settings_group_app">Ứng dụng</string>
+    <string name="mk_status_ok">%1$s đang hoạt động</string>
+    <string name="mk_status_enable_title">%1$s chưa được bật</string>
+    <string name="mk_status_enable_text">Hãy bật trong danh sách bàn phím, rồi bạn sẽ gõ được bằng nó.</string>
+    <string name="mk_status_choose_title">Bạn chưa chọn %1$s để gõ</string>
+    <string name="mk_status_choose_text">Hãy chọn nó làm bàn phím của bạn, rồi bạn sẽ gõ được bằng nó.</string>
+
+    <!-- Mindfulness tab -->
+    <string name="mk_mind_hero_hint">Chạm vào một mặt. Cảm xúc được ghi vào nhật ký.</string>
+    <string name="mk_mind_hero_not_saved">Nhật ký cảm xúc đang tắt nên chưa lưu lại.</string>
+    <string name="mk_mind_off_title">Chánh niệm đang tắt</string>
+    <string name="mk_mind_off_text">Bật lên để nhận lời nhắc nhẹ nhàng khi gõ, và được hỏi thăm bạn thấy thế nào.</string>
+    <string name="mk_mind_group_settings">Cách hoạt động</string>
+</resources>

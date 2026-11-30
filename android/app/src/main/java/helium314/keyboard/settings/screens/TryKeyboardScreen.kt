@@ -53,6 +53,7 @@ fun TryKeyboardScreen(onClickBack: () -> Unit) {
         filteredItems = { emptyList<Unit>() },
         itemContent = { },
         icon = { }, // nothing to search here
+        compactTitle = true, // MindfulKey: these screens need all the room, so the title bar stays small
         content = {
             TryKeyboardContent(Modifier.verticalScroll(rememberScrollState()).imePadding(), offerPicker = true)
         }

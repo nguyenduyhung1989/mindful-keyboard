@@ -4,6 +4,14 @@ package helium314.keyboard.settings
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
@@ -65,13 +73,52 @@ fun SettingsNavHost(
         if (!navController.popBackStack()) onClickBack()
     }
 
+    // MindfulKey: switching between the three tabs fades; a tab replaces the one before it, so back on a tab leaves the app
+    fun isTabSwitch(initial: String?, target: String?) = SettingsTabs.isTab(initial) && SettingsTabs.isTab(target)
+    val fade = tween<Float>(durationMillis = duration)
+
+    fun switchTab(route: String) {
+        val current = navController.currentDestination?.route
+        if (current == route) return
+        navController.navigate(route) {
+            if (current != null) popUpTo(current) { inclusive = true; saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    // a screen asked for another screen (see SettingsDestination.navigateTo)
+    LaunchedEffect(target.value) {
+        val route = target.value
+        if (route == SettingsDestination.Settings) return@LaunchedEffect
+        if (SettingsTabs.isTab(route)) switchTab(route)
+        else navController.navigate(route)
+    }
+
+    Scaffold(
+        bottomBar = { SettingsBottomBar(navController, onSelect = ::switchTab) },
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { barPadding ->
     NavHost(
         navController = navController,
-        startDestination = startDestination ?: SettingsDestination.Settings,
-        enterTransition = { slideInHorizontally(initialOffsetX = { +it * dir }, animationSpec = animation) },
-        exitTransition = { slideOutHorizontally(targetOffsetX = { -it * dir }, animationSpec = animation) },
-        popEnterTransition = { slideInHorizontally(initialOffsetX = { -it * dir }, animationSpec = animation) },
-        popExitTransition = { slideOutHorizontally(targetOffsetX = { +it * dir }, animationSpec = animation) }
+        modifier = Modifier.padding(barPadding).consumeWindowInsets(barPadding),
+        startDestination = startDestination ?: SettingsDestination.MyThemes,
+        enterTransition = {
+            if (isTabSwitch(initialState.destination.route, targetState.destination.route)) fadeIn(fade)
+            else slideInHorizontally(initialOffsetX = { +it * dir }, animationSpec = animation)
+        },
+        exitTransition = {
+            if (isTabSwitch(initialState.destination.route, targetState.destination.route)) fadeOut(fade)
+            else slideOutHorizontally(targetOffsetX = { -it * dir }, animationSpec = animation)
+        },
+        popEnterTransition = {
+            if (isTabSwitch(initialState.destination.route, targetState.destination.route)) fadeIn(fade)
+            else slideInHorizontally(initialOffsetX = { -it * dir }, animationSpec = animation)
+        },
+        popExitTransition = {
+            if (isTabSwitch(initialState.destination.route, targetState.destination.route)) fadeOut(fade)
+            else slideOutHorizontally(targetOffsetX = { +it * dir }, animationSpec = animation)
+        }
     ) {
         composable(SettingsDestination.Settings) {
             MainSettingsScreen(
@@ -84,13 +131,11 @@ fun SettingsNavHost(
                 onClickAdvanced = { navController.navigate(SettingsDestination.Advanced) },
                 onClickAppearance = { navController.navigate(SettingsDestination.Appearance) },
                 onClickLanguage = { navController.navigate(SettingsDestination.Languages) },
-                onClickMindfulness = { navController.navigate(SettingsDestination.Mindfulness) },
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickNotes = { navController.navigate(SettingsDestination.Notes) },
-                onClickMyThemes = { navController.navigate(SettingsDestination.MyThemes) },
                 onClickTryKeyboard = { navController.navigate(SettingsDestination.TryKeyboard) },
-                onClickBack = ::goBack,
+                onClickBack = onClickBack,
             )
         }
         composable(SettingsDestination.TryKeyboard) {
@@ -110,7 +155,7 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.Mindfulness) {
             MindfulnessScreen(
-                onClickBack = ::goBack,
+                onClickBack = onClickBack,
                 onClickJournal = { navController.navigate(SettingsDestination.MoodJournal) },
             )
         }
@@ -122,7 +167,7 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.MyThemes) {
             MyThemesScreen(
-                onClickBack = ::goBack,
+                onClickBack = onClickBack,
                 onCreate = { navController.navigate(SettingsDestination.ThemeCreator) },
                 onEdit = { navController.navigate(SettingsDestination.ThemeCreatorEdit + it) },
             )
@@ -189,8 +234,7 @@ fun SettingsNavHost(
             SubtypeScreen(initialSubtype = it.arguments?.getString("subtype")!!.toSettingsSubtype(), onClickBack = ::goBack)
         }
     }
-    if (target.value != SettingsDestination.Settings/* && target.value != navController.currentBackStackEntry?.destination?.route*/)
-        navController.navigate(route = target.value)
+    }
 }
 
 object SettingsDestination {

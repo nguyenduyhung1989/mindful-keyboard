@@ -83,6 +83,7 @@ fun ThemeCropScreen(initial: ThemeBackground.Photo, onDone: (ThemeBackground.Pho
         title = { Text(stringResource(R.string.theme_crop_title)) },
         filteredItems = { emptyList() },
         itemContent = { },
+        compactTitle = true, // MindfulKey: these screens need all the room, so the title bar stays small
         icon = {
             IconButton(onClick = { onDone(spec) }, enabled = turned != null) {
                 Icon(painterResource(R.drawable.ic_theme_check), stringResource(R.string.theme_crop_done))
