@@ -1,0 +1,25 @@
+id	query	artist_must_contain	prefer
+great_wave	Under the Wave off Kanagawa	Hokusai	aic
+red_fuji	Fine Wind, Clear Morning	Hokusai	aic
+shower_bridge	Sudden Shower over Shin-Ohashi Bridge	Hiroshige	met
+plum_garden	Plum Park in Kameido	Hiroshige	met
+water_lilies	Water Lilies	Monet	aic
+wheat_stacks	Stacks of Wheat	Monet	aic
+cliff_walk	Cliff Walk at Pourville	Monet	aic
+water_lily_pond	Bridge over a Pond of Water Lilies	Monet	met
+cypresses	Wheat Field with Cypresses	Gogh	met
+irises	Irises	Gogh	met
+bedroom	The Bedroom	Gogh	aic
+rainy_paris	Paris Street, Rainy Day	Caillebotte	aic
+two_sisters	Two Sisters (On the Terrace)	Renoir	aic
+sainte_victoire	Mont Sainte-Victoire	Cezanne	met
+rocky_mountains	The Rocky Mountains, Lander's Peak	Bierstadt	met
+heart_of_andes	Heart of the Andes	Church	met
+northeaster	Northeaster	Homer	met
+cherry_blossoms_print	Cherry Blossoms	Hiroshige	met
+moon_bird_print	Bird Moon	Koson	aic
+chinese_landscape	hanging scroll landscape	Chinese	met
+peonies	Peonies	Chinese|Japanese	met
+bamboo	Bamboo	Chinese	met
+seurat_jatte	A Sunday on La Grande Jatte	Seurat	aic
+fishing_boats	Fishing Boats on the Beach	Gogh	met
