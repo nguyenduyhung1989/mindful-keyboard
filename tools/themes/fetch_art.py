@@ -5,7 +5,7 @@ Collection API only. A work is accepted only when the API response itself
 says it is public domain.
 
 Usage (run from the repo root):
-  python -I tools/themes/fetch_art.py fetch [--force]
+  python -I tools/themes/fetch_art.py fetch [--force] [--only ID[,ID...]]
   python -I tools/themes/fetch_art.py check
 """
 
@@ -54,6 +54,14 @@ HEX_RE = re.compile(r"^#[0-9A-F]{6}$")
 
 # Crop position for images taller than 3:2 (0.0 = top, 0.5 = centre, 1.0 = bottom).
 CROP_Y: dict[str, float] = {}
+
+# Percent of the source trimmed from (left, top, right, bottom) before the 3:2 crop, to cut off
+# a dark scanner border or a pale paper margin that would otherwise show behind the keys.
+INSET: dict[str, tuple[float, float, float, float]] = {
+    "cypresses": (4.0, 0.0, 4.0, 0.0),
+    "sainte_victoire": (0.0, 3.5, 0.0, 4.0),
+    "shower_bridge": (9.0, 0.0, 8.5, 0.0),
+}
 
 AIC_SEARCH = (
     "https://api.artic.edu/api/v1/artworks/search?q={q}"
@@ -262,9 +270,17 @@ def find_work(row: Wanted) -> Work | None:
     return None
 
 
-def crop_3x2(img: Image.Image, cy: float) -> Image.Image:
-    """Crop to 3:2 (centre by default, cy for tall images), then resize to 1440x960."""
-    rgb = img.convert("RGB")
+def trim_inset(img: Image.Image, inset: tuple[float, float, float, float]) -> Image.Image:
+    """Cut inset = (left, top, right, bottom) percent off the sides of the image."""
+    left, top, right, bottom = inset
+    w, h = img.size
+    box = (round(w * left / 100), round(h * top / 100), w - round(w * right / 100), h - round(h * bottom / 100))
+    return img.crop(box)
+
+
+def crop_3x2(img: Image.Image, cy: float, inset: tuple[float, float, float, float] = (0, 0, 0, 0)) -> Image.Image:
+    """Trim the inset, crop to 3:2 (centre by default, cy for tall images), then resize to 1440x960."""
+    rgb = trim_inset(img.convert("RGB"), inset)
     w, h = rgb.size
     if w / h > 1.5:
         new_w = round(h * 1.5)
@@ -334,8 +350,13 @@ def write_contact_sheet(ids: list[str]) -> None:
     print(f"contact sheet: {CONTACT_SHEET}")
 
 
-def cmd_fetch(force: bool) -> int:
+def cmd_fetch(force: bool, only: set[str] | None = None) -> int:
     rows = read_wanted()
+    if only is not None:
+        unknown = only - {row.id for row in rows}
+        if unknown:
+            print(f"ERROR: not in art_wanted.tsv: {', '.join(sorted(unknown))}", file=sys.stderr)
+            return 1
     ART_DIR.mkdir(parents=True, exist_ok=True)
     previous = read_credits()
     credits: dict[str, list[str]] = {}
@@ -344,7 +365,10 @@ def cmd_fetch(force: bool) -> int:
 
     for row in rows:
         main_path, thumb_path = art_paths(row.id)
-        if not force and main_path.exists() and thumb_path.exists() and row.id in previous:
+        if only is not None and row.id not in only and row.id not in previous:
+            continue  # --only never adds a work that is not already in CREDITS.tsv
+        refetch = force if only is None else row.id in only  # --only re-fetches exactly the listed ids
+        if not refetch and main_path.exists() and thumb_path.exists() and row.id in previous:
             credits[row.id] = [previous[row.id][col] for col in CREDITS_HEADER]
             print(f"[{row.id}] exists, kept")
             continue
@@ -358,7 +382,7 @@ def cmd_fetch(force: bool) -> int:
             raise ApiDown(f"image not found: {work.image_url}")
         cy = CROP_Y.get(row.id, 0.5)
         with Image.open(BytesIO(raw)) as src:
-            main = crop_3x2(src, cy)
+            main = crop_3x2(src, cy, INSET.get(row.id, (0, 0, 0, 0)))
         avg, avg_keys = average_colours(main)
         credits[row.id] = [
             row.id, work.title, work.artist, work.date, work.museum,
@@ -427,11 +451,13 @@ def main(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     fetch_parser = sub.add_parser("fetch", help="search, download, crop, compress, write credits")
     fetch_parser.add_argument("--force", action="store_true", help="re-fetch works whose files exist")
+    fetch_parser.add_argument("--only", help="comma-separated ids: re-fetch just these, keep every other work as it is")
     sub.add_parser("check", help="validate the art folder and CREDITS.tsv")
     args = parser.parse_args(argv)
     try:
         if args.command == "fetch":
-            return cmd_fetch(force=args.force)
+            only = {i.strip() for i in args.only.split(",") if i.strip()} if args.only else None
+            return cmd_fetch(force=args.force, only=only)
         return cmd_check()
     except ApiDown as exc:
         print(f"ERROR: museum API unavailable: {exc}", file=sys.stderr)

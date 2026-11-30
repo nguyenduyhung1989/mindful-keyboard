@@ -41,6 +41,15 @@ sealed interface ThemeBackground {
         override val averageColor get() = average
     }
 
+    /**
+     * A painting that comes with the app (see [ThemeArt]); only its id is stored, never a copy of the picture. Themes
+     * saved before this existed hold a solid, builtin or photo background and decode as before.
+     */
+    @Serializable @SerialName("asset")
+    data class Asset(val id: String) : ThemeBackground {
+        override val averageColor get() = ThemeArt.byId(id)?.average ?: BuiltinBackgrounds.FALLBACK_COLOR
+    }
+
     val hasImage get() = this !is Solid
 }
 

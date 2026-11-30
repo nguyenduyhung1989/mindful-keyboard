@@ -270,7 +270,7 @@ class UserThemesTest {
     }
 
     @Test fun ourOwnBackgroundsAllHaveANameAndTwoOrMoreColours() {
-        assertTrue(BuiltinBackgrounds.all.size in 5..10)
+        assertEquals(BuiltinBackgrounds.FREE_COUNT + 12, BuiltinBackgrounds.all.size) // the eight first ones and twelve for the premium background themes
         assertEquals(BuiltinBackgrounds.all.size, BuiltinBackgrounds.all.map { it.id }.toSet().size)
         BuiltinBackgrounds.all.forEach {
             assertTrue(it.colors.size >= 2, it.id)

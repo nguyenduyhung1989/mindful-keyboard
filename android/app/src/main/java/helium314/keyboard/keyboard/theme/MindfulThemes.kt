@@ -43,9 +43,17 @@ data class ThemeChoice(
     val nightPalette: ThemePalette? = null,
     /** The name the user gave a theme of their own; null for the built-in themes, which are named by [nameRes]. */
     val name: String? = null,
-    /** Set for a theme made on the "Tạo chủ đề" screen. */
+    /**
+     * Set for a theme made on the "Tạo chủ đề" screen, and for the built-in picture and background themes, which are
+     * defined as a [UserTheme] too so that applying them writes their background image (see [ImageThemes]).
+     */
     val userTheme: UserTheme? = null,
+    /** True for a built-in theme defined by a [userTheme] (a picture or a background theme); it is not the user's own. */
+    val builtIn: Boolean = false,
 ) {
+    /** A theme the user made: stored on the phone, listed under "Của tôi", editable and deletable. Never a built-in one. */
+    val isUserMade: Boolean get() = userTheme != null && !builtIn
+
     fun displayName(context: Context): String = name ?: context.getString(nameRes)
 }
 
@@ -205,18 +213,18 @@ object MindfulThemes {
         KeyboardTheme.THEME_FOREST, KeyboardTheme.THEME_OCEAN, KeyboardTheme.THEME_VIOLETTE,
     )
 
-    /** Every tile in the list, in the default order: automatic, the two defaults, then ours, then HeliBoard's colour themes. */
+    /** Every tile in the list, in the default order: automatic, the two defaults, then ours, then HeliBoard's colour themes, then the background and picture themes. */
     val all: List<ThemeChoice> = listOf(
         // the defaults also bring back the fresh-install key look, so picking them after another theme looks the same
         ThemeChoice(AUTO, R.string.theme_name_auto, LIGHT_PALETTE, ThemeTier.FREE, ThemeCategory.DEFAULT, Defaults.PREF_THEME_STYLE, Defaults.PREF_THEME_KEY_BORDERS, nightPalette = DARK_PALETTE),
         ThemeChoice(KeyboardTheme.THEME_LIGHT, R.string.theme_name_light, LIGHT_PALETTE, ThemeTier.FREE, ThemeCategory.DEFAULT, Defaults.PREF_THEME_STYLE, Defaults.PREF_THEME_KEY_BORDERS),
         ThemeChoice(KeyboardTheme.THEME_DARK, R.string.theme_name_dark, DARK_PALETTE, ThemeTier.FREE, ThemeCategory.DEFAULT, Defaults.PREF_THEME_STYLE, Defaults.PREF_THEME_KEY_BORDERS),
-    ) + own + heliBoard
+    ) + own + heliBoard + ImageThemes.all
 
-    private val ownById = own.associateBy { it.id }
+    private val ownById = (own + ImageThemes.all).associateBy { it.id }
     private val allById = all.associateBy { it.id }
 
-    /** A theme of our own by its colour theme id (what is stored in the theme colours preference), or null. */
+    /** A theme of our own (a colour, picture or background theme) by its colour theme id (what is stored in the theme colours preference), or null. */
     @JvmStatic fun ownById(id: String): ThemeChoice? = ownById[id]
 
     fun byId(id: String): ThemeChoice? = allById[id]

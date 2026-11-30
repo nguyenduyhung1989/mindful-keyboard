@@ -128,15 +128,13 @@ object ThemeStore {
 
     private fun applyAssets(context: Context, plan: AssetPlan, theme: UserTheme?) {
         if (plan.background != SlotAction.KEEP) {
+            // MindfulKey: drawn or decoded once for both files (a painting is a big picture)
+            val bitmap = if (plan.background == SlotAction.WRITE && theme != null) ThemeBitmaps.backgroundFor(context, theme) else null
             for (night in listOf(false, true)) {
                 Settings.getCustomBackgroundFile(context, night, true).delete() // an image for landscape would win over ours
                 val file = Settings.getCustomBackgroundFile(context, night, false)
                 file.delete()
-                if (plan.background == SlotAction.WRITE && theme != null) {
-                    ThemeBitmaps.backgroundFor(context, theme)?.let { bitmap ->
-                        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-                    }
-                }
+                if (bitmap != null) file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
             }
             Settings.clearCachedBackgroundImages()
         }

@@ -66,7 +66,8 @@ class ThemeGridAdapter(
             tile.outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, 4 * density)
             }
-            preview.setImageDrawable(ThemePreviewDrawable.forChoice(context, choice))
+            // MindfulKey: small pictures on the keyboard
+            preview.setImageDrawable(ThemePreviewDrawable.forChoice(context, choice, small = true))
             val selected = choice.id == selectedId
             ring.visibility = if (selected) View.VISIBLE else View.GONE
             check.visibility = if (selected) View.VISIBLE else View.GONE

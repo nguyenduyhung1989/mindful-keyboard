@@ -37,7 +37,23 @@ object BuiltinBackgrounds {
         BuiltinBackground("dots", R.string.bg_name_dots, BuiltinBackground.Kind.DOTS, listOf(c(0xFBE9F0), c(0xF1BFD3))),
         BuiltinBackground("waves", R.string.bg_name_waves, BuiltinBackground.Kind.WAVES, listOf(c(0xDCEBF5), c(0xB3D2E8))),
         BuiltinBackground("stripes", R.string.bg_name_stripes, BuiltinBackground.Kind.STRIPES, listOf(c(0xF3E9D6), c(0xE3D0AB))),
+        // the new ones (premium themes, see ImageThemes); the first eight above are the free ones
+        BuiltinBackground("sunset", R.string.bg_name_sunset, BuiltinBackground.Kind.GRADIENT, listOf(c(0xF9D8A8), c(0xE27D8F))),
+        BuiltinBackground("peach", R.string.bg_name_peach, BuiltinBackground.Kind.GRADIENT, listOf(c(0xFDE9DC), c(0xF4B9A2))),
+        BuiltinBackground("lavender", R.string.bg_name_lavender, BuiltinBackground.Kind.GRADIENT, listOf(c(0xE8E0F6), c(0xA99BD8))),
+        BuiltinBackground("meadow", R.string.bg_name_meadow, BuiltinBackground.Kind.GRADIENT, listOf(c(0xEDF6D8), c(0x86BC82))),
+        BuiltinBackground("deep_sea", R.string.bg_name_deep_sea, BuiltinBackground.Kind.GRADIENT, listOf(c(0x16324F), c(0x3B7CA6))),
+        BuiltinBackground("aurora", R.string.bg_name_aurora, BuiltinBackground.Kind.GRADIENT, listOf(c(0x0F2A3B), c(0x3FA68E))),
+        BuiltinBackground("ember", R.string.bg_name_ember, BuiltinBackground.Kind.GRADIENT, listOf(c(0x2B1A2E), c(0xC4623F))),
+        BuiltinBackground("dots_night", R.string.bg_name_dots_night, BuiltinBackground.Kind.DOTS, listOf(c(0x1E2745), c(0x3C4A78))),
+        BuiltinBackground("waves_mint", R.string.bg_name_waves_mint, BuiltinBackground.Kind.WAVES, listOf(c(0xE4F5EC), c(0xA8D8C3))),
+        BuiltinBackground("stripes_rose", R.string.bg_name_stripes_rose, BuiltinBackground.Kind.STRIPES, listOf(c(0xFCE7E9), c(0xEFB9C3))),
+        BuiltinBackground("dots_sun", R.string.bg_name_dots_sun, BuiltinBackground.Kind.DOTS, listOf(c(0xFFF4D3), c(0xF6D27C))),
+        BuiltinBackground("waves_deep", R.string.bg_name_waves_deep, BuiltinBackground.Kind.WAVES, listOf(c(0x15354D), c(0x2F719A))),
     )
+
+    /** How many of [all] were there before the picture and background themes; they are the free ones. */
+    const val FREE_COUNT = 8
 
     private val byId = all.associateBy { it.id }
 

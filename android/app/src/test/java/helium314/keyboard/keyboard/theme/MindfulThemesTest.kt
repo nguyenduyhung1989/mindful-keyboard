@@ -27,8 +27,18 @@ class MindfulThemesTest {
         KeyboardTheme.THEME_BLACK to setOf(ThemeTestColors.FUNCTIONAL_VS_LETTER_KEYS), // one dark grey for all keys
     )
 
-    private fun failing(name: String, problems: List<String>) =
-        problems.filter { it !in exempt[name.substringBefore(" ")].orEmpty() }
+    /**
+     * The picture and background themes show their keys with borders, so the label sits on the key and not on the
+     * background; the average colour of a painting says little about the colour under one key. Their label colour is
+     * tested against the key over the painting in ImageThemesTest. The strip text is still tested against the background.
+     */
+    private val imageThemeIds = ImageThemes.all.map { it.id }.toSet()
+
+    private fun failing(name: String, problems: List<String>): List<String> {
+        val id = name.substringBefore(" ")
+        val skipped = exempt[id].orEmpty() + if (id in imageThemeIds) setOf(ThemeTestColors.TEXT_ON_BACKGROUND) else emptySet()
+        return problems.filter { it !in skipped }
+    }
 
     private fun palettes() = MindfulThemes.all.flatMap { choice ->
         listOfNotNull(choice.id to choice.palette, choice.nightPalette?.let { "${choice.id} (night)" to it })
@@ -38,7 +48,7 @@ class MindfulThemesTest {
         assertEquals(listOf(MindfulThemes.AUTO, KeyboardTheme.THEME_LIGHT, KeyboardTheme.THEME_DARK), MindfulThemes.all.take(3).map { it.id })
         assertEquals(8 + 12 + 14, MindfulThemes.own.size) // the original eight, twelve calm ones, fourteen from Vietnam
         assertEquals(7, MindfulThemes.heliBoard.size)
-        assertEquals(3 + MindfulThemes.own.size + MindfulThemes.heliBoard.size, MindfulThemes.all.size)
+        assertEquals(3 + MindfulThemes.own.size + MindfulThemes.heliBoard.size + ImageThemes.all.size, MindfulThemes.all.size)
         assertEquals(MindfulThemes.all.size, MindfulThemes.all.map { it.id }.toSet().size)
     }
 
@@ -49,11 +59,9 @@ class MindfulThemesTest {
         )
     }
 
-    @Test fun everyCategoryHasThemesExceptTheTwoThatALaterPackageFills() {
+    @Test fun everyCategoryHasThemes() {
         val filled = MindfulThemes.all.map { it.category }.toSet()
-        ThemeCategory.entries.filter { it != ThemeCategory.BACKGROUND && it != ThemeCategory.PICTURE }
-            .forEach { assertTrue(it in filled, "no theme in $it") }
-        assertTrue(ThemeCategory.BACKGROUND !in filled && ThemeCategory.PICTURE !in filled)
+        ThemeCategory.entries.forEach { assertTrue(it in filled, "no theme in $it") }
         assertEquals(
             listOf("DEFAULT", "LIGHT", "DARK", "VIETNAM", "COLORFUL", "BACKGROUND", "PICTURE"),
             ThemeCategory.entries.map { it.name },
@@ -64,7 +72,14 @@ class MindfulThemesTest {
         val vietnam = MindfulThemes.all.filter { it.category == ThemeCategory.VIETNAM }
         assertEquals(14, vietnam.size)
         assertTrue(vietnam.all { it.tier == ThemeTier.PREMIUM })
-        assertTrue(MindfulThemes.all.filter { it.category != ThemeCategory.VIETNAM }.all { it.tier == ThemeTier.FREE })
+        val picture = ThemeCategory.PICTURE
+        val background = ThemeCategory.BACKGROUND
+        assertTrue(MindfulThemes.all.filter { it.category == picture }.all { it.tier == ThemeTier.PREMIUM })
+        val backgrounds = MindfulThemes.all.filter { it.category == background }
+        assertEquals(BuiltinBackgrounds.FREE_COUNT, backgrounds.count { it.tier == ThemeTier.FREE })
+        assertTrue(backgrounds.take(BuiltinBackgrounds.FREE_COUNT).all { it.tier == ThemeTier.FREE })
+        assertTrue(backgrounds.drop(BuiltinBackgrounds.FREE_COUNT).all { it.tier == ThemeTier.PREMIUM })
+        assertTrue(MindfulThemes.all.filter { it.category !in listOf(ThemeCategory.VIETNAM, picture, background) }.all { it.tier == ThemeTier.FREE })
         val calm = MindfulThemes.own.drop(8).take(12)
         assertEquals(6, calm.count { it.category == ThemeCategory.LIGHT })
         assertEquals(6, calm.count { it.category == ThemeCategory.DARK })
@@ -109,7 +124,9 @@ class MindfulThemesTest {
 
     @Test fun everyThemeHasAllTheColoursAndTheyCanBeTold() {
         palettes().forEach { (name, p) ->
-            listOf(p.accent, p.background, p.keys, p.functionalKeys, p.spaceBar, p.text, p.suggestionText, p.gesture).forEach {
+            // only the keys over a painting are see-through (ImageThemes.PICTURE_KEY_ALPHA); everything else is opaque
+            val seeThrough = if (name in imageThemeIds && name.startsWith(ImageThemes.ART_PREFIX)) setOf(p.keys, p.functionalKeys, p.spaceBar) else emptySet()
+            listOf(p.accent, p.background, p.keys, p.functionalKeys, p.spaceBar, p.text, p.suggestionText, p.gesture).filter { it !in seeThrough }.forEach {
                 assertEquals(0xFF, it ushr 24, "$name has a transparent colour")
             }
             assertTrue((p.hintText ushr 24) in 1..0xFF, name)

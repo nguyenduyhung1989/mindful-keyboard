@@ -6,9 +6,9 @@ import androidx.annotation.StringRes
 import helium314.keyboard.latin.R
 
 /**
- * The sections of the theme list, declared in the order they are shown. [BACKGROUND] and [PICTURE] are filled by a later
- * package; empty sections are not shown. A theme the user made has no category of its own: it gets [DEFAULT] and is
- * recognised by [ThemeChoice.userTheme], so [ThemeSections] never puts it in a category section.
+ * The sections of the theme list, declared in the order they are shown ([BACKGROUND] and [PICTURE] hold the themes of
+ * [ImageThemes]); empty sections are not shown. A theme the user made has no category of its own: it gets [DEFAULT] and is
+ * recognised by [ThemeChoice.isUserMade], so [ThemeSections] never puts it in a category section.
  */
 enum class ThemeCategory(@StringRes val titleRes: Int) {
     DEFAULT(R.string.theme_section_default),
@@ -41,7 +41,7 @@ object ThemeSections {
      */
     fun build(choices: List<ThemeChoice>, favorites: Collection<String>): List<ThemeSection> {
         val (fav, rest) = choices.partition { it.id in favorites }
-        val (mine, builtIn) = rest.partition { it.userTheme != null }
+        val (mine, builtIn) = rest.partition { it.isUserMade } // MindfulKey: a built-in picture theme also has a userTheme
         val sections = mutableListOf<ThemeSection>()
         if (fav.isNotEmpty()) sections += ThemeSection(ThemeSectionKind.FAVORITES, null, fav)
         if (mine.isNotEmpty()) sections += ThemeSection(ThemeSectionKind.MINE, null, mine)
@@ -59,6 +59,6 @@ object ThemeSections {
      */
     fun forKeyboard(choices: List<ThemeChoice>, favorites: Collection<String>): List<ThemeChoice> {
         val shown = setOf(ThemeCategory.DEFAULT, ThemeCategory.LIGHT, ThemeCategory.DARK)
-        return ThemeSelection.sorted(choices.filter { it.id in favorites || it.userTheme != null || it.category in shown }, favorites)
+        return ThemeSelection.sorted(choices.filter { it.id in favorites || it.isUserMade || it.category in shown }, favorites)
     }
 }

@@ -277,7 +277,7 @@ private fun ThemeTile(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (choice.userTheme != null) {
+                if (choice.isUserMade) { // MindfulKey: built-in picture themes have no edit / delete
                     var menu by remember { mutableStateOf(false) }
                     Box {
                         Icon(

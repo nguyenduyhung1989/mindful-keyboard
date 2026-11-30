@@ -18,8 +18,8 @@ import helium314.keyboard.keyboard.KeyboardTheme
 
 /**
  * A small drawing of a keyboard in the colours of a [ThemeChoice], used for the preview tiles and the live preview of the
- * theme creator. The automatic theme is split in two halves. [background] (a photo or one of our backgrounds) is drawn
- * behind the keys, the labels use [typeface] at [labelScale] times their size.
+ * theme creator. The automatic theme is split in two halves. [background] (a photo, a painting or one of our backgrounds)
+ * is drawn behind the keys, covering the drawing without stretching, the labels use [typeface] at [labelScale] times their size.
  */
 class ThemePreviewDrawable(
     private val choice: ThemeChoice,
@@ -61,8 +61,10 @@ class ThemePreviewDrawable(
         paint.color = p.background
         canvas.drawRect(left, top, right, bottom, paint)
         if (background != null) {
-            source.set(0, 0, background.width, background.height)
             target.set(left.toInt(), top.toInt(), right.toInt(), bottom.toInt())
+            // MindfulKey: the picture covers the tile from its middle instead of being stretched to it
+            val cover = ThemeArt.coverRect(background.width, background.height, target.width().coerceAtLeast(1), target.height().coerceAtLeast(1))
+            source.set(cover.left, cover.top, cover.right, cover.bottom)
             canvas.drawBitmap(background, source, target, paint)
         }
         val w = right - left
@@ -117,18 +119,23 @@ class ThemePreviewDrawable(
     companion object {
         private val backgrounds = LruCache<String, Bitmap>(24)
 
-        /** The preview tile of [choice]: a theme the user made also shows its background picture and font. */
-        fun forChoice(context: Context, choice: ThemeChoice): ThemePreviewDrawable {
+        /**
+         * The preview tile of [choice]: a theme with a background (the user's own, a painting or a generated background)
+         * also shows its picture and font. [small] is for the keyboard's own picker, where the pictures are kept even smaller.
+         */
+        fun forChoice(context: Context, choice: ThemeChoice, small: Boolean = false): ThemePreviewDrawable {
             val theme = choice.userTheme ?: return ThemePreviewDrawable(choice)
-            return ThemePreviewDrawable(choice, tileBackground(context, theme), typefaceOf(context, theme.fontId), theme.fontScale)
+            return ThemePreviewDrawable(choice, tileBackground(context, theme, small), typefaceOf(context, theme.fontId), theme.fontScale)
         }
 
-        private fun tileBackground(context: Context, theme: UserTheme): Bitmap? {
+        private fun tileBackground(context: Context, theme: UserTheme, small: Boolean): Bitmap? {
             if (!theme.background.hasImage) return null
+            val width = if (small) 180 else 360
+            val height = if (small) 95 else 190
             val stamp = if (theme.background is ThemeBackground.Photo) ThemeBitmaps.renderedFile(context, theme.id).lastModified() else 0L
-            val key = "${theme.id}/${theme.background}/$stamp"
+            val key = "${theme.id}/${theme.background}/$stamp/$width"
             backgrounds.get(key)?.let { return it }
-            return ThemeBitmaps.backgroundFor(context, theme, 360, 190)?.also { backgrounds.put(key, it) }
+            return ThemeBitmaps.backgroundFor(context, theme, width, height)?.also { backgrounds.put(key, it) }
         }
 
         /** The typeface of a bundled font, or null for the system font. */

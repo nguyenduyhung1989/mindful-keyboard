@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,14 +74,17 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.internal.TouchEffectPainter
 import helium314.keyboard.keyboard.internal.TouchEffectPool
 import helium314.keyboard.keyboard.internal.TouchEffects
+import helium314.keyboard.keyboard.theme.Artwork
 import helium314.keyboard.keyboard.theme.BuiltinBackground
 import helium314.keyboard.keyboard.theme.BuiltinBackgrounds
+import helium314.keyboard.keyboard.theme.ThemeArt
 import helium314.keyboard.keyboard.theme.ThemeBackground
 import helium314.keyboard.keyboard.theme.ThemeBitmaps
 import helium314.keyboard.keyboard.theme.ThemeContrast
@@ -195,6 +200,7 @@ fun ThemeCreatorScreen(editId: String?, onClickBack: () -> Unit) {
             when (val bg = theme.background) {
                 is ThemeBackground.Solid -> null
                 is ThemeBackground.Builtin -> BuiltinBackgrounds.byId(bg.id)?.let { ThemeBitmaps.renderBuiltin(it, PREVIEW_WIDTH, PREVIEW_HEIGHT) }
+                is ThemeBackground.Asset -> ThemeBitmaps.loadArt(context, bg.id, PREVIEW_WIDTH, PREVIEW_HEIGHT) // MindfulKey: a bundled painting
                 is ThemeBackground.Photo -> ThemeBitmaps.loadSource(context, bg.source)?.let { ThemeBitmaps.renderPhoto(it, bg, PREVIEW_WIDTH, PREVIEW_HEIGHT) }
             }
         }
@@ -328,6 +334,14 @@ private fun BackgroundTab(theme: UserTheme, onTheme: (UserTheme) -> Unit, onPick
             }
         }
     }
+    SectionTitle(stringResource(R.string.theme_bg_art)) // MindfulKey: the bundled paintings, stored by id only
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(ThemeArt.all, key = { it.id }) { art ->
+            ArtTile(art, selected = (theme.background as? ThemeBackground.Asset)?.id == art.id) {
+                onTheme(theme.copy(background = ThemeBackground.Asset(art.id)))
+            }
+        }
+    }
     SectionTitle(stringResource(R.string.theme_bg_color))
     ColorChoice(
         colors = BACKGROUND_COLORS,
@@ -349,6 +363,22 @@ private fun BuiltinTile(spec: BuiltinBackground, selected: Boolean, onClick: () 
             contentScale = ContentScale.Crop,
         )
         Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center)
+    }
+}
+
+/** A painting to pick as the background; it shows the small thumbnail only. */
+@Composable
+private fun ArtTile(art: Artwork, selected: Boolean, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val bitmap = remember(art.id) { ThemeBitmaps.loadArt(context, art.id, 190, 100) }
+    val name = stringResource(art.nameRes)
+    Column(Modifier.widthIn(max = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val shape = RoundedCornerShape(8.dp)
+        val frame = Modifier.size(96.dp, 52.dp).clip(shape).clickable(onClick = onClick)
+            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+        if (bitmap != null) Image(bitmap.asImageBitmap(), name, frame, contentScale = ContentScale.Crop)
+        else Box(frame.background(MaterialTheme.colorScheme.surfaceVariant))
+        Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 

@@ -195,6 +195,7 @@ object ThemeBitmaps {
     fun backgroundFor(context: Context, theme: UserTheme, width: Int = WIDTH, height: Int = HEIGHT): Bitmap? = when (val bg = theme.background) {
         is ThemeBackground.Solid -> null
         is ThemeBackground.Builtin -> BuiltinBackgrounds.byId(bg.id)?.let { renderBuiltin(it, width, height) }
+        is ThemeBackground.Asset -> loadArt(context, bg.id, width, height)
         is ThemeBackground.Photo -> try {
             val file = renderedFile(context, theme.id)
             if (!file.isFile) null else {
@@ -202,6 +203,37 @@ object ThemeBitmaps {
                 BitmapFactory.decodeFile(file.absolutePath, options)
             }
         } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * A bundled painting covering [width] x [height] (centre cropped, never stretched), or null if it cannot be read.
+     * A tile-sized request reads the small thumbnail (at most [ThemeArt.THUMB_WIDTH] wide, at half or quarter size when
+     * even less is wanted) in 16-bit colour, so a grid of paintings stays light; only a bigger request, which is
+     * what applying a theme asks for, reads the full picture.
+     */
+    fun loadArt(context: Context, id: String, width: Int, height: Int): Bitmap? {
+        if (ThemeArt.byId(id) == null) return null
+        val small = width <= ThemeArt.THUMB_WIDTH
+        val options = BitmapFactory.Options()
+        if (small) {
+            options.inPreferredConfig = Bitmap.Config.RGB_565
+            options.inSampleSize = Integer.highestOneBit(max(1, ThemeArt.THUMB_WIDTH / max(width, 1)))
+        } else {
+            options.inSampleSize = Integer.highestOneBit(max(1, ThemeArt.FULL_WIDTH / max(width, 1))) // a preview needs less than the full picture
+        }
+        return try {
+            val source = context.assets.open(if (small) ThemeArt.thumbPath(id) else ThemeArt.fullPath(id)).use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: return null
+            val rect = ThemeArt.coverRect(source.width, source.height, width, height)
+            val cropped = Bitmap.createBitmap(source, rect.left, rect.top, rect.width, rect.height)
+            if (cropped.width == width && cropped.height == height) cropped
+            else Bitmap.createScaledBitmap(cropped, width, height, true)
+        } catch (_: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
             null
         }
     }
