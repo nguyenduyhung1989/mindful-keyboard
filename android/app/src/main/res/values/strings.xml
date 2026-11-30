@@ -1404,6 +1404,41 @@ New dictionary:
     <string name="theme_name_mk_tea" tools:keep="@string/theme_name_mk_tea">Tea leaf</string>
     <string name="theme_name_mk_stone" tools:keep="@string/theme_name_mk_stone">River stone</string>
     <string name="theme_name_mk_ink" tools:keep="@string/theme_name_mk_ink">Ink wash</string>
+    <string name="theme_name_mk_lavender" tools:keep="@string/theme_name_mk_lavender">Soft lavender</string>
+    <string name="theme_name_mk_mint" tools:keep="@string/theme_name_mk_mint">Fresh mint</string>
+    <string name="theme_name_mk_peach" tools:keep="@string/theme_name_mk_peach">Soft peach</string>
+    <string name="theme_name_mk_cream" tools:keep="@string/theme_name_mk_cream">Warm cream</string>
+    <string name="theme_name_mk_mist" tools:keep="@string/theme_name_mk_mist">Misty blue</string>
+    <string name="theme_name_mk_pearl" tools:keep="@string/theme_name_mk_pearl">Warm grey</string>
+    <string name="theme_name_mk_pine" tools:keep="@string/theme_name_mk_pine">Deep forest</string>
+    <string name="theme_name_mk_plum" tools:keep="@string/theme_name_mk_plum">Plum night</string>
+    <string name="theme_name_mk_deep_sea" tools:keep="@string/theme_name_mk_deep_sea">Ocean night</string>
+    <string name="theme_name_mk_cocoa" tools:keep="@string/theme_name_mk_cocoa">Cocoa</string>
+    <string name="theme_name_mk_slate" tools:keep="@string/theme_name_mk_slate">Slate</string>
+    <string name="theme_name_mk_midnight_green" tools:keep="@string/theme_name_mk_midnight_green">Midnight green</string>
+    <string name="theme_name_mk_peach_blossom" tools:keep="@string/theme_name_mk_peach_blossom">Peach blossom</string>
+    <string name="theme_name_mk_apricot_blossom" tools:keep="@string/theme_name_mk_apricot_blossom">Apricot blossom</string>
+    <string name="theme_name_mk_ao_dai" tools:keep="@string/theme_name_mk_ao_dai">Red áo dài</string>
+    <string name="theme_name_mk_young_rice" tools:keep="@string/theme_name_mk_young_rice">Green young rice</string>
+    <string name="theme_name_mk_hoi_an" tools:keep="@string/theme_name_mk_hoi_an">Hội An lanterns</string>
+    <string name="theme_name_mk_da_lat" tools:keep="@string/theme_name_mk_da_lat">Đà Lạt mist</string>
+    <string name="theme_name_mk_ha_long" tools:keep="@string/theme_name_mk_ha_long">Hạ Long bay</string>
+    <string name="theme_name_mk_rice_terraces" tools:keep="@string/theme_name_mk_rice_terraces">Rice terraces</string>
+    <string name="theme_name_mk_lotus_pond" tools:keep="@string/theme_name_mk_lotus_pond">Lotus pond</string>
+    <string name="theme_name_mk_milk_coffee" tools:keep="@string/theme_name_mk_milk_coffee">Iced milk coffee</string>
+    <string name="theme_name_mk_milk_tea" tools:keep="@string/theme_name_mk_milk_tea">Milk tea</string>
+    <string name="theme_name_mk_saigon_night" tools:keep="@string/theme_name_mk_saigon_night">Sài Gòn night</string>
+    <string name="theme_name_mk_banana_leaf" tools:keep="@string/theme_name_mk_banana_leaf">Banana leaf</string>
+    <string name="theme_name_mk_bat_trang" tools:keep="@string/theme_name_mk_bat_trang">Bát Tràng ceramic</string>
+    <string name="theme_section_favorites">Favourites</string>
+    <string name="theme_section_mine">My themes</string>
+    <string name="theme_section_default">Default</string>
+    <string name="theme_section_light">Soft light</string>
+    <string name="theme_section_dark">Calm dark</string>
+    <string name="theme_section_vietnam">Vietnam</string>
+    <string name="theme_section_colorful">Colourful</string>
+    <string name="theme_section_background">Backgrounds</string>
+    <string name="theme_section_picture">Pictures</string>
     <string name="theme_applied">Theme applied: %1$s</string>
     <string name="theme_auto_summary">Light by day, dark at night</string>
     <string name="theme_favorite_add">Add %1$s to favourites</string>

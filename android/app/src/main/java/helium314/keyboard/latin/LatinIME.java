@@ -1844,7 +1844,8 @@ public class LatinIME extends InputMethodService implements
      */
     public void applyTheme(@NonNull final helium314.keyboard.keyboard.theme.ThemeChoice choice) {
         mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
-        helium314.keyboard.keyboard.theme.ThemeStore.INSTANCE.apply(this, choice);
+        // MindfulKey: a theme the paywall refuses is neither applied nor announced
+        if (!helium314.keyboard.keyboard.theme.ThemeStore.INSTANCE.apply(this, choice)) return;
         android.widget.Toast.makeText(this, getString(R.string.theme_applied, choice.displayName(this)),
                 android.widget.Toast.LENGTH_SHORT).show();
     }

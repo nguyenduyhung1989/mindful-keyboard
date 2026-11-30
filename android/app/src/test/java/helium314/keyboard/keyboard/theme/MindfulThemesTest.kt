@@ -14,34 +14,73 @@ import kotlin.test.assertTrue
 
 /** The built-in themes: colours that stay readable, complete definitions, names in both languages, favourites and persistence. */
 class MindfulThemesTest {
-    private fun channel(c: Int): Double {
-        val v = c / 255.0
-        return if (v <= 0.03928) v / 12.92 else ((v + 0.055) / 1.055).pow(2.4)
-    }
+    private fun luminance(color: Int) = ThemeTestColors.luminance(color)
 
-    private fun luminance(color: Int) =
-        0.2126 * channel((color shr 16) and 0xFF) + 0.7152 * channel((color shr 8) and 0xFF) + 0.0722 * channel(color and 0xFF)
+    /**
+     * The checks a theme of HeliBoard is exempt from, by theme id. HeliBoard's own colours are not ours to change, so a
+     * theme that only misses one of these structural checks is still offered; every theme that misses a letter or hint
+     * check is left out of the list instead (see MindfulThemes.heliBoardLeftOut and HeliBoardThemesTest).
+     */
+    private val exempt = mapOf(
+        KeyboardTheme.THEME_BLUE_GRAY to setOf(ThemeTestColors.ACCENT_ON_BACKGROUND), // 2.9 instead of 3
+        KeyboardTheme.THEME_SAND to setOf(ThemeTestColors.ACCENT_ON_BACKGROUND), // blue accent on beige, 2.2
+        KeyboardTheme.THEME_BLACK to setOf(ThemeTestColors.FUNCTIONAL_VS_LETTER_KEYS), // one dark grey for all keys
+    )
 
-    private fun contrast(a: Int, b: Int): Double {
-        val (x, y) = luminance(a) to luminance(b)
-        return (maxOf(x, y) + 0.05) / (minOf(x, y) + 0.05)
-    }
-
-    /** [foreground] drawn on the opaque [background], as the keyboard does with the hint colours that have an alpha. */
-    private fun blend(foreground: Int, background: Int): Int {
-        val a = (foreground ushr 24) / 255.0
-        fun mix(shift: Int) = (((foreground shr shift) and 0xFF) * a + ((background shr shift) and 0xFF) * (1 - a)).toInt()
-        return (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
-    }
+    private fun failing(name: String, problems: List<String>) =
+        problems.filter { it !in exempt[name.substringBefore(" ")].orEmpty() }
 
     private fun palettes() = MindfulThemes.all.flatMap { choice ->
         listOfNotNull(choice.id to choice.palette, choice.nightPalette?.let { "${choice.id} (night)" to it })
     }
 
-    @Test fun thereAreTheAutomaticThemeTheTwoDefaultsAndEightOfOurOwn() {
+    @Test fun thereAreTheAutomaticThemeTheTwoDefaultsOurOwnAndTheColourThemesOfHeliBoard() {
         assertEquals(listOf(MindfulThemes.AUTO, KeyboardTheme.THEME_LIGHT, KeyboardTheme.THEME_DARK), MindfulThemes.all.take(3).map { it.id })
-        assertEquals(8, MindfulThemes.own.size)
+        assertEquals(8 + 12 + 14, MindfulThemes.own.size) // the original eight, twelve calm ones, fourteen from Vietnam
+        assertEquals(7, MindfulThemes.heliBoard.size)
+        assertEquals(3 + MindfulThemes.own.size + MindfulThemes.heliBoard.size, MindfulThemes.all.size)
         assertEquals(MindfulThemes.all.size, MindfulThemes.all.map { it.id }.toSet().size)
+    }
+
+    @Test fun theOriginalEightKeepTheirIdsAndTheirOrder() {
+        assertEquals(
+            listOf("mk_green", "mk_sand", "mk_sky", "mk_night", "mk_lotus", "mk_tea", "mk_stone", "mk_ink"),
+            MindfulThemes.own.take(8).map { it.id },
+        )
+    }
+
+    @Test fun everyCategoryHasThemesExceptTheTwoThatALaterPackageFills() {
+        val filled = MindfulThemes.all.map { it.category }.toSet()
+        ThemeCategory.entries.filter { it != ThemeCategory.BACKGROUND && it != ThemeCategory.PICTURE }
+            .forEach { assertTrue(it in filled, "no theme in $it") }
+        assertTrue(ThemeCategory.BACKGROUND !in filled && ThemeCategory.PICTURE !in filled)
+        assertEquals(
+            listOf("DEFAULT", "LIGHT", "DARK", "VIETNAM", "COLORFUL", "BACKGROUND", "PICTURE"),
+            ThemeCategory.entries.map { it.name },
+        )
+    }
+
+    @Test fun tiersAndCategoriesAreAsPlanned() {
+        val vietnam = MindfulThemes.all.filter { it.category == ThemeCategory.VIETNAM }
+        assertEquals(14, vietnam.size)
+        assertTrue(vietnam.all { it.tier == ThemeTier.PREMIUM })
+        assertTrue(MindfulThemes.all.filter { it.category != ThemeCategory.VIETNAM }.all { it.tier == ThemeTier.FREE })
+        val calm = MindfulThemes.own.drop(8).take(12)
+        assertEquals(6, calm.count { it.category == ThemeCategory.LIGHT })
+        assertEquals(6, calm.count { it.category == ThemeCategory.DARK })
+        assertTrue(MindfulThemes.heliBoard.all { it.category == ThemeCategory.COLORFUL })
+        assertTrue(MindfulThemes.all.take(3).all { it.category == ThemeCategory.DEFAULT })
+    }
+
+    @Test fun lightThemesAreLightAndDarkThemesAreDark() {
+        MindfulThemes.all.filter { it.category == ThemeCategory.LIGHT }.forEach { assertTrue(luminance(it.palette.background) > 0.5, it.id) }
+        MindfulThemes.all.filter { it.category == ThemeCategory.DARK }.forEach { assertTrue(luminance(it.palette.background) < 0.2, it.id) }
+    }
+
+    @Test fun userThemesAreFree() {
+        val theme = UserTheme("user_00000001", "Của tôi", ThemeBackground.Solid(0xFFE8EAED.toInt()), KeyboardTheme.STYLE_ROUNDED, true,
+            0xFFFFFFFF.toInt(), 0xFF37474F.toInt())
+        assertEquals(ThemeTier.FREE, UserThemes.choice(theme).tier)
     }
 
     @Test fun ourIdsAreEnglishAndNeverClashWithTheThemesHeliBoardHas() {
@@ -52,7 +91,7 @@ class MindfulThemesTest {
             KeyboardTheme.THEME_OCEAN, KeyboardTheme.THEME_PINK, KeyboardTheme.THEME_SAND, KeyboardTheme.THEME_VIOLETTE,
         )
         MindfulThemes.own.forEach {
-            assertTrue(Regex("mk_[a-z]+").matches(it.id), it.id)
+            assertTrue(Regex("mk_[a-z]+(_[a-z]+)*").matches(it.id), it.id)
             assertTrue(it.id !in existing, it.id)
             assertEquals(it, MindfulThemes.ownById(it.id))
         }
@@ -61,24 +100,11 @@ class MindfulThemesTest {
     }
 
     @Test fun labelsAreReadableOnEveryKeyBackground() {
-        palettes().forEach { (name, p) ->
-            listOf("keys" to p.keys, "functional keys" to p.functionalKeys, "space bar" to p.spaceBar, "background" to p.background)
-                .forEach { (what, color) ->
-                    val ratio = contrast(p.text, color)
-                    assertTrue(ratio >= 4.5, "$name: key label on $what has contrast $ratio")
-                }
-            val suggestion = contrast(p.suggestionText, p.background)
-            assertTrue(suggestion >= 4.5, "$name: suggestion text on background has contrast $suggestion")
-        }
+        palettes().forEach { (name, p) -> assertEquals(emptyList(), failing(name, ThemeTestColors.labelProblems(p)), name) }
     }
 
     @Test fun hintsAndTheSpaceBarTextAreStillLegible() {
-        palettes().forEach { (name, p) ->
-            val hint = contrast(blend(p.hintText, p.keys), p.keys)
-            assertTrue(hint >= 3.0, "$name: hint on keys has contrast $hint")
-            val spaceBarText = contrast(blend(p.spaceBarText, p.spaceBar), p.spaceBar)
-            assertTrue(spaceBarText >= 3.0, "$name: space bar text has contrast $spaceBarText")
-        }
+        palettes().forEach { (name, p) -> assertEquals(emptyList(), failing(name, ThemeTestColors.hintProblems(p)), name) }
     }
 
     @Test fun everyThemeHasAllTheColoursAndTheyCanBeTold() {
@@ -87,18 +113,23 @@ class MindfulThemesTest {
                 assertEquals(0xFF, it ushr 24, "$name has a transparent colour")
             }
             assertTrue((p.hintText ushr 24) in 1..0xFF, name)
-            assertNotEquals(p.background, p.keys, "$name: keys vanish into the background")
-            assertNotEquals(p.keys, p.functionalKeys, "$name: functional keys look like letter keys")
-            // the accent is the action key and the gesture trail: it must stand out from the background
-            assertTrue(contrast(p.accent, p.background) >= 3.0, "$name: accent on background")
+            // keys must not vanish into the background, the accent (action key, gesture trail) must stand out from it
+            assertEquals(emptyList(), failing(name, ThemeTestColors.structureProblems(p)), name)
         }
     }
 
     @Test fun ourThemesCoverLightAndDarkAndBothKeyStyles() {
         val dark = MindfulThemes.own.count { luminance(it.palette.background) < 0.2 }
-        assertTrue(dark in 2..5, "dark themes: $dark")
-        assertTrue(MindfulThemes.own.any { it.style == KeyboardTheme.STYLE_ROUNDED })
+        val light = MindfulThemes.own.count { luminance(it.palette.background) > 0.5 }
+        assertTrue(dark >= 10, "dark themes: $dark")
+        assertTrue(light >= 10, "light themes: $light")
+        for (style in listOf(KeyboardTheme.STYLE_MATERIAL, KeyboardTheme.STYLE_ROUNDED))
+            for (borders in listOf(true, false))
+                assertTrue(MindfulThemes.own.any { it.style == style && it.borders == borders }, "$style, borders $borders")
         assertTrue(MindfulThemes.own.all { it.style != null && it.borders != null })
+        // the Vietnam themes mix light and dark too
+        val vietnam = MindfulThemes.own.filter { it.category == ThemeCategory.VIETNAM }
+        assertTrue(vietnam.any { luminance(it.palette.background) < 0.2 } && vietnam.any { luminance(it.palette.background) > 0.5 })
     }
 
     @Test fun theTwoDefaultPalettesMatchTheColoursOfTheKeyboard() {
@@ -121,8 +152,9 @@ class MindfulThemesTest {
     @Test fun everyThemeHasANameInEnglishAndVietnamese() {
         listOf("values", "values-vi").forEach { dir ->
             val strings = File("src/main/res/$dir/strings.xml").readText()
-            val names = listOf("theme_name_auto", "theme_name_light", "theme_name_dark") + MindfulThemes.own.map { "theme_name_${it.id}" } +
-                listOf("theme", "my_themes_title", "theme_applied", "theme_create", "theme_more", "theme_favorite_add", "theme_favorite_remove")
+            val names = MindfulThemes.all.map { if (it.id == MindfulThemes.AUTO) "theme_name_auto" else "theme_name_${it.id}" } +
+                listOf("theme", "my_themes_title", "theme_applied", "theme_create", "theme_more", "theme_favorite_add", "theme_favorite_remove") +
+                ThemeCategory.entries.map { resourceName(it) } + listOf("theme_section_favorites", "theme_section_mine")
             names.forEach { assertTrue(Regex("""<string name="$it"[ >]""").containsMatchIn(strings), "$dir lacks $it") }
         }
         // the Vietnamese names are our own: they differ from the English ones
@@ -131,7 +163,38 @@ class MindfulThemesTest {
         MindfulThemes.own.forEach {
             fun text(s: String) = Regex("""<string name="theme_name_${it.id}"[^>]*>([^<]*)</string>""").find(s)!!.groupValues[1]
             assertNotEquals(text(en), text(vi), it.id)
+            assertTrue(text(en).isNotBlank() && text(vi).isNotBlank(), it.id)
         }
+    }
+
+    private fun resourceName(category: ThemeCategory) = "theme_section_" + when (category) {
+        ThemeCategory.DEFAULT -> "default"
+        ThemeCategory.LIGHT -> "light"
+        ThemeCategory.DARK -> "dark"
+        ThemeCategory.VIETNAM -> "vietnam"
+        ThemeCategory.COLORFUL -> "colorful"
+        ThemeCategory.BACKGROUND -> "background"
+        ThemeCategory.PICTURE -> "picture"
+    }
+
+    @Test fun displayNamesAreUniqueInEachLanguage() {
+        listOf("values", "values-vi").forEach { dir ->
+            val strings = File("src/main/res/$dir/strings.xml").readText()
+            val names = MindfulThemes.all.map {
+                val resource = if (it.id == MindfulThemes.AUTO) "theme_name_auto" else "theme_name_${it.id}"
+                it.id to Regex("""<string name="$resource"[^>]*>([^<]*)</string>""").find(strings)!!.groupValues[1].trim()
+            }
+            names.groupBy({ it.second }, { it.first }).forEach { (name, ids) -> assertEquals(1, ids.size, "$dir: \"$name\" is the name of $ids") }
+        }
+    }
+
+    @Test fun theSectionHeadingsAreInTheOrderTheSectionsAppearInBothLanguages() {
+        val expectedVi = listOf("Mặc định", "Sáng dịu", "Tối dịu", "Việt Nam", "Nhiều màu", "Nền", "Tranh ảnh")
+        val vi = File("src/main/res/values-vi/strings.xml").readText()
+        val headings = ThemeCategory.entries.map { Regex("""<string name="${resourceName(it)}"[^>]*>([^<]*)</string>""").find(vi)!!.groupValues[1] }
+        assertEquals(expectedVi, headings)
+        assertEquals("Yêu thích", Regex("""<string name="theme_section_favorites">([^<]*)""").find(vi)!!.groupValues[1])
+        assertEquals("Của tôi", Regex("""<string name="theme_section_mine">([^<]*)""").find(vi)!!.groupValues[1])
     }
 
     // favourites
@@ -192,15 +255,25 @@ class MindfulThemesTest {
     @Test fun colourThemesFromElsewhereAreNotShownAsChosen() {
         assertNull(ThemeSelection.selectedId("my own colours", "my own colours", true))
         assertNull(ThemeSelection.selectedId("mk_green", "mk_night", false))
+        // the colour themes of HeliBoard that are offered in the list are recognised; the ones left out are not
+        assertEquals("pink", ThemeSelection.selectedId("pink", "pink", false))
+        MindfulThemes.heliBoardLeftOut.forEach { assertNull(ThemeSelection.selectedId(it, it, false), it) }
         assertNull(ThemeSelection.selectedId("holo_white", "holo_white", false))
+        assertNull(ThemeSelection.selectedId("dynamic", "dynamic", false))
         assertNull(ThemeSelection.selectedId(MindfulThemes.AUTO, MindfulThemes.AUTO, false))
     }
 
     @Test fun everyBuiltInThemeSetsKeyStyleAndBorders() {
-        MindfulThemes.own.forEach {
+        (MindfulThemes.own + MindfulThemes.heliBoard).forEach {
             val c = ThemeSelection.changesFor(it)
             assertEquals(it.style, c.style)
             assertEquals(it.borders, c.borders)
+            assertTrue(c.style != null && c.borders != null, it.id)
+        }
+        // HeliBoard's colour themes bring the fresh-install look like the defaults
+        MindfulThemes.heliBoard.forEach {
+            assertEquals(Defaults.PREF_THEME_STYLE, it.style, it.id)
+            assertEquals(Defaults.PREF_THEME_KEY_BORDERS, it.borders, it.id)
         }
         // the defaults bring back the look of a fresh install (rounded keys with a frame), whatever theme came before
         listOf(MindfulThemes.AUTO, KeyboardTheme.THEME_LIGHT, KeyboardTheme.THEME_DARK).forEach {

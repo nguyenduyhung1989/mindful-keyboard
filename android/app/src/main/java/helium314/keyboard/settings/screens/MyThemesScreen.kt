@@ -42,14 +42,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import helium314.keyboard.keyboard.theme.ThemeChoice
 import helium314.keyboard.keyboard.theme.ThemePreviewDrawable
-import helium314.keyboard.keyboard.theme.ThemeSelection
+import helium314.keyboard.keyboard.theme.ThemeSections
 import helium314.keyboard.keyboard.theme.ThemeStore
 import helium314.keyboard.latin.R
 import helium314.keyboard.settings.SearchScreen
@@ -58,8 +60,8 @@ import helium314.keyboard.settings.dialogs.ConfirmationDialog
 private const val COLUMNS = 2
 
 /**
- * "Chủ đề của tôi": the themes the user made and the built-in ones as preview tiles. Tap applies a theme, the star marks a
- * favourite (favourites come first). A theme the user made can be edited or deleted from the menu on its tile.
+ * "Chủ đề của tôi": the themes as preview tiles under headings (favourites, the user's own, then one section per
+ * category, see [ThemeSections]). Tap applies a theme, the star marks a favourite. A theme the user made can be edited or deleted from the menu on its tile.
  */
 @Composable
 fun MyThemesScreen(onClickBack: () -> Unit, onCreate: () -> Unit = {}, onEdit: (String) -> Unit = {}) {
@@ -68,7 +70,7 @@ fun MyThemesScreen(onClickBack: () -> Unit, onCreate: () -> Unit = {}, onEdit: (
     var selectedId by remember { mutableStateOf(ThemeStore.selectedId(context)) }
     var all by remember { mutableStateOf(ThemeStore.allChoices(context)) }
     var toDelete by remember { mutableStateOf<ThemeChoice?>(null) }
-    val choices = ThemeSelection.sorted(all, favorites)
+    val sections = ThemeSections.build(all, favorites) // MindfulKey: headings for favourites, own themes and each category
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) { // the list changes while the creator is open on top of this screen
         val observer = LifecycleEventObserver { _, event ->
@@ -87,7 +89,7 @@ fun MyThemesScreen(onClickBack: () -> Unit, onCreate: () -> Unit = {}, onEdit: (
         title = { Text(stringResource(R.string.my_themes_title)) },
         filteredItems = { emptyList() },
         itemContent = { },
-        icon = { }, // no search: there are only a few themes
+        icon = { }, // no search: the themes are grouped under headings
         content = {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -107,30 +109,39 @@ fun MyThemesScreen(onClickBack: () -> Unit, onCreate: () -> Unit = {}, onEdit: (
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                choices.chunked(COLUMNS).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        row.forEach { choice ->
-                            Box(Modifier.weight(1f)) {
-                                ThemeTile(
-                                    choice = choice,
-                                    selected = choice.id == selectedId,
-                                    favorite = choice.id in favorites,
-                                    onClick = {
-                                        ThemeStore.apply(context, choice)
-                                        selectedId = ThemeStore.selectedId(context)
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.theme_applied, choice.displayName(context)),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    },
-                                    onToggleFavorite = { favorites = ThemeStore.toggleFavorite(context, choice.id) },
-                                    onEdit = { onEdit(choice.id) },
-                                    onDelete = { toDelete = choice },
-                                )
+                sections.forEach { section ->
+                    Text(
+                        stringResource(section.titleRes),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).semantics { heading() },
+                    )
+                    section.choices.chunked(COLUMNS).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            row.forEach { choice ->
+                                Box(Modifier.weight(1f)) {
+                                    ThemeTile(
+                                        choice = choice,
+                                        selected = choice.id == selectedId,
+                                        favorite = choice.id in favorites,
+                                        onClick = {
+                                            if (ThemeStore.apply(context, choice)) {
+                                                selectedId = ThemeStore.selectedId(context)
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.theme_applied, choice.displayName(context)),
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        },
+                                        onToggleFavorite = { favorites = ThemeStore.toggleFavorite(context, choice.id) },
+                                        onEdit = { onEdit(choice.id) },
+                                        onDelete = { toDelete = choice },
+                                    )
+                                }
                             }
+                            repeat(COLUMNS - row.size) { Box(Modifier.weight(1f)) }
                         }
-                        repeat(COLUMNS - row.size) { Box(Modifier.weight(1f)) }
                     }
                 }
             }

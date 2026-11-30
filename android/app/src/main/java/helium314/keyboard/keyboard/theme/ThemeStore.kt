@@ -97,8 +97,16 @@ object ThemeStore {
     /** All themes, favourites first. */
     fun sortedChoices(context: Context): List<ThemeChoice> = ThemeSelection.sorted(allChoices(context), favorites(context))
 
-    /** Writes the preferences of [choice] and redraws the keyboard. A user theme also sets the background, font and font size it made. */
-    fun apply(context: Context, choice: ThemeChoice) {
+    /** The shorter list shown on the keyboard itself (see [ThemeSections.forKeyboard]). */
+    fun keyboardChoices(context: Context): List<ThemeChoice> = ThemeSections.forKeyboard(allChoices(context), favorites(context))
+
+    /**
+     * Writes the preferences of [choice] and redraws the keyboard. A user theme also sets the background, font and font size it made.
+     * Goes through [ThemeAccess]; returns false and changes nothing if the theme may not be applied ([owned]: the user has bought it).
+     */
+    @JvmOverloads
+    fun apply(context: Context, choice: ThemeChoice, owned: Boolean = false): Boolean {
+        if (!ThemeAccess.canApply(choice, owned)) return false // MindfulKey: the one paywall switch
         val prefs = context.prefs()
         val plan = AssetPlan.forApplying(ThemeOwnership.decode(prefs.getString(PREF_THEME_OWNED, null)), choice.userTheme)
         applyAssets(context, plan, choice.userTheme)
@@ -115,6 +123,7 @@ object ThemeStore {
             putString(PREF_THEME_OWNED, plan.owned.encode())
         }
         KeyboardSwitcher.getInstance().setThemeNeedsReload()
+        return true
     }
 
     private fun applyAssets(context: Context, plan: AssetPlan, theme: UserTheme?) {

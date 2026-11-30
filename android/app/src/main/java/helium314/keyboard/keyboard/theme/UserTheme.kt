@@ -116,7 +116,7 @@ object UserThemes {
 
     /** The entry for the lists: the palette, the style and the borders of [theme] under its own name. */
     fun choice(theme: UserTheme) = ThemeChoice(
-        id = theme.id, nameRes = 0, palette = palette(theme),
+        id = theme.id, nameRes = 0, palette = palette(theme), tier = ThemeTier.FREE, category = ThemeCategory.DEFAULT,
         style = theme.style, borders = theme.borders, name = theme.name, userTheme = theme,
     )
 

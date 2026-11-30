@@ -228,7 +228,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     }
 
     private fun refreshThemeGrid() =
-        themeAdapter.submit(ThemeStore.sortedChoices(context), ThemeStore.favorites(context), ThemeStore.selectedId(context))
+        themeAdapter.submit(ThemeStore.keyboardChoices(context), ThemeStore.favorites(context), ThemeStore.selectedId(context))
 
     /** Picks a theme on the keyboard; the word being typed is finished first, then the keyboard is redrawn in the new theme. */
     private fun applyTheme(choice: ThemeChoice) = KeyboardSwitcher.getInstance().applyTheme(choice)

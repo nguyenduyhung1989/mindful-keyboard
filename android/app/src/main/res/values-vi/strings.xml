@@ -315,6 +315,41 @@
     <string name="theme_name_mk_tea" tools:keep="@string/theme_name_mk_tea">Hương trà</string>
     <string name="theme_name_mk_stone" tools:keep="@string/theme_name_mk_stone">Đá suối</string>
     <string name="theme_name_mk_ink" tools:keep="@string/theme_name_mk_ink">Mực tàu</string>
+    <string name="theme_name_mk_lavender" tools:keep="@string/theme_name_mk_lavender">Tím oải hương</string>
+    <string name="theme_name_mk_mint" tools:keep="@string/theme_name_mk_mint">Bạc hà</string>
+    <string name="theme_name_mk_peach" tools:keep="@string/theme_name_mk_peach">Cam đào</string>
+    <string name="theme_name_mk_cream" tools:keep="@string/theme_name_mk_cream">Kem ấm</string>
+    <string name="theme_name_mk_mist" tools:keep="@string/theme_name_mk_mist">Xanh sương</string>
+    <string name="theme_name_mk_pearl" tools:keep="@string/theme_name_mk_pearl">Xám ấm</string>
+    <string name="theme_name_mk_pine" tools:keep="@string/theme_name_mk_pine">Rừng thông</string>
+    <string name="theme_name_mk_plum" tools:keep="@string/theme_name_mk_plum">Đêm mận</string>
+    <string name="theme_name_mk_deep_sea" tools:keep="@string/theme_name_mk_deep_sea">Biển đêm</string>
+    <string name="theme_name_mk_cocoa" tools:keep="@string/theme_name_mk_cocoa">Ca cao</string>
+    <string name="theme_name_mk_slate" tools:keep="@string/theme_name_mk_slate">Đá phiến</string>
+    <string name="theme_name_mk_midnight_green" tools:keep="@string/theme_name_mk_midnight_green">Xanh lục khuya</string>
+    <string name="theme_name_mk_peach_blossom" tools:keep="@string/theme_name_mk_peach_blossom">Hoa đào</string>
+    <string name="theme_name_mk_apricot_blossom" tools:keep="@string/theme_name_mk_apricot_blossom">Hoa mai</string>
+    <string name="theme_name_mk_ao_dai" tools:keep="@string/theme_name_mk_ao_dai">Áo dài đỏ</string>
+    <string name="theme_name_mk_young_rice" tools:keep="@string/theme_name_mk_young_rice">Cốm xanh</string>
+    <string name="theme_name_mk_hoi_an" tools:keep="@string/theme_name_mk_hoi_an">Đèn lồng Hội An</string>
+    <string name="theme_name_mk_da_lat" tools:keep="@string/theme_name_mk_da_lat">Sương Đà Lạt</string>
+    <string name="theme_name_mk_ha_long" tools:keep="@string/theme_name_mk_ha_long">Vịnh Hạ Long</string>
+    <string name="theme_name_mk_rice_terraces" tools:keep="@string/theme_name_mk_rice_terraces">Ruộng bậc thang</string>
+    <string name="theme_name_mk_lotus_pond" tools:keep="@string/theme_name_mk_lotus_pond">Đầm sen</string>
+    <string name="theme_name_mk_milk_coffee" tools:keep="@string/theme_name_mk_milk_coffee">Cà phê sữa đá</string>
+    <string name="theme_name_mk_milk_tea" tools:keep="@string/theme_name_mk_milk_tea">Trà sữa</string>
+    <string name="theme_name_mk_saigon_night" tools:keep="@string/theme_name_mk_saigon_night">Đêm Sài Gòn</string>
+    <string name="theme_name_mk_banana_leaf" tools:keep="@string/theme_name_mk_banana_leaf">Lá chuối</string>
+    <string name="theme_name_mk_bat_trang" tools:keep="@string/theme_name_mk_bat_trang">Gốm Bát Tràng</string>
+    <string name="theme_section_favorites">Yêu thích</string>
+    <string name="theme_section_mine">Của tôi</string>
+    <string name="theme_section_default">Mặc định</string>
+    <string name="theme_section_light">Sáng dịu</string>
+    <string name="theme_section_dark">Tối dịu</string>
+    <string name="theme_section_vietnam">Việt Nam</string>
+    <string name="theme_section_colorful">Nhiều màu</string>
+    <string name="theme_section_background">Nền</string>
+    <string name="theme_section_picture">Tranh ảnh</string>
     <string name="theme_applied">Đã áp dụng chủ đề: %1$s</string>
     <string name="theme_auto_summary">Sáng ban ngày, tối ban đêm</string>
     <string name="theme_favorite_add">Thêm %1$s vào mục yêu thích</string>
