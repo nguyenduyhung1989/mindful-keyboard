@@ -16,8 +16,8 @@ android {
         targetSdk = 37
         // MindfulKey's own version (semver). versionCode = 100000 + major*10000 + minor*100 + patch, which stays above
         // HeliBoard's 4201, so test builds installed as "4.2" still update in place.
-        versionCode = 100100
-        versionName = "0.1.0"
+        versionCode = 100200
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testProguardFiles("proguard-test-rules.pro")
         ndk {
