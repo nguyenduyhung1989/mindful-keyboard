@@ -3,4 +3,7 @@
     <external-path
         name="external_storage"
         path="." />
+    <cache-path
+        name="bridge_pick"
+        path="bridge_pick/" />
 </paths>

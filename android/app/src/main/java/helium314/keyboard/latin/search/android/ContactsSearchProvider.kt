@@ -10,6 +10,7 @@ import helium314.keyboard.latin.search.core.SearchProviderResult
 import helium314.keyboard.latin.search.core.SearchRanker
 import helium314.keyboard.latin.search.core.SearchResultItem
 import helium314.keyboard.latin.search.core.SearchSource
+import java.util.Locale
 
 class ContactsSearchProvider(private val context: Context) : SearchProvider {
     override val source: SearchSource = SearchSource.CONTACTS
@@ -25,6 +26,16 @@ class ContactsSearchProvider(private val context: Context) : SearchProvider {
         }
 
         val items = ArrayList<SearchResultItem>()
+        scanPhoneContacts(parsed, items)
+        scanEmailContacts(parsed, items)
+
+        return SearchProviderResult(
+            source = SearchSource.CONTACTS,
+            items = SearchRanker.rank(items, parsed, limit),
+        )
+    }
+
+    private fun scanPhoneContacts(parsed: ParsedQuery, items: MutableList<SearchResultItem>) {
         val seen = HashSet<String>()
         val projection = arrayOf(
             ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
@@ -47,14 +58,13 @@ class ContactsSearchProvider(private val context: Context) : SearchProvider {
                     val rawNum = if (numIdx >= 0) cursor.getString(numIdx)?.trim().orEmpty() else ""
                     if (name.isEmpty() && rawNum.isEmpty()) continue
                     val normalizedNum = rawNum.replace("\\s+".toRegex(), "")
-                    val dedupKey = "${name.lowercase()}|$normalizedNum"
-                    if (!seen.add(dedupKey)) continue
+                    val dedupKey = "${name.lowercase(Locale.ROOT)}|$normalizedNum"
+                    if (!seen.add(dedupKey) || !parsed.matches(name, rawNum)) continue
 
-                    if (!parsed.matches(name, rawNum)) continue
                     val title = name.ifEmpty { rawNum }
                     items.add(
                         SearchResultItem(
-                            id = "contact:$dedupKey",
+                            id = "contact:phone:$dedupKey",
                             title = title,
                             subtitle = rawNum,
                             insertText = rawNum.ifEmpty { title },
@@ -65,11 +75,50 @@ class ContactsSearchProvider(private val context: Context) : SearchProvider {
                 }
             }
         }
+    }
 
-        return SearchProviderResult(
-            source = SearchSource.CONTACTS,
-            items = SearchRanker.rank(items, parsed, limit),
+    private fun scanEmailContacts(parsed: ParsedQuery, items: MutableList<SearchResultItem>) {
+        val seen = HashSet<String>()
+        val projection = arrayOf(
+            ContactsContract.CommonDataKinds.Email.DISPLAY_NAME,
+            ContactsContract.CommonDataKinds.Email.ADDRESS,
         )
+        runCatching {
+            context.contentResolver.query(
+                ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${ContactsContract.CommonDataKinds.Email.DISPLAY_NAME} ASC",
+            )?.use { cursor ->
+                val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.DISPLAY_NAME)
+                val emailIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
+                var scanned = 0
+                while (cursor.moveToNext() && scanned < MAX_CONTACTS_SCAN) {
+                    scanned++
+                    val name = if (nameIdx >= 0) cursor.getString(nameIdx)?.trim().orEmpty() else ""
+                    val cleanEmail = if (emailIdx >= 0) {
+                        cursor.getString(emailIdx)?.trim()?.replace("\\s+".toRegex(), "").orEmpty()
+                    } else {
+                        ""
+                    }
+                    if (!cleanEmail.contains("@")) continue
+                    val dedupKey = "${name.lowercase(Locale.ROOT)}|${cleanEmail.lowercase(Locale.ROOT)}"
+                    if (!seen.add(dedupKey) || !parsed.matches(name, cleanEmail)) continue
+
+                    items.add(
+                        SearchResultItem(
+                            id = "contact:email:$dedupKey",
+                            title = name.ifEmpty { cleanEmail },
+                            subtitle = cleanEmail,
+                            insertText = cleanEmail,
+                            uriOrPath = "mailto:$cleanEmail",
+                            source = SearchSource.CONTACTS,
+                        ),
+                    )
+                }
+            }
+        }
     }
 
     companion object {

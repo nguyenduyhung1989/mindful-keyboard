@@ -162,18 +162,66 @@ object StorageAccess {
         }.getOrDefault(false)
     }
 
+    fun buildDialUri(telUriOrNumber: String): String =
+        "tel:${normalizePhoneTarget(telUriOrNumber)}"
+
+    fun buildSmsUri(telUriOrNumber: String): String =
+        "smsto:${normalizePhoneTarget(telUriOrNumber)}"
+
+    fun buildEmailUri(mailtoUriOrEmail: String): String =
+        "mailto:${normalizeEmailTarget(mailtoUriOrEmail)}"
+
     fun dialPhone(context: Context, telUriOrNumber: String): Boolean {
-        val raw = if (telUriOrNumber.startsWith("tel:", ignoreCase = true)) {
-            telUriOrNumber
-        } else {
-            "tel:${Uri.encode(telUriOrNumber)}"
-        }
+        val uriStr = buildDialUri(telUriOrNumber)
+        if (uriStr == "tel:") return false
         return runCatching {
-            val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse(raw))
+            val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse(uriStr))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(dialIntent)
             true
         }.getOrDefault(false)
+    }
+
+    fun sendSms(context: Context, telUriOrNumber: String): Boolean {
+        val uriStr = buildSmsUri(telUriOrNumber)
+        if (uriStr == "smsto:") return false
+        return runCatching {
+            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse(uriStr))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(smsIntent)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun sendEmail(context: Context, mailtoUriOrEmail: String): Boolean {
+        val uriStr = buildEmailUri(mailtoUriOrEmail)
+        if (uriStr == "mailto:") return false
+        return runCatching {
+            val emailIntent = Intent(Intent.ACTION_SENDTO, Uri.parse(uriStr))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(emailIntent)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun normalizePhoneTarget(telUriOrNumber: String): String {
+        var value = telUriOrNumber.trim()
+        val lower = value.lowercase(Locale.ROOT)
+        value = when {
+            lower.startsWith("tel:") -> value.substring(4)
+            lower.startsWith("smsto:") -> value.substring(6)
+            lower.startsWith("sms:") -> value.substring(4)
+            else -> value
+        }
+        return value.replace("\\s+".toRegex(), "")
+    }
+
+    private fun normalizeEmailTarget(mailtoUriOrEmail: String): String {
+        var value = mailtoUriOrEmail.trim()
+        if (value.lowercase(Locale.ROOT).startsWith("mailto:")) {
+            value = value.substring(7)
+        }
+        return value.replace("\\s+".toRegex(), "")
     }
 
     private fun guessMimeType(nameOrPath: String): String {

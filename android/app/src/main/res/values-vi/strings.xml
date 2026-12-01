@@ -841,4 +841,9 @@
     <string name="quick_search_pc_test_ok">Kết nối thành công! Tổng cộng %1$d mục khớp thử nghiệm.</string>
     <string name="quick_search_pc_privacy_note">Tùy chọn bật tay. Truy vấn chỉ gửi trực tiếp tới máy chủ Everything bạn cấu hình khi bạn bật tính năng này.</string>
     <string name="quick_search_tap_to_insert">Chạm để chèn • %1$s</string>
+    <string name="quick_search_action_call">Gọi</string>
+    <string name="quick_search_action_sms">Nhắn tin</string>
+    <string name="quick_search_action_email">Gửi email</string>
+    <string name="quick_search_gnh_files_pick">GNH Files</string>
+    <string name="quick_search_gnh_files_fallback">Chưa cài GNH Files — đang mở bộ chọn tệp hệ thống</string>
 </resources>

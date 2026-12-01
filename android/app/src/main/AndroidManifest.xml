@@ -173,6 +173,10 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     </application>
 
     <queries>
+        <!-- GNH Files picker bridge -->
+        <package android:name="vn.gnh.files" />
+        <package android:name="vn.gnh.files.debug" />
+
         <!-- To detect other IMEs -->
         <intent>
             <!-- changed to * as it's supposed to help with finding other keyboard apps, see https://github.com/HeliBorg/HeliBoard/issues/1340 -->

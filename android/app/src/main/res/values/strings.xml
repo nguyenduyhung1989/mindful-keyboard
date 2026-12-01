@@ -1680,4 +1680,9 @@ New dictionary:
     <string name="quick_search_pc_test_ok">Connected! Indexed sample returned %1$d total matches.</string>
     <string name="quick_search_pc_privacy_note">Opt-in only. Queries are sent directly to your configured Everything HTTP Server only when enabled.</string>
     <string name="quick_search_tap_to_insert">Tap to insert • %1$s</string>
+    <string name="quick_search_action_call">Call</string>
+    <string name="quick_search_action_sms">SMS</string>
+    <string name="quick_search_action_email">Email</string>
+    <string name="quick_search_gnh_files_pick">GNH Files</string>
+    <string name="quick_search_gnh_files_fallback">GNH Files is not installed — opening system file picker</string>
 </resources>
