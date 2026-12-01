@@ -77,6 +77,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
     private lateinit var panelTextAdapter: PanelTextAdapter
     private lateinit var addNoteButton: ImageButton
     private lateinit var openManagerButton: ImageButton
+    private lateinit var quickSearchButton: ImageButton
     private val tabViews = mutableMapOf<PanelTab, TextView>()
 
     // the theme grid, which shares this view as well
@@ -162,6 +163,9 @@ class ClipboardHistoryView @JvmOverloads constructor(
         tabViews.forEach { (tab, view) -> view.setOnClickListener { selectTab(tab) } }
         addNoteButton = findViewById(R.id.panel_add_note)
         openManagerButton = findViewById(R.id.panel_open_manager)
+        quickSearchButton = findViewById(R.id.panel_quick_search)
+        quickSearchButton.setOnClickListener { KeyboardSwitcher.getInstance().launchQuickSearch() }
+        colors.setColor(quickSearchButton, ColorType.TOOL_BAR_KEY)
         addNoteButton.setOnClickListener { KeyboardSwitcher.getInstance().launchSettings(SettingsDestination.NotesAdd) }
         openManagerButton.setOnClickListener {
             KeyboardSwitcher.getInstance().launchSettings(
@@ -286,6 +290,9 @@ class ClipboardHistoryView @JvmOverloads constructor(
                     colors.setBackground(this, ColorType.KEY_BACKGROUND)
                 } else background = null
             }
+        }
+        if (this::quickSearchButton.isInitialized) {
+            quickSearchButton.setColorFilter(params.mTextColor)
         }
     }
 

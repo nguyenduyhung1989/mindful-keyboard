@@ -41,6 +41,7 @@ import helium314.keyboard.settings.screens.ThemeCreatorScreen
 import helium314.keyboard.settings.screens.PersonalDictionariesScreen
 import helium314.keyboard.settings.screens.PersonalDictionaryScreen
 import helium314.keyboard.settings.screens.PreferencesScreen
+import helium314.keyboard.settings.screens.QuickSearchScreen
 import helium314.keyboard.settings.screens.SecondaryLayoutScreen
 import helium314.keyboard.settings.screens.SyncScreen
 import helium314.keyboard.settings.screens.SubtypeScreen
@@ -134,6 +135,7 @@ fun SettingsNavHost(
                 onClickLayouts = { navController.navigate(SettingsDestination.Layouts) },
                 onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickNotes = { navController.navigate(SettingsDestination.Notes) },
+                onClickQuickSearch = { navController.navigate(SettingsDestination.QuickSearch) },
                 onClickTryKeyboard = { navController.navigate(SettingsDestination.TryKeyboard) },
                 onClickBack = onClickBack,
             )
@@ -164,6 +166,9 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.Notes) {
             NotesScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.QuickSearch) {
+            QuickSearchScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.MyThemes) {
             MyThemesScreen(
@@ -248,6 +253,7 @@ object SettingsDestination {
     const val Mindfulness = "mindfulness" // "Chánh niệm"
     const val MoodJournal = "mood_journal" // "Nhật ký cảm xúc", opened from the Chánh niệm screen
     const val Notes = "notes"
+    const val QuickSearch = "quick_search"
     const val MyThemes = "my_themes" // the built-in themes, also opened from the theme grid on the keyboard
     const val ThemeCreator = "theme_creator" // the "Tạo chủ đề" screen, also opened from the theme grid on the keyboard
     const val ThemeCreatorEdit = "theme_creator_edit/" // followed by the id of the theme to change

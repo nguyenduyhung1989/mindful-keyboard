@@ -66,6 +66,7 @@ fun getCodeForToolbarKey(key: ToolbarKey) = Settings.getInstance().getCustomTool
     CLIPBOARD -> KeyCode.CLIPBOARD
     NOTES -> KeyCode.NOTES_PANEL
     THEME -> KeyCode.THEME_PANEL
+    QUICK_SEARCH -> KeyCode.QUICK_SEARCH
     NUMPAD -> KeyCode.NUMPAD
     DPAD -> KeyCode.DPAD
     UNDO -> KeyCode.UNDO
@@ -121,7 +122,7 @@ fun getCodeForToolbarKeyLongClick(key: ToolbarKey) = Settings.getInstance().getC
 
 // names need to be aligned with resources strings (using lowercase of key.name)
 enum class ToolbarKey {
-    VOICE, CLIPBOARD, NOTES, THEME, NUMPAD, DPAD, UNDO, REDO, SETTINGS, SELECT_ALL, SELECT_WORD, COPY, CUT, PASTE, ONE_HANDED, FLOATING, SPLIT,
+    VOICE, CLIPBOARD, NOTES, THEME, QUICK_SEARCH, NUMPAD, DPAD, UNDO, REDO, SETTINGS, SELECT_ALL, SELECT_WORD, COPY, CUT, PASTE, ONE_HANDED, FLOATING, SPLIT,
     INCOGNITO, AUTOCORRECT, CLEAR_CLIPBOARD, CLOSE_HISTORY, EMOJI, LEFT, RIGHT, UP, DOWN, WORD_LEFT, WORD_RIGHT,
     PAGE_UP, PAGE_DOWN, FULL_LEFT, FULL_RIGHT, PAGE_START, PAGE_END, BACKGROUND_GATHERING
 }
@@ -133,7 +134,7 @@ enum class ToolbarMode {
 val toolbarKeyStrings = entries.associateWithTo(EnumMap(ToolbarKey::class.java)) { it.toString().lowercase(Locale.US) }
 
 val defaultToolbarPref by lazy {
-    val default = listOf(SETTINGS, VOICE, EMOJI, CLIPBOARD, NOTES, THEME, UNDO, REDO, SELECT_WORD, COPY, PASTE, LEFT, RIGHT)
+    val default = listOf(QUICK_SEARCH, SETTINGS, VOICE, EMOJI, CLIPBOARD, NOTES, THEME, UNDO, REDO, SELECT_WORD, COPY, PASTE, LEFT, RIGHT)
     val others = entries.filterNot { it in default || it == CLOSE_HISTORY }
     default.joinToString(Separators.ENTRY) { it.name + Separators.KV + true } + Separators.ENTRY +
             others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
@@ -165,9 +166,14 @@ private fun upgradeToolbarPref(prefs: SharedPreferences, pref: String, default: 
     val list = prefs.getString(pref, default)!!.split(Separators.ENTRY).toMutableList()
     val splitDefault = defaultToolbarPref.split(Separators.ENTRY)
     splitDefault.forEach { entry ->
-        val keyWithSeparator = entry.substringBefore(Separators.KV) + Separators.KV
-        if (list.none { it.startsWith(keyWithSeparator) })
-            list.add("${keyWithSeparator}false")
+        val keyName = entry.substringBefore(Separators.KV)
+        val keyWithSeparator = keyName + Separators.KV
+        if (list.none { it.startsWith(keyWithSeparator) }) {
+            if (pref == Settings.PREF_TOOLBAR_KEYS && keyName == QUICK_SEARCH.name)
+                list.add(0, "${keyWithSeparator}true")
+            else
+                list.add("${keyWithSeparator}false")
+        }
     }
     // likely not needed, but better prepare for possibility of key removal
     list.removeAll {

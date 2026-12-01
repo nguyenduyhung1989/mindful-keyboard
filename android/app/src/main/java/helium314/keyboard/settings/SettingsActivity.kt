@@ -247,9 +247,9 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
         /** Intent extra with a [SettingsDestination] to open instead of the main screen. */
         const val EXTRA_DESTINATION = "destination"
         private val allowedStartDestinations = setOf(
-            SettingsDestination.Notes, SettingsDestination.NotesAdd, SettingsDestination.VietnameseMacros,
-            SettingsDestination.MyThemes, SettingsDestination.Appearance, SettingsDestination.ThemeCreator,
-            SettingsDestination.TryKeyboard, SettingsDestination.About)
+            SettingsDestination.Notes, SettingsDestination.NotesAdd, SettingsDestination.QuickSearch,
+            SettingsDestination.VietnameseMacros, SettingsDestination.MyThemes, SettingsDestination.Appearance,
+            SettingsDestination.ThemeCreator, SettingsDestination.TryKeyboard, SettingsDestination.About)
     }
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {

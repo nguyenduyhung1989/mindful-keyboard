@@ -13,6 +13,7 @@
 //
 #include "stdafx.h"        // windows.h + Engine.h + OpenKeyHelper.h (APP_SET_DATA)
 #include "MoodWatch.h"
+#include "QuickSearch.h"
 #include <vector>
 #include <map>
 
@@ -210,6 +211,7 @@ static wstring collapseRuns(const wstring& in) {
 
 void MoodWatch_OnWord(const wstring& word) {
     if (!vMoodWatch) return;                 // user đã tắt nhận diện cảm xúc
+    if (QuickSearch_IsActive()) return;      // đang gõ tìm file trong Quick Search
     if (word.empty()) return;
     g_words.push_back(word);
     if (g_words.size() > 15) g_words.erase(g_words.begin());

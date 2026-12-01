@@ -9,6 +9,7 @@ package helium314.keyboard.latin;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
+import android.content.ClipDescription;
 import android.content.Context;
 import helium314.keyboard.latin.utils.AppLanguage;
 import helium314.keyboard.latin.utils.DeviceProtectedUtils;
@@ -36,7 +37,12 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestion;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InlineSuggestionsResponse;
+import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodSubtype;
+import android.widget.Toast;
+
+import androidx.core.view.inputmethod.InputConnectionCompat;
+import androidx.core.view.inputmethod.InputContentInfoCompat;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.compat.ConfigurationCompatKt;
@@ -49,6 +55,8 @@ import helium314.keyboard.keyboard.KeyboardMode;
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView;
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivity;
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivityKt;
+import helium314.keyboard.latin.search.android.QuickSearchActivity;
+import helium314.keyboard.latin.search.android.StorageAccess;
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
 import helium314.keyboard.latin.common.InsetsOutlineProvider;
@@ -177,6 +185,16 @@ public class LatinIME extends InputMethodService implements
         @Override
         public void onReceive(Context context, Intent intent) {
             onEmojiSearchDone(intent);
+        }
+    };
+
+    private String mPendingQuickSearchText = null;
+    private String mPendingQuickSearchFilePath = null;
+
+    private final BroadcastReceiver mQuickSearchReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            onQuickSearchDone(intent);
         }
     };
 
@@ -639,6 +657,10 @@ public class LatinIME extends InputMethodService implements
         emojiSearchFilter.addAction(EmojiSearchActivity.EMOJI_SEARCH_DONE_ACTION);
         ContextCompat.registerReceiver(this, mEmojiSearchReceiver, emojiSearchFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
 
+        final IntentFilter quickSearchFilter = new IntentFilter();
+        quickSearchFilter.addAction(QuickSearchActivity.QUICK_SEARCH_DONE_ACTION);
+        ContextCompat.registerReceiver(this, mQuickSearchReceiver, quickSearchFilter, ContextCompat.RECEIVER_NOT_EXPORTED);
+
         StatsUtils.onCreate(mSettings.getCurrent(), mRichImm);
         mMindful = MindfulWiring.create(this, () -> mSuggestionStripView, () -> mInputView, this::mindfulTextBeforeCursor);
     }
@@ -763,6 +785,7 @@ public class LatinIME extends InputMethodService implements
         unregisterReceiver(mDictionaryDumpBroadcastReceiver);
         unregisterReceiver(mRestartAfterDeviceUnlockReceiver);
         unregisterReceiver(mEmojiSearchReceiver);
+        unregisterReceiver(mQuickSearchReceiver);
         mStatsUtilsManager.onDestroy(this /* context */);
         super.onDestroy();
         mHandler.removeCallbacksAndMessages(null);
@@ -831,7 +854,7 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void updateSuggestionStripView(View view) {
-        mSuggestionStripView = mSettings.getCurrent().mToolbarMode == ToolbarMode.HIDDEN || isEmojiSearch()?
+        mSuggestionStripView = mSettings.getCurrent().mToolbarMode == ToolbarMode.HIDDEN || isEmojiSearch() || isQuickSearch()?
                         null : view.findViewById(R.id.suggestion_strip_view);
         if (hasSuggestionStripView()) {
             mSuggestionStripView.setRtl(mRichImm.getCurrentSubtype().isRtlSubtype());
@@ -1064,6 +1087,17 @@ public class LatinIME extends InputMethodService implements
             if (mInputLogic.shouldShowSentenceStartersOnStart(currentSettingsValues)) {
                 mHandler.postUpdateSuggestionStrip(SuggestedWords.INPUT_STYLE_NONE);
             }
+        }
+
+        if (!isQuickSearch() && mPendingQuickSearchText != null) {
+            final String pending = mPendingQuickSearchText;
+            mPendingQuickSearchText = null;
+            onTextInput(pending);
+        }
+        if (!isQuickSearch() && mPendingQuickSearchFilePath != null) {
+            final String pendingFile = mPendingQuickSearchFilePath;
+            mPendingQuickSearchFilePath = null;
+            mHandler.post(() -> commitQuickSearchFile(pendingFile));
         }
 
         mainKeyboardView.setMainDictionaryAvailability(mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary());
@@ -1885,6 +1919,70 @@ public class LatinIME extends InputMethodService implements
 
     private int getEmojiSearchActivityHeight() {
         return EmojiSearchActivity.Companion.decodePrivateImeOptions(getCurrentInputEditorInfo()).height();
+    }
+
+    public void launchQuickSearch() {
+        startActivity(new Intent().setClass(this, QuickSearchActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+    }
+
+    private void onQuickSearchDone(Intent intent) {
+        if (intent == null || !QuickSearchActivity.QUICK_SEARCH_DONE_ACTION.equals(intent.getAction())) return;
+        final String insertText = intent.getStringExtra(QuickSearchActivity.INSERT_TEXT_KEY);
+        final String sendFilePath = intent.getStringExtra(QuickSearchActivity.SEND_FILE_PATH_KEY);
+        if (!isQuickSearch()) {
+            if (intent.getBooleanExtra(QuickSearchActivity.IME_CLOSED_KEY, false)) {
+                requestHideSelf(0);
+            } else if (sendFilePath != null) {
+                mHandler.post(() -> commitQuickSearchFile(sendFilePath));
+            } else if (insertText != null) {
+                onTextInput(insertText);
+            }
+        } else {
+            if (sendFilePath != null) mPendingQuickSearchFilePath = sendFilePath;
+            if (insertText != null) mPendingQuickSearchText = insertText;
+        }
+    }
+
+    private void commitQuickSearchFile(final String filePath) {
+        final StorageAccess.ResolvedFileContent resolved = StorageAccess.INSTANCE.resolveFileContent(this, filePath);
+        if (resolved == null) {
+            Toast.makeText(this, R.string.quick_search_open_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final EditorInfo editorInfo = getCurrentInputEditorInfo();
+        final InputConnection ic = getCurrentInputConnection();
+        final InputContentInfoCompat contentInfo = new InputContentInfoCompat(
+                resolved.getUri(),
+                new ClipDescription(resolved.getDisplayName(), new String[]{ resolved.getMimeType() }),
+                null);
+        if (editorInfo != null && editorInfo.packageName != null) {
+            try {
+                grantUriPermission(editorInfo.packageName, resolved.getUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Exception ignored) { }
+        }
+        if (ic != null && editorInfo != null) {
+            try {
+                if (InputConnectionCompat.commitContent(
+                        ic, editorInfo, contentInfo, InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null)) {
+                    return;
+                }
+            } catch (Exception ignored) { }
+        }
+        if (resolved.getMimeType().startsWith("image/") && mClipboardHistoryManager != null) {
+            mClipboardHistoryManager.pasteWithoutChangingClips(contentInfo);
+            return;
+        }
+        final String targetPackage = editorInfo != null ? editorInfo.packageName : null;
+        if (StorageAccess.INSTANCE.shareLocalFileToPackage(this, filePath, targetPackage)) {
+            Toast.makeText(this, R.string.quick_search_direct_send_fallback, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, R.string.quick_search_open_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    public boolean isQuickSearch() {
+        return QuickSearchActivity.Companion.isQuickSearchEditor(getCurrentInputEditorInfo());
     }
 
     public void dumpDictionaryForDebug(final String dictName) {

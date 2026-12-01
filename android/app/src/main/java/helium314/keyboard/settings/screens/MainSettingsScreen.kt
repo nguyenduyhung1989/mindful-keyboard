@@ -89,6 +89,7 @@ fun MainSettingsScreen(
     onClickLayouts: () -> Unit,
     onClickDictionaries: () -> Unit,
     onClickNotes: () -> Unit,
+    onClickQuickSearch: () -> Unit = {},
     onClickTryKeyboard: () -> Unit,
     onClickBack: () -> Unit,
 ) {
@@ -192,6 +193,14 @@ fun MainSettingsScreen(
 
                 // Tiện ích
                 SettingsGroup(R.string.settings_group_tools, accent = 2, rows = listOf(
+                    {
+                        Preference(
+                            name = stringResource(R.string.quick_search_title),
+                            description = stringResource(R.string.quick_search_summary),
+                            onClick = onClickQuickSearch,
+                            icon = R.drawable.sym_keyboard_search_lxx
+                        ) { NextScreenIcon() }
+                    },
                     {
                         Preference(
                             name = stringResource(R.string.notes),
@@ -333,7 +342,7 @@ private fun PreviewScreen() {
     initPreview(LocalContext.current)
     Theme(previewDark) {
         Surface {
-            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

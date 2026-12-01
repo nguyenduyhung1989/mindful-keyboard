@@ -128,7 +128,7 @@ public final class KeyboardSwitcher {
             if (mKeyboardView != null)
                 mLatinIME.setInputView(onCreateInputView(displayContext, mIsHardwareAcceleratedDrawingEnabled));
         } else if (mCurrentInputView != null && mLatinIME.hasSuggestionStripView()
-                    == (Settings.getValues().mToolbarMode == ToolbarMode.HIDDEN || mLatinIME.isEmojiSearch())) {
+                    == (Settings.getValues().mToolbarMode == ToolbarMode.HIDDEN || mLatinIME.isEmojiSearch() || mLatinIME.isQuickSearch())) {
             mLatinIME.updateSuggestionStripView(mCurrentInputView);
         }
     }
@@ -492,6 +492,11 @@ public final class KeyboardSwitcher {
     /** Closes the keyboard and opens the settings screen with the given destination (see SettingsDestination). */
     public void launchSettings(final String destination) {
         mLatinIME.launchSettingsAt(destination);
+    }
+
+    /** Opens the in-keyboard Quick Search overlay above the keyboard. */
+    public void launchQuickSearch() {
+        mLatinIME.launchQuickSearch();
     }
 
     /** Applies a theme picked in the theme grid (see LatinIME#applyTheme). */

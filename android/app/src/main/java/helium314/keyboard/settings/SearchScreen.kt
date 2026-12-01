@@ -144,8 +144,9 @@ fun <T: Any?> SearchScreen(
     // keyboard in unexpected situations such as going back from another screen, which is rather annoying
     var searchText by remember { mutableStateOf(TextFieldValue()) }
     var showSearch by remember { mutableStateOf(false) }
-    // MindfulKey: large title that collapses when the content scrolls
-    val scrollBehavior = if (compactTitle) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // MindfulKey: top-level tabs and compact screens keep a pinned TopAppBar so pulling down never leaves a large gap
+    val useCompactBar = compactTitle || topLevel
+    val scrollBehavior = if (useCompactBar) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
     { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding).nestedScroll(scrollBehavior.nestedScrollConnection)) {
@@ -198,7 +199,7 @@ fun <T: Any?> SearchScreen(
                                     }
                                 }
                     }
-                    if (compactTitle)
+                    if (useCompactBar)
                         TopAppBar(
                             title = title,
                             windowInsets = WindowInsets(0),

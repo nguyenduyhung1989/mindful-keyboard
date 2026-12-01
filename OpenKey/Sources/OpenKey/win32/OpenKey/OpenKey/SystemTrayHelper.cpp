@@ -15,6 +15,7 @@ redistribute your new version, it MUST be open source.
 #include "AppDelegate.h"
 #include "MoodWatch.h"
 #include "Bell.h"
+#include "QuickSearch.h"
 
 #define WM_TRAYMESSAGE (WM_USER + 1)
 #define TRAY_ICONUID 100
@@ -25,6 +26,8 @@ redistribute your new version, it MUST be open source.
 #define POPUP_USE_MACRO 903
 #define POPUP_MOODWATCH 905
 #define POPUP_BELL_SETTINGS 906
+#define POPUP_QUICK_SEARCH_OPEN 907
+#define POPUP_QUICK_SEARCH_TOGGLE 908
 
 #define POPUP_TELEX 910
 #define POPUP_VNI 911
@@ -63,6 +66,8 @@ map<UINT, LPCTSTR> menuData = {
 	{POPUP_USE_MACRO, _T("Bật gõ tắt")},
 	{POPUP_MOODWATCH, _T("Bật nhắc tâm (cảm xúc)")},
 	{POPUP_BELL_SETTINGS, _T("Chuông tỉnh thức...")},
+	{POPUP_QUICK_SEARCH_OPEN, _T("Tìm nhanh (Alt + Space)...")},
+	{POPUP_QUICK_SEARCH_TOGGLE, _T("Bật tìm nhanh (Alt + Space)")},
 	{POPUP_TELEX, _T("Kiểu gõ Telex")},
 	{POPUP_VNI, _T("Kiểu gõ VNI")},
 	{POPUP_SIMPLE_TELEX, _T("Kiểu gõ Simple Telex")},
@@ -127,6 +132,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 				break;
 			case POPUP_BELL_SETTINGS:
 				Bell_ShowSettings(NULL);
+				break;
+			case POPUP_QUICK_SEARCH_OPEN:
+				QuickSearch_Show();
+				break;
+			case POPUP_QUICK_SEARCH_TOGGLE:
+				QuickSearch_ToggleEnabled();
 				break;
 			case POPUP_MACRO_TABLE:
 				AppDelegate::getInstance()->onMacroTable();
@@ -220,6 +231,8 @@ void SystemTrayHelper::createPopupMenu() {
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_USE_MACRO, menuData[POPUP_USE_MACRO]);
 	AppendMenu(popupMenu, MF_CHECKED, POPUP_MOODWATCH, menuData[POPUP_MOODWATCH]);
 	AppendMenu(popupMenu, MF_STRING, POPUP_BELL_SETTINGS, menuData[POPUP_BELL_SETTINGS]);
+	AppendMenu(popupMenu, MF_STRING, POPUP_QUICK_SEARCH_OPEN, menuData[POPUP_QUICK_SEARCH_OPEN]);
+	AppendMenu(popupMenu, MF_CHECKED, POPUP_QUICK_SEARCH_TOGGLE, menuData[POPUP_QUICK_SEARCH_TOGGLE]);
 	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
 	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_MACRO_TABLE, menuData[POPUP_MACRO_TABLE]);
 	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_CONVERT_TOOL, menuData[POPUP_CONVERT_TOOL]);
@@ -275,6 +288,7 @@ void SystemTrayHelper::updateData() {
 	MODIFY_MENU(popupMenu, POPUP_SMART_SWITCH, vUseSmartSwitchKey);
 	MODIFY_MENU(popupMenu, POPUP_USE_MACRO, vUseMacro);
 	MODIFY_MENU(popupMenu, POPUP_MOODWATCH, vMoodWatch);
+	MODIFY_MENU(popupMenu, POPUP_QUICK_SEARCH_TOGGLE, vQuickSearch);
 	MODIFY_MENU(popupMenu, POPUP_TELEX, vInputType == 0);
 	MODIFY_MENU(popupMenu, POPUP_VNI, vInputType == 1);
 	MODIFY_MENU(popupMenu, POPUP_SIMPLE_TELEX, vInputType == 2);

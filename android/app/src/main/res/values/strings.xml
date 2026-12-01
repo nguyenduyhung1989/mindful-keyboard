@@ -384,6 +384,7 @@
     <string name="copy" tools:keep="@string/copy" translatable="false">@android:string/copy</string>
     <string name="cut" tools:keep="@string/cut" translatable="false">@android:string/cut</string>
     <string name="clipboard" tools:keep="@string/clipboard">Clipboard</string>
+    <string name="quick_search" tools:keep="@string/quick_search">Quick search</string>
     <string name="clear_clipboard" tools:keep="@string/clear_clipboard">Clear clipboard</string>
     <string name="voice" tools:keep="@string/voice">Voice input</string>
     <string name="numpad" tools:keep="@string/numpad" translatable="false">@string/layout_numpad</string>
@@ -1622,4 +1623,55 @@ New dictionary:
     <string name="top_mode_adjust_height">Adjust height</string>
     <string name="top_mode_back_to_normal">Back to normal mode</string>
     <string name="top_mode_done">Done</string>
+
+    <!-- Quick Search & Everything Bridge -->
+    <string name="quick_search_title">Quick Search</string>
+    <string name="quick_search_summary">Search phone files, apps, contacts, notes, shortcuts, clipboard and PC</string>
+    <string name="quick_search_hint">Search… (f: a: ct: n: m: cb: pc: ext:pdf)</string>
+    <string name="quick_search_filter_all">All</string>
+    <string name="quick_search_filter_notes">Notes</string>
+    <string name="quick_search_filter_macros">Shortcuts</string>
+    <string name="quick_search_filter_clipboard">Clipboard</string>
+    <string name="quick_search_filter_mood">Mood</string>
+    <string name="quick_search_filter_files">Files</string>
+    <string name="quick_search_filter_apps">Apps</string>
+    <string name="quick_search_filter_contacts">Contacts</string>
+    <string name="quick_search_filter_pc">Everything PC</string>
+    <string name="quick_search_storage_banner_title">Allow storage access to search all files on phone (PDF, Word, images…)</string>
+    <string name="quick_search_storage_grant_button">Grant access</string>
+    <string name="quick_search_contacts_permission_hint">Allow Contacts access to search names and phone numbers.</string>
+    <string name="quick_search_contacts_grant_button">Allow Contacts</string>
+    <string name="quick_search_reindex">Re-index phone files</string>
+    <string name="quick_search_reindex_done">Indexed %1$d items on phone</string>
+    <string name="quick_search_files_indexed_status">Indexed %1$d files &amp; folders on device</string>
+    <string name="quick_search_files_indexed_empty">No matching files among %1$d indexed items.</string>
+    <string name="quick_search_empty">No matching results.</string>
+    <string name="quick_search_copied">Copied to clipboard</string>
+    <string name="quick_search_send_file">Send file</string>
+    <string name="quick_search_direct_send_fallback">This app blocks direct file paste from keyboard — opening send screen</string>
+    <string name="quick_search_open_failed">Could not open file</string>
+    <string name="quick_search_clipboard_pinned">Pinned</string>
+    <string name="quick_search_mood_typing">Typing</string>
+    <string name="quick_search_mood_checkin">Check-in</string>
+    <string name="quick_search_mood_intensity">Level %1$d/3</string>
+    <string name="quick_search_files_permission_hint">Storage access is restricted on this device; only shared media visible to the app is shown.</string>
+    <string name="quick_search_files_empty_hint">No matching files found in MediaStore.</string>
+    <string name="quick_search_pc_disabled">Everything PC Bridge is turned off. Tap the PC icon to configure your LAN or Tailscale Everything HTTP Server.</string>
+    <string name="quick_search_pc_no_url">Everything PC URL is not configured yet.</string>
+    <string name="quick_search_pc_invalid_url">Everything URL must start with http:// or https://</string>
+    <string name="quick_search_pc_auth_failed">Authentication failed (HTTP 401). Check Everything username and password.</string>
+    <string name="quick_search_pc_http_error">Everything server returned HTTP %1$d.</string>
+    <string name="quick_search_pc_offline">Cannot reach Everything PC server (%1$s).</string>
+    <string name="quick_search_pc_cleartext_blocked">Cleartext HTTP was blocked by the OS. Use https:// or enable cleartext LAN access.</string>
+    <string name="quick_search_pc_config_title">Everything PC Bridge</string>
+    <string name="quick_search_pc_enable">Enable Everything PC search</string>
+    <string name="quick_search_pc_url_label">Server URL</string>
+    <string name="quick_search_pc_url_hint">http://192.168.1.10:8080 or https://my-pc.ts.net</string>
+    <string name="quick_search_pc_user_label">Username (optional)</string>
+    <string name="quick_search_pc_pass_label">Password (optional)</string>
+    <string name="quick_search_pc_test">Test connection</string>
+    <string name="quick_search_pc_testing">Testing…</string>
+    <string name="quick_search_pc_test_ok">Connected! Indexed sample returned %1$d total matches.</string>
+    <string name="quick_search_pc_privacy_note">Opt-in only. Queries are sent directly to your configured Everything HTTP Server only when enabled.</string>
+    <string name="quick_search_tap_to_insert">Tap to insert • %1$s</string>
 </resources>

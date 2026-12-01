@@ -23,7 +23,7 @@ class SettingsTabsTest {
         val subScreens = listOf(
             SettingsDestination.About, SettingsDestination.TryKeyboard, SettingsDestination.TextCorrection,
             SettingsDestination.Preferences, SettingsDestination.VietnameseMacros, SettingsDestination.SyncLearnedWords,
-            SettingsDestination.MoodJournal, SettingsDestination.Notes, SettingsDestination.ThemeCreator,
+            SettingsDestination.MoodJournal, SettingsDestination.Notes, SettingsDestination.QuickSearch, SettingsDestination.ThemeCreator,
             SettingsDestination.ThemeCreatorEdit + "{id}", SettingsDestination.NotesAdd, SettingsDestination.Toolbar,
             SettingsDestination.GestureTyping, SettingsDestination.DataGathering, SettingsDestination.DataReview,
             SettingsDestination.Advanced, SettingsDestination.Debug, SettingsDestination.Appearance,

@@ -35,6 +35,16 @@
             style="@style/PanelTab"
             android:text="@string/vietnamese_macro_title" />
 
+        <ImageButton
+            android:id="@+id/panel_quick_search"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/quick_search_title"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/sym_keyboard_search_lxx" />
+
     </LinearLayout>
 
     <FrameLayout

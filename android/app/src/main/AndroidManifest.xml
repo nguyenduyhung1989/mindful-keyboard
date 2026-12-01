@@ -8,8 +8,9 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Network: only used by the sync of learned words (latin.sync), only after the user turned it on, and only to
-         send the learned words to the hidden app folder of the user's own Google Drive. Nothing typed goes anywhere else. -->
+    <!-- Network: used by learned-words sync (Google Drive) and the opt-in LAN/Tailscale Everything PC Bridge.
+         usesCleartextTraffic is enabled strictly for the opt-in local Everything HTTP Server (http:// on LAN/Tailscale IP);
+         no other component in MindfulKey makes cleartext HTTP requests. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.READ_USER_DICTIONARY" />
@@ -17,6 +18,8 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
 
     <application android:label="@string/english_ime_name"
             android:name="helium314.keyboard.latin.App"
@@ -24,6 +27,8 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:allowBackup="false"
+            android:usesCleartextTraffic="true"
+            android:requestLegacyExternalStorage="true"
             android:defaultToDeviceProtectedStorage="true"
             android:directBootAware="true"
             android:enableOnBackInvokedCallback="true"
@@ -94,6 +99,27 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             android:theme="@style/TransparentActivityTheme" android:excludeFromRecents="true" android:noHistory="true"
             android:windowSoftInputMode="adjustResize|stateAlwaysVisible" android:configChanges="orientation|screenSize"/>
 
+        <activity android:name="helium314.keyboard.latin.search.android.QuickSearchActivity" android:exported="false"
+            android:theme="@style/platformActivityTheme" android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize|stateVisible" android:configChanges="orientation|screenSize"/>
+
+        <activity
+            android:name="helium314.keyboard.latin.search.android.QuickSearchLauncherActivity"
+            android:label="@string/quick_search_title"
+            android:icon="@mipmap/ic_launcher_quick_search"
+            android:roundIcon="@mipmap/ic_launcher_quick_search"
+            android:theme="@style/platformActivityTheme"
+            android:taskAffinity="${applicationId}.quicksearch"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize|stateVisible"
+            android:configChanges="orientation|screenSize"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <!-- Broadcast receivers -->
         <receiver android:name="SystemBroadcastReceiver"
                 android:exported="true">
@@ -132,6 +158,17 @@ SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/gesture_data_path"/>
+        </provider>
+
+        <!-- for opening indexed local files safely from Quick Search -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.quicksearch.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/quick_search_file_paths" />
         </provider>
     </application>
 

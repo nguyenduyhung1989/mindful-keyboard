@@ -13,6 +13,7 @@ redistribute your new version, it MUST be open source.
 -----------------------------------------------------------*/
 #include "stdafx.h"
 #include "AppDelegate.h"
+#include "QuickSearch.h"
 
 #pragma comment(lib, "imm32")
 #define IMC_GETOPENSTATUS 0x0005
@@ -131,6 +132,7 @@ void OpenKeyInit() {
 	{ extern int vMoodWatch; APP_GET_DATA(vMoodWatch, 1); }
 	{ extern void MoodWatch_Init(); MoodWatch_Init(); }
 	{ extern void Bell_Init(); Bell_Init(); }
+	QuickSearch_Init(GetModuleHandle(NULL));
 
 	//pre-create back key
 	backspaceEvent[0].type = INPUT_KEYBOARD;
@@ -520,6 +522,31 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 	if (!_isFlagKey && wParam != WM_KEYUP && wParam != WM_SYSKEYUP)
 		_keycode = (Uint16)keyboardData->vkCode;
 
+	//[MINDFUL] Alt + Space -> bật/tắt Quick Search (Everything 1.5)
+	if ((wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) && !_isFlagKey &&
+		vQuickSearch && _keycode == VK_SPACE &&
+		(_flag & MASK_ALT) && !(_flag & MASK_CONTROL) && !(_flag & MASK_WIN) && !(_flag & MASK_SHIFT)) {
+		startNewSession();
+		QuickSearch_Toggle();
+		_hasJustUsedHotKey = true;
+		_lastFlag = 0;
+		_keycode = 0;
+		return -1;
+	}
+
+	//[MINDFUL] Khi thanh Quick Search đang mở: cho phím điều hướng và phím tắt Ctrl/Alt đi thẳng qua Edit control
+	if (QuickSearch_IsActive() && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) && !_isFlagKey) {
+		if (_keycode == VK_UP || _keycode == VK_DOWN || _keycode == VK_RETURN ||
+			_keycode == VK_ESCAPE || _keycode == VK_PRIOR || _keycode == VK_NEXT || _keycode == VK_TAB ||
+			(_flag & MASK_CONTROL) || (_flag & MASK_ALT)) {
+			startNewSession();
+			if ((_flag & MASK_CONTROL) || (_flag & MASK_ALT)) {
+				_hasJustUsedHotKey = true;
+			}
+			return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
+		}
+	}
+
 	//switch language shortcut; convert hotkey
 	if ((wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN) && !_isFlagKey && _keycode != 0) {
 		if (GET_SWITCH_KEY(vSwitchKeyStatus) != _keycode && GET_SWITCH_KEY(convertToolHotKey) != _keycode) {
@@ -677,6 +704,10 @@ LRESULT CALLBACK mouseHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 }
 
 VOID CALLBACK winEventProcCallback(HWINEVENTHOOK hWinEventHook, DWORD dwEvent, HWND hwnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime) {
+	if (QuickSearch_IsActive()) {
+		startNewSession();
+		return;
+	}
 	//smart switch key
 	if (vUseSmartSwitchKey || vRememberCode) {
 		string& exe = OpenKeyHelper::getFrontMostAppExecuteName();

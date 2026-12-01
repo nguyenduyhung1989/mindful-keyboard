@@ -304,6 +304,7 @@
     <string name="panel_open_shortcuts">Quản lý gõ tắt</string>
     <!-- built-in themes ("My themes" and the theme grid on the keyboard) -->
     <string name="theme" tools:keep="@string/theme">Chủ đề</string>
+    <string name="quick_search" tools:keep="@string/quick_search">Tìm nhanh</string>
     <string name="my_themes_title">Chủ đề của tôi</string>
     <string name="my_themes_summary">Chọn chủ đề có sẵn, hoặc gắn sao các chủ đề bạn thích</string>
     <string name="theme_name_auto" tools:keep="@string/theme_name_auto">Tự động</string>
@@ -783,4 +784,55 @@
     <string name="top_mode_adjust_height">Chỉnh độ cao</string>
     <string name="top_mode_back_to_normal">Về chế độ thường</string>
     <string name="top_mode_done">Xong</string>
+
+    <!-- Quick Search & Everything Bridge -->
+    <string name="quick_search_title">Tìm nhanh</string>
+    <string name="quick_search_summary">Tìm toàn bộ tệp máy, ứng dụng, danh bạ, ghi chú, gõ tắt, clipboard và PC</string>
+    <string name="quick_search_hint">Tìm… (f: a: ct: n: m: cb: pc: ext:pdf)</string>
+    <string name="quick_search_filter_all">Tất cả</string>
+    <string name="quick_search_filter_notes">Ghi chú</string>
+    <string name="quick_search_filter_macros">Gõ tắt</string>
+    <string name="quick_search_filter_clipboard">Clipboard</string>
+    <string name="quick_search_filter_mood">Cảm xúc</string>
+    <string name="quick_search_filter_files">Tệp máy</string>
+    <string name="quick_search_filter_apps">Ứng dụng</string>
+    <string name="quick_search_filter_contacts">Danh bạ</string>
+    <string name="quick_search_filter_pc">Everything PC</string>
+    <string name="quick_search_storage_banner_title">Cấp quyền đọc bộ nhớ để tìm toàn bộ file trên máy (PDF, Word, ảnh, tài liệu…)</string>
+    <string name="quick_search_storage_grant_button">Cấp quyền</string>
+    <string name="quick_search_contacts_permission_hint">Cấp quyền Danh bạ để tìm tên và số điện thoại.</string>
+    <string name="quick_search_contacts_grant_button">Cấp quyền Danh bạ</string>
+    <string name="quick_search_reindex">Lập chỉ mục lại tệp máy</string>
+    <string name="quick_search_reindex_done">Đã lập chỉ mục %1$d mục trên điện thoại</string>
+    <string name="quick_search_files_indexed_status">Đã lập chỉ mục %1$d tệp &amp; thư mục trên máy</string>
+    <string name="quick_search_files_indexed_empty">Không thấy tệp khớp trong %1$d mục đã lập chỉ mục.</string>
+    <string name="quick_search_empty">Không có kết quả phù hợp.</string>
+    <string name="quick_search_copied">Đã sao chép</string>
+    <string name="quick_search_send_file">Gửi tệp</string>
+    <string name="quick_search_direct_send_fallback">App này không cho bàn phím chèn thẳng tệp — đang chuyển sang màn gửi trong app</string>
+    <string name="quick_search_open_failed">Không mở được tệp</string>
+    <string name="quick_search_clipboard_pinned">Đã ghim</string>
+    <string name="quick_search_mood_typing">Khi gõ</string>
+    <string name="quick_search_mood_checkin">Hỏi thăm</string>
+    <string name="quick_search_mood_intensity">Mức %1$d/3</string>
+    <string name="quick_search_files_permission_hint">Quyền truy cập bộ nhớ đang bị hạn chế trên máy; chỉ hiển thị các tệp phương tiện mà hệ thống cho phép.</string>
+    <string name="quick_search_files_empty_hint">Không tìm thấy tệp phù hợp trong MediaStore.</string>
+    <string name="quick_search_pc_disabled">Everything PC Bridge đang tắt. Bấm biểu tượng PC để cấu hình máy chủ Everything HTTP qua LAN hoặc Tailscale.</string>
+    <string name="quick_search_pc_no_url">Chưa nhập địa chỉ máy chủ Everything PC.</string>
+    <string name="quick_search_pc_invalid_url">Địa chỉ Everything phải bắt đầu bằng http:// hoặc https://</string>
+    <string name="quick_search_pc_auth_failed">Sai tài khoản hoặc mật khẩu (HTTP 401).</string>
+    <string name="quick_search_pc_http_error">Máy chủ Everything trả về mã lỗi HTTP %1$d.</string>
+    <string name="quick_search_pc_offline">Không kết nối được máy chủ Everything PC (%1$s).</string>
+    <string name="quick_search_pc_cleartext_blocked">Hệ điều hành chặn HTTP không mã hóa. Hãy dùng https:// hoặc bật quyền LAN cleartext.</string>
+    <string name="quick_search_pc_config_title">Cấu hình Everything PC</string>
+    <string name="quick_search_pc_enable">Bật tìm kiếm Everything PC</string>
+    <string name="quick_search_pc_url_label">Địa chỉ máy chủ</string>
+    <string name="quick_search_pc_url_hint">http://192.168.1.10:8080 hoặc https://my-pc.ts.net</string>
+    <string name="quick_search_pc_user_label">Tên đăng nhập (không bắt buộc)</string>
+    <string name="quick_search_pc_pass_label">Mật khẩu (không bắt buộc)</string>
+    <string name="quick_search_pc_test">Kiểm tra kết nối</string>
+    <string name="quick_search_pc_testing">Đang kiểm tra…</string>
+    <string name="quick_search_pc_test_ok">Kết nối thành công! Tổng cộng %1$d mục khớp thử nghiệm.</string>
+    <string name="quick_search_pc_privacy_note">Tùy chọn bật tay. Truy vấn chỉ gửi trực tiếp tới máy chủ Everything bạn cấu hình khi bạn bật tính năng này.</string>
+    <string name="quick_search_tap_to_insert">Chạm để chèn • %1$s</string>
 </resources>

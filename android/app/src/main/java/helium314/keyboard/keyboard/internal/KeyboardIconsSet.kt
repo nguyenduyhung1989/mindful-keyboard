@@ -130,6 +130,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_holo
                     ToolbarKey.NOTES -> R.drawable.sym_keyboard_notes
                     ToolbarKey.THEME -> R.drawable.sym_keyboard_theme
+                    ToolbarKey.QUICK_SEARCH -> R.drawable.sym_keyboard_search_holo
                     ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_holo
                     ToolbarKey.DPAD -> R.drawable.ic_dpad
                     ToolbarKey.UNDO -> R.drawable.ic_undo
@@ -197,6 +198,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_lxx
                     ToolbarKey.NOTES -> R.drawable.sym_keyboard_notes
                     ToolbarKey.THEME -> R.drawable.sym_keyboard_theme
+                    ToolbarKey.QUICK_SEARCH -> R.drawable.sym_keyboard_search_lxx
                     ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_lxx
                     ToolbarKey.DPAD -> R.drawable.ic_dpad
                     ToolbarKey.UNDO -> R.drawable.ic_undo
@@ -264,6 +266,7 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.CLIPBOARD -> R.drawable.sym_keyboard_clipboard_rounded
                     ToolbarKey.NOTES -> R.drawable.sym_keyboard_notes
                     ToolbarKey.THEME -> R.drawable.sym_keyboard_theme
+                    ToolbarKey.QUICK_SEARCH -> R.drawable.sym_keyboard_search_rounded
                     ToolbarKey.NUMPAD -> R.drawable.sym_keyboard_numpad_key_lxx
                     ToolbarKey.DPAD -> R.drawable.ic_dpad_rounded
                     ToolbarKey.UNDO -> R.drawable.ic_undo_rounded
