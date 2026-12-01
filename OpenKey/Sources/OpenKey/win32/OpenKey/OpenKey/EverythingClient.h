@@ -60,10 +60,11 @@ enum class EverythingSearchStatus {
 
 struct EverythingSearchResponse {
     EverythingSearchStatus status = EverythingSearchStatus::NotRunning;
-    std::wstring instanceName; // "" = default instance, "1.5a", ...
+    std::wstring instanceName; // "" = default instance, "1.5a", "MindfulKey", ...
     uint64_t totalCount = 0;
     uint32_t elapsedMs = 0;
     bool isDuplicateMode = false;
+    bool needsRefresh = false;
     std::vector<EverythingResultItem> items;
     std::wstring errorText;
 };
@@ -92,7 +93,10 @@ public:
     // Đóng kết nối IPC hiện tại.
     void Disconnect();
 
-    // Thử mở Everything.exe từ các đường dẫn cài đặt phổ biến trên Windows.
+    // Thử mở Everything.exe đóng kèm (instance MindfulKey) không hiện cửa sổ.
+    static bool TryLaunchBundledEverything();
+
+    // Thử mở Everything.exe đóng kèm hoặc từ các đường dẫn cài đặt phổ biến trên Windows.
     static bool TryLaunchEverything();
 
 private:

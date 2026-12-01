@@ -9,6 +9,7 @@
 #include "third_party/everything_sdk3/include/Everything3.h"
 
 #include <cwctype>
+#include <shlobj.h>
 #include <shellapi.h>
 
 struct EverythingClient::Impl {
@@ -204,12 +205,28 @@ void EverythingClient::Disconnect() {
     }
 }
 
+static bool ShouldIgnoreSystemEverything() {
+    wchar_t buf[16] = {};
+    DWORD len = GetEnvironmentVariableW(L"MINDFULKEY_IGNORE_SYSTEM_EVERYTHING", buf, 16);
+    return len > 0 && buf[0] == L'1';
+}
+
 bool EverythingClient::EnsureConnected() {
     if (impl_->client) {
         return true;
     }
 
-    const wchar_t* candidates[] = { nullptr, L"1.5a", L"1.5b" };
+    if (ShouldIgnoreSystemEverything()) {
+        EVERYTHING3_CLIENT* c = Everything3_ConnectW(L"MindfulKey");
+        if (c) {
+            impl_->client = c;
+            impl_->instanceName = L"MindfulKey";
+            return true;
+        }
+        return false;
+    }
+
+    const wchar_t* candidates[] = { nullptr, L"1.5a", L"1.5b", L"MindfulKey" };
     for (const wchar_t* inst : candidates) {
         EVERYTHING3_CLIENT* c = Everything3_ConnectW(inst);
         if (c) {
@@ -532,7 +549,157 @@ bool EverythingClient::IncrementRunCount(const std::wstring& fullPath) {
     return newCount > 0;
 }
 
+static bool FileExistsNonDir(const std::wstring& path) {
+    DWORD attr = GetFileAttributesW(path.c_str());
+    return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+static void EnsureDirTree(const std::wstring& dir) {
+    if (dir.empty()) return;
+    SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
+}
+
+static std::wstring GetExeDirectory() {
+    wchar_t modulePath[MAX_PATH * 2] = {};
+    DWORD len = GetModuleFileNameW(nullptr, modulePath, static_cast<DWORD>(sizeof(modulePath) / sizeof(modulePath[0])));
+    if (len == 0) return L"";
+    std::wstring path(modulePath, len);
+    size_t slash = path.find_last_of(L"\\/");
+    return (slash == std::wstring::npos) ? L"" : path.substr(0, slash);
+}
+
+static bool IsBundledEverythingServiceReady() {
+    if (IsUserAnAdmin()) return true;
+    SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
+    if (!scm) return false;
+    SC_HANDLE svc = OpenServiceW(scm, L"Everything (MindfulKey)", SERVICE_QUERY_STATUS);
+    bool ready = false;
+    if (svc) {
+        SERVICE_STATUS status = {};
+        if (QueryServiceStatus(svc, &status)) {
+            ready = (status.dwCurrentState == SERVICE_RUNNING || status.dwCurrentState == SERVICE_START_PENDING);
+        } else {
+            ready = true;
+        }
+        CloseServiceHandle(svc);
+    }
+    CloseServiceHandle(scm);
+    return ready;
+}
+
+static void EnsureBundledEverythingConfig(const std::wstring& bundledExeDir, const std::wstring& dataDir, const std::wstring& iniPath) {
+    if (FileExistsNonDir(iniPath)) return;
+
+    std::wstring templateIni = JoinPath(bundledExeDir, L"Everything.ini");
+    if (FileExistsNonDir(templateIni)) {
+        if (CopyFileW(templateIni.c_str(), iniPath.c_str(), TRUE)) {
+            return;
+        }
+    }
+
+    HANDLE f = CreateFileW(iniPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    const char kDefaultIni[] =
+        "; Everything\r\n"
+        "[Everything]\r\n"
+        "app_data=0\r\n"
+        "run_as_admin=0\r\n"
+        "index_as_admin=0\r\n"
+        "allow_ipc=1\r\n"
+        "allow_ipc_pipe=1\r\n"
+        "allow_everything_service=1\r\n"
+        "show_tray_icon=0\r\n"
+        "check_for_updates_on_startup=0\r\n"
+        "start_menu_shortcuts=0\r\n"
+        "desktop_shortcut=0\r\n"
+        "quick_launch_shortcut=0\r\n"
+        "auto_include_fixed_volumes=1\r\n"
+        "index_recent_changes=1\r\n";
+    DWORD written = 0;
+    WriteFile(f, kDefaultIni, static_cast<DWORD>(sizeof(kDefaultIni) - 1), &written, nullptr);
+    CloseHandle(f);
+    (void)dataDir;
+}
+
+bool EverythingClient::TryLaunchBundledEverything() {
+    static volatile LONG64 s_lastAttemptMs = 0;
+    ULONGLONG now = GetTickCount64();
+    LONGLONG prev = InterlockedCompareExchange64(&s_lastAttemptMs, 0, 0);
+    if (prev != 0 && now >= static_cast<ULONGLONG>(prev) && (now - static_cast<ULONGLONG>(prev)) < 15000ULL) {
+        return false;
+    }
+
+    if (!IsBundledEverythingServiceReady()) {
+        return false;
+    }
+
+    std::wstring exeDir = GetExeDirectory();
+    if (exeDir.empty()) return false;
+
+    std::wstring subDir = JoinPath(exeDir, L"everything");
+    std::wstring bundledExe = JoinPath(subDir, L"Everything.exe");
+    std::wstring bundledDir = subDir;
+    if (!FileExistsNonDir(bundledExe)) {
+        bundledExe = JoinPath(exeDir, L"Everything.exe");
+        bundledDir = exeDir;
+        if (!FileExistsNonDir(bundledExe)) {
+            return false;
+        }
+    }
+
+    if (InterlockedCompareExchange64(&s_lastAttemptMs, static_cast<LONGLONG>(now), prev) != prev) {
+        return false;
+    }
+
+    wchar_t localAppData[MAX_PATH] = {};
+    std::wstring dataDir;
+    if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, localAppData))) {
+        dataDir = JoinPath(JoinPath(localAppData, L"MindfulKey"), L"everything");
+    } else {
+        dataDir = JoinPath(bundledDir, L"data");
+    }
+    EnsureDirTree(dataDir);
+
+    std::wstring iniPath = JoinPath(dataDir, L"Everything-MindfulKey.ini");
+    std::wstring dbPath = JoinPath(dataDir, L"Everything-MindfulKey.db");
+    EnsureBundledEverythingConfig(bundledDir, dataDir, iniPath);
+
+    std::wstring cmdLine =
+        L"\"" + bundledExe + L"\" -instance MindfulKey -no-app-data -startup -no-tray-icon"
+        L" -config \"" + iniPath + L"\" -db \"" + dbPath + L"\"";
+    std::vector<wchar_t> cmdBuf(cmdLine.begin(), cmdLine.end());
+    cmdBuf.push_back(L'\0');
+
+    STARTUPINFOW si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    BOOL ok = CreateProcessW(
+        bundledExe.c_str(),
+        cmdBuf.data(),
+        nullptr,
+        nullptr,
+        FALSE,
+        CREATE_NO_WINDOW,
+        nullptr,
+        dataDir.c_str(),
+        &si,
+        &pi);
+    if (!ok) {
+        return false;
+    }
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return true;
+}
+
 bool EverythingClient::TryLaunchEverything() {
+    if (TryLaunchBundledEverything()) {
+        return true;
+    }
+    if (ShouldIgnoreSystemEverything()) {
+        return false;
+    }
+
     const wchar_t* paths[] = {
         L"C:\\Program Files\\Everything\\Everything.exe",
         L"C:\\Program Files\\Everything 1.5a\\Everything64.exe",
@@ -541,8 +708,7 @@ bool EverythingClient::TryLaunchEverything() {
     };
 
     for (const wchar_t* p : paths) {
-        DWORD attr = GetFileAttributesW(p);
-        if (attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY)) {
+        if (FileExistsNonDir(p)) {
             HINSTANCE h = ShellExecuteW(NULL, L"open", p, L"-startup", NULL, SW_SHOWNORMAL);
             if ((INT_PTR)h > 32) {
                 return true;

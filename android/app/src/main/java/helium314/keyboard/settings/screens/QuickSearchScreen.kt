@@ -82,6 +82,7 @@ import helium314.keyboard.latin.search.android.EverythingBridgeConfig
 import helium314.keyboard.latin.search.android.LocalFileIndexer
 import helium314.keyboard.latin.search.android.MindfulSearchEngine
 import helium314.keyboard.latin.search.android.MindfulSearchResponse
+import helium314.keyboard.latin.search.android.QuickSearchFilePreview
 import helium314.keyboard.latin.search.android.StorageAccess
 import helium314.keyboard.latin.search.core.SearchResultItem
 import helium314.keyboard.latin.search.core.SearchSource
@@ -125,6 +126,7 @@ fun QuickSearchScreen(
     var isSearching by remember { mutableStateOf(false) }
     var response by remember { mutableStateOf<MindfulSearchResponse?>(null) }
     var showPcConfigDialog by rememberSaveable { mutableStateOf(false) }
+    var previewItem by remember { mutableStateOf<SearchResultItem?>(null) }
     var hasStorageAccess by remember { mutableStateOf(StorageAccess.hasFullStorageAccess(context)) }
     var hasContactsAccess by remember { mutableStateOf(StorageAccess.hasContactsPermission(context)) }
 
@@ -391,7 +393,15 @@ fun QuickSearchScreen(
                     items(items, key = { it.id }) { item ->
                         QuickSearchResultCard(
                             item = item,
-                            onTap = { handleResultTap(context, item) },
+                            onTap = {
+                                if (item.source == SearchSource.FILES && !item.isFolder && !item.uriOrPath.isNullOrBlank()) {
+                                    focusManager.clearFocus(force = true)
+                                    keyboardController?.hide()
+                                    previewItem = item
+                                } else {
+                                    handleResultTap(context, item)
+                                }
+                            },
                             onCopy = {
                                 val text = item.insertText ?: item.uriOrPath ?: item.title
                                 copyToClipboard(context, text)
@@ -421,6 +431,20 @@ fun QuickSearchScreen(
         }
     }
 
+    previewItem?.let { item ->
+        QuickSearchFilePreview(
+            item = item,
+            onDismiss = { previewItem = null },
+            onOpen = {
+                val path = item.uriOrPath
+                if (path != null && StorageAccess.openLocalFile(context, path)) {
+                    previewItem = null
+                } else {
+                    Toast.makeText(context, R.string.quick_search_open_failed, Toast.LENGTH_SHORT).show()
+                }
+            },
+        )
+    }
     if (showPcConfigDialog) {
         EverythingBridgeConfigDialog(
             engine = engine,

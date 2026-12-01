@@ -16,179 +16,569 @@ redistribute your new version, it MUST be open source.
 #include "MoodWatch.h"
 #include "Bell.h"
 #include "QuickSearch.h"
+#include <algorithm>
+#include <vector>
 
 #define WM_TRAYMESSAGE (WM_USER + 1)
 #define TRAY_ICONUID 100
 
-#define POPUP_VIET_ON_OFF 900
-#define POPUP_SPELLING 901
-#define POPUP_SMART_SWITCH 902
-#define POPUP_USE_MACRO 903
-#define POPUP_MOODWATCH 905
-#define POPUP_BELL_SETTINGS 906
-#define POPUP_QUICK_SEARCH_OPEN 907
-#define POPUP_QUICK_SEARCH_TOGGLE 908
+namespace {
 
-#define POPUP_TELEX 910
-#define POPUP_VNI 911
-#define POPUP_SIMPLE_TELEX 912
+constexpr wchar_t kFlyoutWndClass[] = L"MindfulKeyTrayFlyoutWnd";
 
-#define POPUP_UNICODE 930
-#define POPUP_TCVN3 931
-#define POPUP_VNI_WINDOWS 932
-#define POPUP_UNICODE_COMPOUND 933
-#define POPUP_VN_LOCALE_1258 934
-
-#define POPUP_CONVERT_TOOL 980
-#define POPUP_QUICK_CONVERT 981
-
-#define POPUP_MACRO_TABLE 990
-
-#define POPUP_CONTROL_PANEL 1000
-#define POPUP_ABOUT_OPENKEY 1010
-#define POPUP_OPENKEY_EXIT 2000
-
-#define MODIFY_MENU(MENU, COMMAND, DATA) ModifyMenu(MENU, COMMAND, \
-											MF_BYCOMMAND | (DATA ? MF_CHECKED : MF_UNCHECKED), \
-											COMMAND, \
-											menuData[COMMAND]);
-
-static HMENU popupMenu;
-//static HMENU menuInputType;
-static HMENU otherCode;
-
-static NOTIFYICONDATA nid;
-
-map<UINT, LPCTSTR> menuData = {
-	{POPUP_VIET_ON_OFF, _T("Bật Tiếng Việt")},
-	{POPUP_SPELLING, _T("Bật kiểm tra chính tả")},
-	{POPUP_SMART_SWITCH, _T("Bật loại trừ ứng dụng thông minh")},
-	{POPUP_USE_MACRO, _T("Bật gõ tắt")},
-	{POPUP_MOODWATCH, _T("Bật nhắc tâm (cảm xúc)")},
-	{POPUP_BELL_SETTINGS, _T("Chuông tỉnh thức...")},
-	{POPUP_QUICK_SEARCH_OPEN, _T("Tìm nhanh (Alt + Space)...")},
-	{POPUP_QUICK_SEARCH_TOGGLE, _T("Bật tìm nhanh (Alt + Space)")},
-	{POPUP_TELEX, _T("Kiểu gõ Telex")},
-	{POPUP_VNI, _T("Kiểu gõ VNI")},
-	{POPUP_SIMPLE_TELEX, _T("Kiểu gõ Simple Telex")},
-	{POPUP_UNICODE, _T("Unicode dựng sẵn")},
-	{POPUP_TCVN3, _T("TCVN3 (ABC)")},
-	{POPUP_VNI_WINDOWS, _T("VNI Windows")},
-	{POPUP_UNICODE_COMPOUND, _T("Unicode tổ hợp")},
-	{POPUP_VN_LOCALE_1258, _T("Vietnamese locale CP 1258")},
-	{POPUP_CONVERT_TOOL, _T("Công cụ chuyển mã...")},
-	{POPUP_QUICK_CONVERT, _T("Chuyển mã nhanh")},
-	{POPUP_MACRO_TABLE, _T("Cấu hình gõ tắt...")},
-	{POPUP_CONTROL_PANEL, _T("Bảng điều khiển...")},
-	{POPUP_ABOUT_OPENKEY, _T("Giới thiệu OpenKey")},
-	{POPUP_OPENKEY_EXIT, _T("Thoát")},
+enum FlyoutId {
+	FO_NONE = 0,
+	FO_LANG,
+	FO_OPEN_QS,
+	FO_IN_TELEX,
+	FO_IN_VNI,
+	FO_IN_SIMPLE,
+	FO_CD_UNICODE,
+	FO_CD_TCVN3,
+	FO_CD_VNIWIN,
+	FO_CD_COMPOUND,
+	FO_OPT_QS,
+	FO_OPT_MOOD,
+	FO_OPT_SPELLING,
+	FO_OPT_MACRO,
+	FO_OPT_SMART,
+	FO_ACT_BELL,
+	FO_ACT_MACRO,
+	FO_ACT_CONVERT,
+	FO_ACT_CONTROL,
+	FO_ACT_EXIT
 };
 
+struct FlyoutHit {
+	int id = FO_NONE;
+	RECT rect = {};
+};
+
+struct FlyoutPalette {
+	bool isDark = false;
+	COLORREF bg;
+	COLORREF card;
+	COLORREF border;
+	COLORREF divider;
+	COLORREF accent;
+	COLORREF accentHover;
+	COLORREF accentText;
+	COLORREF pillBg;
+	COLORREF pillHover;
+	COLORREF toggleOff;
+	COLORREF textPrimary;
+	COLORREF textSecondary;
+	COLORREF danger;
+	COLORREF dangerBg;
+};
+
+static NOTIFYICONDATA nid = {};
+static HINSTANCE g_ins = nullptr;
+static int g_recreateCount = 0;
+
+static HWND g_flyoutHwnd = nullptr;
+static DWORD g_flyoutDpi = 96;
+static int g_flyoutHover = FO_NONE;
+static FlyoutPalette g_foPal;
+static std::vector<FlyoutHit> g_foHits;
+static HFONT g_foFontTitle = nullptr;
+static HFONT g_foFontBody = nullptr;
+static HFONT g_foFontBold = nullptr;
+static HFONT g_foFontSmall = nullptr;
+
+int FS(int px) {
+	return MulDiv(px, static_cast<int>(g_flyoutDpi), 96);
+}
+
+bool ReadFlyoutDarkMode() {
+	HKEY hKey = nullptr;
+	DWORD value = 1;
+	DWORD size = sizeof(value);
+	if (RegOpenKeyExW(HKEY_CURRENT_USER,
+			L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+			0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+		RegQueryValueExW(hKey, L"AppsUseLightTheme", nullptr, nullptr, reinterpret_cast<LPBYTE>(&value), &size);
+		RegCloseKey(hKey);
+	}
+	return value == 0;
+}
+
+void UpdateFlyoutPalette() {
+	if (ReadFlyoutDarkMode()) {
+		g_foPal = {
+			true,
+			RGB(22, 26, 25),
+			RGB(30, 36, 34),
+			RGB(52, 62, 58),
+			RGB(45, 54, 50),
+			RGB(46, 155, 118),
+			RGB(60, 174, 135),
+			RGB(255, 255, 255),
+			RGB(38, 45, 42),
+			RGB(50, 60, 56),
+			RGB(72, 82, 78),
+			RGB(238, 242, 240),
+			RGB(154, 166, 160),
+			RGB(235, 108, 108),
+			RGB(62, 30, 32)
+		};
+	} else {
+		g_foPal = {
+			false,
+			RGB(247, 248, 246),
+			RGB(255, 255, 255),
+			RGB(214, 222, 218),
+			RGB(229, 234, 231),
+			RGB(31, 107, 82),
+			RGB(46, 125, 91),
+			RGB(255, 255, 255),
+			RGB(236, 240, 238),
+			RGB(223, 232, 228),
+			RGB(194, 204, 199),
+			RGB(22, 30, 27),
+			RGB(92, 104, 98),
+			RGB(185, 56, 56),
+			RGB(252, 236, 236)
+		};
+	}
+}
+
+void RebuildFlyoutFonts() {
+	if (g_foFontTitle) DeleteObject(g_foFontTitle);
+	if (g_foFontBody) DeleteObject(g_foFontBody);
+	if (g_foFontBold) DeleteObject(g_foFontBold);
+	if (g_foFontSmall) DeleteObject(g_foFontSmall);
+
+	g_foFontTitle = CreateFontW(-FS(15), 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+	g_foFontBody = CreateFontW(-FS(13), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+	g_foFontBold = CreateFontW(-FS(12), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
+		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+	g_foFontSmall = CreateFontW(-FS(11), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+		DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+}
+
+void ApplyFlyoutDwm(HWND hwnd) {
+	HMODULE hDwm = LoadLibraryW(L"dwmapi.dll");
+	if (!hDwm) return;
+	typedef HRESULT(WINAPI* PFN_DwmSetWindowAttribute)(HWND, DWORD, LPCVOID, DWORD);
+	auto pfn = reinterpret_cast<PFN_DwmSetWindowAttribute>(GetProcAddress(hDwm, "DwmSetWindowAttribute"));
+	if (pfn) {
+		DWORD corner = 2;
+		pfn(hwnd, 33, &corner, sizeof(corner));
+		BOOL darkVal = g_foPal.isDark ? TRUE : FALSE;
+		pfn(hwnd, 20, &darkVal, sizeof(darkVal));
+		COLORREF borderCol = g_foPal.border;
+		pfn(hwnd, 34, &borderCol, sizeof(borderCol));
+	}
+	FreeLibrary(hDwm);
+}
+
+void DrawFlyoutRound(HDC hdc, const RECT& r, int radius, COLORREF fill, COLORREF border, bool drawBorder = true) {
+	HBRUSH br = CreateSolidBrush(fill);
+	HPEN pen = drawBorder ? CreatePen(PS_SOLID, 1, border) : reinterpret_cast<HPEN>(GetStockObject(NULL_PEN));
+	HGDIOBJ ob = SelectObject(hdc, br);
+	HGDIOBJ op = SelectObject(hdc, pen);
+	RoundRect(hdc, r.left, r.top, r.right, r.bottom, radius, radius);
+	SelectObject(hdc, op);
+	SelectObject(hdc, ob);
+	if (drawBorder) DeleteObject(pen);
+	DeleteObject(br);
+}
+
+void DrawFlyoutPill(HDC hdc, int id, const RECT& r, const wchar_t* text, bool active, bool primary = false, bool danger = false) {
+	g_foHits.push_back({ id, r });
+	bool hover = (g_flyoutHover == id);
+	COLORREF fill = g_foPal.pillBg;
+	COLORREF border = g_foPal.border;
+	COLORREF txt = g_foPal.textPrimary;
+
+	if (danger) {
+		fill = hover ? g_foPal.dangerBg : g_foPal.card;
+		border = g_foPal.danger;
+		txt = g_foPal.danger;
+	} else if (active || primary) {
+		fill = hover ? g_foPal.accentHover : g_foPal.accent;
+		border = fill;
+		txt = g_foPal.accentText;
+	} else if (hover) {
+		fill = g_foPal.pillHover;
+	}
+
+	DrawFlyoutRound(hdc, r, FS(10), fill, border, !(active || primary));
+	SelectObject(hdc, (active || primary) ? g_foFontBold : g_foFontSmall);
+	SetTextColor(hdc, txt);
+	RECT rt = r;
+	DrawTextW(hdc, text, -1, &rt, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+}
+
+void DrawFlyoutToggle(HDC hdc, int id, const RECT& r, const wchar_t* label, bool checked) {
+	g_foHits.push_back({ id, r });
+	if (g_flyoutHover == id) {
+		DrawFlyoutRound(hdc, r, FS(8), g_foPal.pillBg, g_foPal.pillBg, false);
+	}
+
+	int swW = FS(32);
+	int swH = FS(18);
+	int swX = r.right - FS(6) - swW;
+	int swY = r.top + ((r.bottom - r.top) - swH) / 2;
+	RECT rcSw = { swX, swY, swX + swW, swY + swH };
+	DrawFlyoutRound(hdc, rcSw, swH, checked ? g_foPal.accent : g_foPal.toggleOff, g_foPal.border, false);
+
+	int knob = FS(12);
+	int pad = FS(3);
+	int kx = checked ? (rcSw.right - pad - knob) : (rcSw.left + pad);
+	int ky = rcSw.top + pad;
+	HBRUSH kb = CreateSolidBrush(RGB(255, 255, 255));
+	HPEN kp = reinterpret_cast<HPEN>(GetStockObject(NULL_PEN));
+	HGDIOBJ ob = SelectObject(hdc, kb);
+	HGDIOBJ op = SelectObject(hdc, kp);
+	Ellipse(hdc, kx, ky, kx + knob, ky + knob);
+	SelectObject(hdc, op);
+	SelectObject(hdc, ob);
+	DeleteObject(kb);
+
+	SelectObject(hdc, g_foFontBody);
+	SetTextColor(hdc, g_foPal.textPrimary);
+	RECT rt = { r.left + FS(8), r.top, swX - FS(8), r.bottom };
+	DrawTextW(hdc, label, -1, &rt, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+}
+
+int FlyoutHitTest(int x, int y) {
+	POINT pt = { x, y };
+	for (auto it = g_foHits.rbegin(); it != g_foHits.rend(); ++it) {
+		if (PtInRect(&it->rect, pt)) return it->id;
+	}
+	return FO_NONE;
+}
+
+void HideTrayFlyout() {
+	if (g_flyoutHwnd && IsWindowVisible(g_flyoutHwnd)) {
+		ShowWindow(g_flyoutHwnd, SW_HIDE);
+	}
+	g_flyoutHover = FO_NONE;
+}
+
+void PaintTrayFlyout(HWND wnd) {
+	PAINTSTRUCT ps;
+	HDC hdcScreen = BeginPaint(wnd, &ps);
+	RECT rc;
+	GetClientRect(wnd, &rc);
+	int w = rc.right - rc.left;
+	int h = rc.bottom - rc.top;
+	if (w <= 0 || h <= 0) {
+		EndPaint(wnd, &ps);
+		return;
+	}
+
+	HDC hdc = CreateCompatibleDC(hdcScreen);
+	HBITMAP bmp = CreateCompatibleBitmap(hdcScreen, w, h);
+	HGDIOBJ oldBmp = SelectObject(hdc, bmp);
+	SetBkMode(hdc, TRANSPARENT);
+	g_foHits.clear();
+
+	HBRUSH bgBr = CreateSolidBrush(g_foPal.bg);
+	FillRect(hdc, &rc, bgBr);
+	DeleteObject(bgBr);
+
+	const int pad = FS(12);
+	const int cw = w - pad * 2;
+	int y = FS(12);
+
+	// 1. Header: MindfulKey + Language badge
+	SelectObject(hdc, g_foFontTitle);
+	SetTextColor(hdc, g_foPal.textPrimary);
+	RECT rcHead = { pad, y, pad + FS(136), y + FS(28) };
+	DrawTextW(hdc, L"MindfulKey", -1, &rcHead, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+
+	RECT rcLang = { w - pad - FS(134), y, w - pad, y + FS(28) };
+	DrawFlyoutPill(hdc, FO_LANG, rcLang, vLanguage ? L"Tiếng Việt · V" : L"English · E", vLanguage != 0);
+	y += FS(36);
+
+	// 2. Quick Search CTA button
+	RECT rcQsBtn = { pad, y, w - pad, y + FS(34) };
+	DrawFlyoutPill(hdc, FO_OPEN_QS, rcQsBtn, L"Tìm nhanh tệp & lệnh (Alt + Space)", false, true);
+	y += FS(44);
+
+	// 3. Input Type + Code Table card
+	RECT rcModeCard = { pad, y, w - pad, y + FS(74) };
+	DrawFlyoutRound(hdc, rcModeCard, FS(12), g_foPal.card, g_foPal.border, true);
+
+	int inY = y + FS(8);
+	int inW = (cw - FS(16) - FS(12)) / 3;
+	DrawFlyoutPill(hdc, FO_IN_TELEX, { pad + FS(8), inY, pad + FS(8) + inW, inY + FS(26) }, L"Telex", vInputType == 0);
+	DrawFlyoutPill(hdc, FO_IN_VNI, { pad + FS(8) + inW + FS(6), inY, pad + FS(8) + inW * 2 + FS(6), inY + FS(26) }, L"VNI", vInputType == 1);
+	DrawFlyoutPill(hdc, FO_IN_SIMPLE, { pad + FS(8) + (inW + FS(6)) * 2, inY, rcModeCard.right - FS(8), inY + FS(26) }, L"Simple", vInputType == 2);
+
+	int cdY = inY + FS(32);
+	int cdW = (cw - FS(16) - FS(18)) / 4;
+	DrawFlyoutPill(hdc, FO_CD_UNICODE, { pad + FS(8), cdY, pad + FS(8) + cdW, cdY + FS(26) }, L"Unicode", vCodeTable == 0);
+	DrawFlyoutPill(hdc, FO_CD_TCVN3, { pad + FS(8) + cdW + FS(6), cdY, pad + FS(8) + cdW * 2 + FS(6), cdY + FS(26) }, L"TCVN3", vCodeTable == 1);
+	DrawFlyoutPill(hdc, FO_CD_VNIWIN, { pad + FS(8) + (cdW + FS(6)) * 2, cdY, pad + FS(8) + cdW * 3 + FS(12), cdY + FS(26) }, L"VNI Win", vCodeTable == 2);
+	DrawFlyoutPill(hdc, FO_CD_COMPOUND, { pad + FS(8) + (cdW + FS(6)) * 3, cdY, rcModeCard.right - FS(8), cdY + FS(26) }, L"Tổ hợp", vCodeTable == 3);
+	y = rcModeCard.bottom + FS(10);
+
+	// 4. Toggles card
+	int tRowH = FS(30);
+	RECT rcTogCard = { pad, y, w - pad, y + tRowH * 5 + FS(8) };
+	DrawFlyoutRound(hdc, rcTogCard, FS(12), g_foPal.card, g_foPal.border, true);
+	int ty = y + FS(4);
+	DrawFlyoutToggle(hdc, FO_OPT_QS, { pad + FS(4), ty, w - pad - FS(4), ty + tRowH }, L"Bật Tìm nhanh (Alt + Space)", vQuickSearch != 0);
+	DrawFlyoutToggle(hdc, FO_OPT_MOOD, { pad + FS(4), ty + tRowH, w - pad - FS(4), ty + tRowH * 2 }, L"Nhắc tâm (cảm xúc)", vMoodWatch != 0);
+	DrawFlyoutToggle(hdc, FO_OPT_SPELLING, { pad + FS(4), ty + tRowH * 2, w - pad - FS(4), ty + tRowH * 3 }, L"Kiểm tra chính tả", vCheckSpelling != 0);
+	DrawFlyoutToggle(hdc, FO_OPT_MACRO, { pad + FS(4), ty + tRowH * 3, w - pad - FS(4), ty + tRowH * 4 }, L"Cho phép gõ tắt", vUseMacro != 0);
+	DrawFlyoutToggle(hdc, FO_OPT_SMART, { pad + FS(4), ty + tRowH * 4, w - pad - FS(4), ty + tRowH * 5 }, L"Loại trừ ứng dụng thông minh", vUseSmartSwitchKey != 0);
+	y = rcTogCard.bottom + FS(10);
+
+	// 5. Tools row
+	int toolW = (cw - FS(12)) / 3;
+	DrawFlyoutPill(hdc, FO_ACT_BELL, { pad, y, pad + toolW, y + FS(28) }, L"Chuông...", false);
+	DrawFlyoutPill(hdc, FO_ACT_MACRO, { pad + toolW + FS(6), y, pad + toolW * 2 + FS(6), y + FS(28) }, L"Gõ tắt...", false);
+	DrawFlyoutPill(hdc, FO_ACT_CONVERT, { pad + (toolW + FS(6)) * 2, y, w - pad, y + FS(28) }, L"Chuyển mã...", false);
+	y += FS(38);
+
+	// 6. Footer: Control Panel + Exit
+	DrawFlyoutPill(hdc, FO_ACT_CONTROL, { pad, y, w - pad - FS(88), y + FS(32) }, L"Bảng điều khiển", false, true);
+	DrawFlyoutPill(hdc, FO_ACT_EXIT, { w - pad - FS(80), y, w - pad, y + FS(32) }, L"Thoát", false, false, true);
+
+	HBRUSH borderBr = CreateSolidBrush(g_foPal.border);
+	FrameRect(hdc, &rc, borderBr);
+	DeleteObject(borderBr);
+
+	BitBlt(hdcScreen, 0, 0, w, h, hdc, 0, 0, SRCCOPY);
+	SelectObject(hdc, oldBmp);
+	DeleteObject(bmp);
+	DeleteDC(hdc);
+	EndPaint(wnd, &ps);
+}
+
+void HandleFlyoutClick(int id) {
+	switch (id) {
+	case FO_LANG:
+		AppDelegate::getInstance()->onToggleVietnamese();
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_OPEN_QS:
+		HideTrayFlyout();
+		QuickSearch_Show();
+		return;
+	case FO_IN_TELEX:
+		AppDelegate::getInstance()->onInputType(0);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_IN_VNI:
+		AppDelegate::getInstance()->onInputType(1);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_IN_SIMPLE:
+		AppDelegate::getInstance()->onInputType(2);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_CD_UNICODE:
+		AppDelegate::getInstance()->onTableCode(0);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_CD_TCVN3:
+		AppDelegate::getInstance()->onTableCode(1);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_CD_VNIWIN:
+		AppDelegate::getInstance()->onTableCode(2);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_CD_COMPOUND:
+		AppDelegate::getInstance()->onTableCode(3);
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_OPT_QS:
+		QuickSearch_ToggleEnabled();
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_OPT_MOOD:
+		MoodWatch_Toggle();
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_OPT_SPELLING:
+		AppDelegate::getInstance()->onToggleCheckSpelling();
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_OPT_MACRO:
+		AppDelegate::getInstance()->onToggleUseMacro();
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_OPT_SMART:
+		AppDelegate::getInstance()->onToggleUseSmartSwitchKey();
+		SystemTrayHelper::updateData();
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
+		return;
+	case FO_ACT_BELL:
+		HideTrayFlyout();
+		Bell_ShowSettings(nullptr);
+		return;
+	case FO_ACT_MACRO:
+		HideTrayFlyout();
+		AppDelegate::getInstance()->onMacroTable();
+		return;
+	case FO_ACT_CONVERT:
+		HideTrayFlyout();
+		AppDelegate::getInstance()->onConvertTool();
+		return;
+	case FO_ACT_CONTROL:
+		HideTrayFlyout();
+		AppDelegate::getInstance()->onControlPanel();
+		return;
+	case FO_ACT_EXIT:
+		HideTrayFlyout();
+		AppDelegate::getInstance()->onOpenKeyExit();
+		return;
+	}
+}
+
+LRESULT CALLBACK FlyoutWndProc(HWND wnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+	switch (msg) {
+	case WM_ERASEBKGND:
+		return 1;
+	case WM_PAINT:
+		PaintTrayFlyout(wnd);
+		return 0;
+	case WM_MOUSEMOVE: {
+		int hit = FlyoutHitTest(static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)));
+		if (hit != g_flyoutHover) {
+			g_flyoutHover = hit;
+			TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, wnd, 0 };
+			TrackMouseEvent(&tme);
+			InvalidateRect(wnd, nullptr, FALSE);
+		}
+		SetCursor(LoadCursorW(nullptr, hit != FO_NONE ? IDC_HAND : IDC_ARROW));
+		return 0;
+	}
+	case WM_MOUSELEAVE:
+		if (g_flyoutHover != FO_NONE) {
+			g_flyoutHover = FO_NONE;
+			InvalidateRect(wnd, nullptr, FALSE);
+		}
+		return 0;
+	case WM_LBUTTONDOWN: {
+		int hit = FlyoutHitTest(static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)));
+		if (hit != FO_NONE) {
+			HandleFlyoutClick(hit);
+		}
+		return 0;
+	}
+	case WM_KEYDOWN:
+		if (wParam == VK_ESCAPE) {
+			HideTrayFlyout();
+			return 0;
+		}
+		break;
+	case WM_ACTIVATE:
+		if (LOWORD(wParam) == WA_INACTIVE) {
+			HideTrayFlyout();
+		}
+		return 0;
+	}
+	return DefWindowProcW(wnd, msg, wParam, lParam);
+}
+
+void ShowTrayFlyout() {
+	HINSTANCE inst = g_ins ? g_ins : GetModuleHandleW(nullptr);
+	HDC dc = GetDC(nullptr);
+	if (dc) {
+		g_flyoutDpi = static_cast<DWORD>(GetDeviceCaps(dc, LOGPIXELSX));
+		if (g_flyoutDpi < 96) g_flyoutDpi = 96;
+		ReleaseDC(nullptr, dc);
+	}
+	UpdateFlyoutPalette();
+	RebuildFlyoutFonts();
+
+	if (!g_flyoutHwnd || !IsWindow(g_flyoutHwnd)) {
+		WNDCLASSEXW wc = {};
+		wc.cbSize = sizeof(wc);
+		wc.style = CS_HREDRAW | CS_VREDRAW;
+		wc.lpfnWndProc = FlyoutWndProc;
+		wc.hInstance = inst;
+		wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+		wc.lpszClassName = kFlyoutWndClass;
+		RegisterClassExW(&wc);
+
+		g_flyoutHwnd = CreateWindowExW(
+			WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+			kFlyoutWndClass,
+			L"MindfulKey Tray",
+			WS_POPUP | WS_CLIPCHILDREN,
+			0, 0, FS(336), FS(422),
+			nullptr, nullptr, inst, nullptr);
+	}
+	if (!g_flyoutHwnd) return;
+
+	ApplyFlyoutDwm(g_flyoutHwnd);
+
+	POINT pt = {};
+	GetCursorPos(&pt);
+	MONITORINFO mi = {};
+	mi.cbSize = sizeof(mi);
+	int w = FS(336);
+	int h = FS(422);
+	int x = pt.x - w / 2;
+	int y = pt.y - h - FS(10);
+	if (GetMonitorInfoW(MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST), &mi)) {
+		const RECT& work = mi.rcWork;
+		if (y < work.top + FS(8)) {
+			y = std::min(static_cast<int>(work.bottom) - h - FS(8), static_cast<int>(pt.y) + FS(10));
+		}
+		x = std::max(static_cast<int>(work.left) + FS(8), std::min(x, static_cast<int>(work.right) - w - FS(8)));
+		y = std::max(static_cast<int>(work.top) + FS(8), std::min(y, static_cast<int>(work.bottom) - h - FS(8)));
+	}
+
+	g_flyoutHover = FO_NONE;
+	SetWindowPos(g_flyoutHwnd, HWND_TOPMOST, x, y, w, h, SWP_SHOWWINDOW);
+	SetForegroundWindow(g_flyoutHwnd);
+	SetActiveWindow(g_flyoutHwnd);
+	InvalidateRect(g_flyoutHwnd, nullptr, TRUE);
+}
+
+} // namespace
+
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) {
-	static UINT taskbarCreated;
+	static UINT taskbarCreated = 0;
 
 	switch (message) {
 	case WM_CREATE:
 		taskbarCreated = RegisterWindowMessage(_T("TaskbarCreated"));
 		break;
-	case WM_USER+2019:
+	case WM_USER + 2019:
 		AppDelegate::getInstance()->onControlPanel();
 		break;
-	case WM_TRAYMESSAGE: {
+	case WM_TRAYMESSAGE:
 		if (lParam == WM_LBUTTONDBLCLK) {
+			HideTrayFlyout();
 			AppDelegate::getInstance()->onControlPanel();
-		}
-		if (lParam == WM_LBUTTONUP) {
+		} else if (lParam == WM_LBUTTONUP) {
 			AppDelegate::getInstance()->onToggleVietnamese();
 			SystemTrayHelper::updateData();
-		} else if (lParam == WM_RBUTTONDOWN) {
-			POINT curPoint;
-			GetCursorPos(&curPoint);
-			SetForegroundWindow(hWnd);
-			UINT commandId = TrackPopupMenu(
-				popupMenu,
-				TPM_RETURNCMD | TPM_NONOTIFY,
-				curPoint.x,
-				curPoint.y,
-				0,
-				hWnd,
-				NULL
-			);
-			switch (commandId) {
-			case POPUP_VIET_ON_OFF:
-				AppDelegate::getInstance()->onToggleVietnamese();
-				break;
-			case POPUP_SPELLING:
-				AppDelegate::getInstance()->onToggleCheckSpelling();
-				break;
-			case POPUP_SMART_SWITCH:
-				AppDelegate::getInstance()->onToggleUseSmartSwitchKey();
-				break;
-			case POPUP_USE_MACRO:
-				AppDelegate::getInstance()->onToggleUseMacro();
-				break;
-			case POPUP_MOODWATCH:
-				MoodWatch_Toggle();
-				break;
-			case POPUP_BELL_SETTINGS:
-				Bell_ShowSettings(NULL);
-				break;
-			case POPUP_QUICK_SEARCH_OPEN:
-				QuickSearch_Show();
-				break;
-			case POPUP_QUICK_SEARCH_TOGGLE:
-				QuickSearch_ToggleEnabled();
-				break;
-			case POPUP_MACRO_TABLE:
-				AppDelegate::getInstance()->onMacroTable();
-				break;
-			case POPUP_CONVERT_TOOL:
-				AppDelegate::getInstance()->onConvertTool();
-				break;
-			case POPUP_QUICK_CONVERT:
-				AppDelegate::getInstance()->onQuickConvert();
-				break;
-			case POPUP_TELEX:
-				AppDelegate::getInstance()->onInputType(0);
-				break;
-			case POPUP_VNI:
-				AppDelegate::getInstance()->onInputType(1);
-				break;
-			case POPUP_SIMPLE_TELEX:
-				AppDelegate::getInstance()->onInputType(2);
-				break;
-			case POPUP_UNICODE:
-				AppDelegate::getInstance()->onTableCode(0);
-				break;
-			case POPUP_TCVN3:
-				AppDelegate::getInstance()->onTableCode(1);
-				break;
-			case POPUP_VNI_WINDOWS:
-				AppDelegate::getInstance()->onTableCode(2);
-				break;
-			case POPUP_UNICODE_COMPOUND:
-				AppDelegate::getInstance()->onTableCode(3);
-				break;
-			case POPUP_VN_LOCALE_1258:
-				AppDelegate::getInstance()->onTableCode(4);
-				break;
-			case POPUP_CONTROL_PANEL:
-				AppDelegate::getInstance()->onControlPanel();
-				break;
-			case POPUP_ABOUT_OPENKEY:
-				AppDelegate::getInstance()->onOpenKeyAbout();
-				break;
-			case POPUP_OPENKEY_EXIT:
-				AppDelegate::getInstance()->onOpenKeyExit();
-				break;
-			}
-			SystemTrayHelper::updateData();
+		} else if (lParam == WM_RBUTTONUP) {
+			ShowTrayFlyout();
 		}
-	}
-	break;
+		break;
 	default:
-		// if the taskbar is restarted, add the system tray icon again
-		if (message == taskbarCreated) {
+		if (taskbarCreated && message == taskbarCreated) {
 			Shell_NotifyIcon(NIM_ADD, &nid);
 		}
 		return DefWindowProc(hWnd, message, wParam, lParam);
@@ -196,74 +586,26 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam) 
 	return 0;
 }
 
-HWND SystemTrayHelper::createFakeWindow(const HINSTANCE & hIns) {
-	//create fake window
-	WNDCLASSEXW wcex;
-	wcex.cbSize = sizeof(WNDCLASSEX);
-	wcex.style = 0;
+HWND SystemTrayHelper::createFakeWindow(const HINSTANCE& hIns) {
+	WNDCLASSEXW wcex = {};
+	wcex.cbSize = sizeof(WNDCLASSEXW);
 	wcex.lpfnWndProc = WndProc;
-	wcex.cbClsExtra = 0;
-	wcex.cbWndExtra = 0;
 	wcex.hInstance = hIns;
 	wcex.hIcon = LoadIcon(hIns, MAKEINTRESOURCE(IDI_APP_ICON));
-	wcex.hCursor = NULL;
 	wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
-	wcex.lpszMenuName = NULL;
 	wcex.lpszClassName = APP_CLASS;
-	wcex.hIconSm = NULL;
-	ATOM atom = RegisterClassExW(&wcex);
-	HWND hWnd = CreateWindowW(APP_CLASS, _T(""), WS_OVERLAPPEDWINDOW,
+	RegisterClassExW(&wcex);
+	HWND hWnd = CreateWindowW(APP_CLASS, _T("MindfulKey"), WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, nullptr, nullptr, hIns, nullptr);
 	if (!hWnd) {
 		return NULL;
 	}
-	ShowWindow(hWnd, 0);
+	ShowWindow(hWnd, SW_HIDE);
 	UpdateWindow(hWnd);
 	return hWnd;
 }
 
 void SystemTrayHelper::createPopupMenu() {
-	popupMenu = CreatePopupMenu();
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_VIET_ON_OFF, menuData[POPUP_VIET_ON_OFF]);
-	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_SPELLING, menuData[POPUP_SPELLING]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_SMART_SWITCH, menuData[POPUP_SMART_SWITCH]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_USE_MACRO, menuData[POPUP_USE_MACRO]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_MOODWATCH, menuData[POPUP_MOODWATCH]);
-	AppendMenu(popupMenu, MF_STRING, POPUP_BELL_SETTINGS, menuData[POPUP_BELL_SETTINGS]);
-	AppendMenu(popupMenu, MF_STRING, POPUP_QUICK_SEARCH_OPEN, menuData[POPUP_QUICK_SEARCH_OPEN]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_QUICK_SEARCH_TOGGLE, menuData[POPUP_QUICK_SEARCH_TOGGLE]);
-	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_MACRO_TABLE, menuData[POPUP_MACRO_TABLE]);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_CONVERT_TOOL, menuData[POPUP_CONVERT_TOOL]);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_QUICK_CONVERT, menuData[POPUP_QUICK_CONVERT]);
-	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
-
-	//menuInputType = CreatePopupMenu();
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_TELEX, menuData[POPUP_TELEX]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_VNI, menuData[POPUP_VNI]);
-	AppendMenu(popupMenu, MF_CHECKED, POPUP_SIMPLE_TELEX, menuData[POPUP_SIMPLE_TELEX]);
-
-	//AppendMenu(popupMenu, MF_POPUP, (UINT_PTR)menuInputType, _T("Kiểu gõ"));
-	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
-
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_UNICODE, menuData[POPUP_UNICODE]);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_TCVN3, menuData[POPUP_TCVN3]);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_VNI_WINDOWS, menuData[POPUP_VNI_WINDOWS]);
-
-	otherCode = CreatePopupMenu();
-	AppendMenu(otherCode, MF_CHECKED, POPUP_UNICODE_COMPOUND, menuData[POPUP_UNICODE_COMPOUND]);
-	AppendMenu(otherCode, MF_CHECKED, POPUP_VN_LOCALE_1258, menuData[POPUP_VN_LOCALE_1258]);
-	AppendMenu(popupMenu, MF_POPUP, (UINT_PTR)otherCode, _T("Bảng mã khác"));
-
-	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
-
-	AppendMenu(popupMenu, MF_STRING, POPUP_CONTROL_PANEL, menuData[POPUP_CONTROL_PANEL]);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_ABOUT_OPENKEY, menuData[POPUP_ABOUT_OPENKEY]);
-	AppendMenu(popupMenu, MF_SEPARATOR, 0, 0);
-	AppendMenu(popupMenu, MF_UNCHECKED, POPUP_OPENKEY_EXIT, menuData[POPUP_OPENKEY_EXIT]);
-
-	SetMenuDefaultItem(popupMenu, POPUP_CONTROL_PANEL, false);
 }
 
 static void loadTrayIcon() {
@@ -271,8 +613,7 @@ static void loadTrayIcon() {
 	if (vLanguage) {
 		icon = vUseGrayIcon ? IDI_ICON_STATUS_VIET_10 : IDI_ICON_STATUS_VIET;
 		LoadString(GetModuleHandle(0), IDS_TRAY_TITLE_2, nid.szTip, 128);
-	}
-	else {
+	} else {
 		icon = vUseGrayIcon ? IDI_ICON_STATUS_ENG_10 : IDI_ICON_STATUS_ENG;
 		LoadString(GetModuleHandle(0), IDS_TRAY_TITLE, nid.szTip, 128);
 	}
@@ -282,95 +623,37 @@ static void loadTrayIcon() {
 void SystemTrayHelper::updateData() {
 	loadTrayIcon();
 	Shell_NotifyIcon(NIM_MODIFY, &nid);
-
-	MODIFY_MENU(popupMenu, POPUP_VIET_ON_OFF, vLanguage);
-	MODIFY_MENU(popupMenu, POPUP_SPELLING, vCheckSpelling);
-	MODIFY_MENU(popupMenu, POPUP_SMART_SWITCH, vUseSmartSwitchKey);
-	MODIFY_MENU(popupMenu, POPUP_USE_MACRO, vUseMacro);
-	MODIFY_MENU(popupMenu, POPUP_MOODWATCH, vMoodWatch);
-	MODIFY_MENU(popupMenu, POPUP_QUICK_SEARCH_TOGGLE, vQuickSearch);
-	MODIFY_MENU(popupMenu, POPUP_TELEX, vInputType == 0);
-	MODIFY_MENU(popupMenu, POPUP_VNI, vInputType == 1);
-	MODIFY_MENU(popupMenu, POPUP_SIMPLE_TELEX, vInputType == 2);
-	MODIFY_MENU(popupMenu, POPUP_UNICODE, vCodeTable == 0);
-	MODIFY_MENU(popupMenu, POPUP_TCVN3, vCodeTable == 1);
-	MODIFY_MENU(popupMenu, POPUP_VNI_WINDOWS, vCodeTable == 2);
-	MODIFY_MENU(otherCode, POPUP_UNICODE_COMPOUND, vCodeTable == 3);
-	MODIFY_MENU(otherCode, POPUP_VN_LOCALE_1258, vCodeTable == 4);
-
-	wstring hotkey = L"";
-	bool hasAdd = false;
-	if (convertToolHotKey & 0x100) {
-		hotkey += L"Ctrl";
-		hasAdd = true;
+	if (g_flyoutHwnd && IsWindowVisible(g_flyoutHwnd)) {
+		InvalidateRect(g_flyoutHwnd, nullptr, FALSE);
 	}
-	if (convertToolHotKey & 0x200) {
-		if (hasAdd)
-			hotkey += L" + ";
-		hotkey += L"Alt";
-		hasAdd = true;
-	}
-	if (convertToolHotKey & 0x400) {
-		if (hasAdd)
-			hotkey += L" + ";
-		hotkey += L"Win";
-		hasAdd = true;
-	}
-	if (convertToolHotKey & 0x800) {
-		if (hasAdd)
-			hotkey += L" + ";
-		hotkey += L"Shift";
-		hasAdd = true;
-	}
-
-	unsigned short k = ((convertToolHotKey >> 24) & 0xFF);
-	if (k != 0xFE) {
-		if (hasAdd)
-			hotkey += L" + ";
-		if (k == VK_SPACE)
-			hotkey += L"Space";
-		else
-			hotkey += (wchar_t)k;
-	}
-
-	wstring hotKeyString = menuData[POPUP_QUICK_CONVERT];
-	if (hasAdd) {
-		hotKeyString += L" - [";
-		hotKeyString += hotkey;
-		hotKeyString += L"]";
-	}
-	ModifyMenu(popupMenu, POPUP_QUICK_CONVERT, MF_BYCOMMAND | MF_UNCHECKED, POPUP_QUICK_CONVERT, hotKeyString.c_str());
 }
 
-static HINSTANCE ins;
-static int recreateCount = 0;
-
 void SystemTrayHelper::_createSystemTrayIcon(const HINSTANCE& hIns) {
-	HWND hWnd = createFakeWindow(ins);
-	
-	if (hWnd == NULL) { //Use timer to create
-		if (recreateCount >= 5) {
+	if (hIns) {
+		g_ins = hIns;
+	}
+	HINSTANCE inst = g_ins ? g_ins : GetModuleHandleW(nullptr);
+	HWND hWnd = createFakeWindow(inst);
+
+	if (hWnd == NULL) {
+		if (g_recreateCount >= 5) {
 			PostQuitMessage(0);
 			return;
 		}
-		ins = hIns;
 		SetTimer(NULL, 0, 1000 * 3, (TIMERPROC)&WaitToCreateFakeWindow);
-		++recreateCount;
+		++g_recreateCount;
 		return;
 	}
-	createPopupMenu();
 
-	//create system tray
 	nid.cbSize = sizeof(NOTIFYICONDATA);
 	nid.hWnd = hWnd;
 	nid.uID = TRAY_ICONUID;
 	nid.uVersion = NOTIFYICON_VERSION;
 	nid.uCallbackMessage = WM_TRAYMESSAGE;
 	loadTrayIcon();
-	LoadString(ins, IDS_APP_TITLE, nid.szTip, 128);
+	LoadString(inst, IDS_APP_TITLE, nid.szTip, 128);
 	nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
 
-	// Shell_NotifyIcon may fail if the system tray icon is not fully initialized
 	const int maxRetries = 5;
 	for (int attempt = 0; attempt < maxRetries; ++attempt) {
 		if (Shell_NotifyIcon(NIM_ADD, &nid)) {
@@ -380,9 +663,8 @@ void SystemTrayHelper::_createSystemTrayIcon(const HINSTANCE& hIns) {
 	}
 }
 
-
-void CALLBACK SystemTrayHelper::WaitToCreateFakeWindow(HWND hwnd, UINT uMsg, UINT timerId, DWORD dwTime) {
-	_createSystemTrayIcon(ins);
+void CALLBACK SystemTrayHelper::WaitToCreateFakeWindow(HWND, UINT, UINT timerId, DWORD) {
+	_createSystemTrayIcon(g_ins);
 	KillTimer(0, timerId);
 }
 
@@ -391,5 +673,13 @@ void SystemTrayHelper::createSystemTrayIcon(const HINSTANCE& hIns) {
 }
 
 void SystemTrayHelper::removeSystemTray() {
+	if (g_flyoutHwnd && IsWindow(g_flyoutHwnd)) {
+		DestroyWindow(g_flyoutHwnd);
+		g_flyoutHwnd = nullptr;
+	}
+	if (g_foFontTitle) { DeleteObject(g_foFontTitle); g_foFontTitle = nullptr; }
+	if (g_foFontBody) { DeleteObject(g_foFontBody); g_foFontBody = nullptr; }
+	if (g_foFontBold) { DeleteObject(g_foFontBold); g_foFontBold = nullptr; }
+	if (g_foFontSmall) { DeleteObject(g_foFontSmall); g_foFontSmall = nullptr; }
 	Shell_NotifyIcon(NIM_DELETE, &nid);
 }

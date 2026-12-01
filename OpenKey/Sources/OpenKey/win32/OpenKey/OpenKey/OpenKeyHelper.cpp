@@ -95,20 +95,26 @@ void OpenKeyHelper::registerRunOnStartup(const int& val) {
 	if (val) {
 		if (vRunAsAdmin) {
 			string path = wideStringToUtf8(getFullPath());
-			char buff[MAX_PATH];
-			sprintf_s(buff, "schtasks /create /sc onlogon /tn OpenKey /rl highest /tr \"%s\" /f", path.c_str());
+			char buff[MAX_PATH * 2];
+			WinExec("schtasks /delete /tn OpenKey /f", SW_HIDE);
+			sprintf_s(buff, "schtasks /create /sc onlogon /tn MindfulKey /rl highest /tr \"%s\" /f", path.c_str());
 			WinExec(buff, SW_HIDE);
 		} else {
-			RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey);
-			wstring path = getFullPath();
-			RegSetValueEx(hKey, _T("OpenKey"), 0, REG_SZ, (byte*)path.c_str(), ((DWORD)path.size() + 1) * sizeof(TCHAR));
-			RegCloseKey(hKey);
+			if (RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
+				RegDeleteValue(hKey, _T("OpenKey"));
+				wstring path = getFullPath();
+				RegSetValueEx(hKey, _T("MindfulKey"), 0, REG_SZ, (byte*)path.c_str(), ((DWORD)path.size() + 1) * sizeof(TCHAR));
+				RegCloseKey(hKey);
+			}
 		}
 	} else {
-		RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey);
-		RegDeleteValue(hKey, _T("OpenKey"));
-		RegCloseKey(hKey);
-		WinExec("schtasks /delete  /tn OpenKey /f", SW_HIDE);
+		if (RegOpenKeyEx(HKEY_CURRENT_USER, _runOnStartupKeyPath, NULL, KEY_ALL_ACCESS, &hKey) == ERROR_SUCCESS) {
+			RegDeleteValue(hKey, _T("OpenKey"));
+			RegDeleteValue(hKey, _T("MindfulKey"));
+			RegCloseKey(hKey);
+		}
+		WinExec("schtasks /delete /tn OpenKey /f", SW_HIDE);
+		WinExec("schtasks /delete /tn MindfulKey /f", SW_HIDE);
 	}
 }
 
@@ -121,31 +127,55 @@ LPTSTR OpenKeyHelper::getExecutePath() {
 	return _executePath;
 }
 
+static bool EqualsIgnoreCaseAscii(const wchar_t* a, const wchar_t* b) {
+	if (!a || !b) return false;
+	return _wcsicmp(a, b) == 0;
+}
+
 string& OpenKeyHelper::getFrontMostAppExecuteName() {
 	_tempWnd = GetForegroundWindow();
+	if (!_tempWnd) {
+		return _unknownProgram;
+	}
 	GetWindowThreadProcessId(_tempWnd, &_tempProcessId);
-	if (_tempProcessId == _cacheProcessId) {
+	if (_tempProcessId == _cacheProcessId && !_exeNameUtf8.empty() && _exeNameUtf8 != "TheOpenKeyProject") {
 		return _exeNameUtf8;
 	}
 	_cacheProcessId = _tempProcessId;
-	_proc = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, _tempProcessId);
-	GetProcessImageFileName((HMODULE)_proc, _exePath, 1024);
-	CloseHandle(_proc);
-	
-	if (wcscmp(_exePath, _T("")) == 0) {
+	_exePath[0] = L'\0';
+
+	HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, _tempProcessId);
+	if (proc) {
+		DWORD pathLen = static_cast<DWORD>(sizeof(_exePath) / sizeof(_exePath[0]));
+		if (!QueryFullProcessImageNameW(proc, 0, _exePath, &pathLen)) {
+			_exePath[0] = L'\0';
+			GetProcessImageFileName(proc, _exePath, 1024);
+		}
+		CloseHandle(proc);
+	} else {
+		proc = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, _tempProcessId);
+		if (proc) {
+			GetProcessImageFileName((HMODULE)proc, _exePath, 1024);
+			CloseHandle(proc);
+		}
+	}
+
+	if (_exePath[0] == L'\0') {
 		return _unknownProgram;
 	}
-	_exeName = _tcsrchr(_exePath, '\\') + 1;
-	if (wcscmp(_exeName, _T("OpenKey64.exe")) == 0 ||
-		wcscmp(_exeName, _T("OpenKey32.exe")) == 0 || 
-		wcscmp(_exeName, _T("explorer.exe")) == 0) {
+	const wchar_t* slash = _tcsrchr(_exePath, '\\');
+	_exeName = slash ? (slash + 1) : _exePath;
+	if (EqualsIgnoreCaseAscii(_exeName, _T("OpenKey.exe")) ||
+		EqualsIgnoreCaseAscii(_exeName, _T("MindfulKey.exe")) ||
+		EqualsIgnoreCaseAscii(_exeName, _T("OpenKey64.exe")) ||
+		EqualsIgnoreCaseAscii(_exeName, _T("OpenKey32.exe")) ||
+		EqualsIgnoreCaseAscii(_exeName, _T("explorer.exe"))) {
 		return _exeNameUtf8;
 	}
 	int size_needed = WideCharToMultiByte(CP_UTF8, 0, _exeName, (int)lstrlen(_exeName), NULL, 0, NULL, NULL);
 	std::string strTo(size_needed, 0);
 	WideCharToMultiByte(CP_UTF8, 0, _exeName, (int)lstrlen(_exeName), &strTo[0], size_needed, NULL, NULL);
 	_exeNameUtf8 = strTo;
-	//LOG(L"%s\n", utf8ToWideString(_exeNameUtf8).c_str());
 	return _exeNameUtf8;
 }
 
@@ -194,12 +224,24 @@ wstring OpenKeyHelper::getClipboardText(const int& type) {
 }
 
 void OpenKeyHelper::setClipboardText(LPCTSTR data, const int & len, const int& type) {
+	if (!data || len <= 0) return;
 	HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, len * sizeof(WCHAR));
-	memcpy(GlobalLock(hMem), data, len * sizeof(WCHAR));
+	if (!hMem) return;
+	void* locked = GlobalLock(hMem);
+	if (!locked) {
+		GlobalFree(hMem);
+		return;
+	}
+	memcpy(locked, data, len * sizeof(WCHAR));
 	GlobalUnlock(hMem);
-	OpenClipboard(0);
+	if (!OpenClipboard(0)) {
+		GlobalFree(hMem);
+		return;
+	}
 	EmptyClipboard();
-	SetClipboardData(type, hMem);
+	if (!SetClipboardData(type, hMem)) {
+		GlobalFree(hMem);
+	}
 	CloseClipboard();
 }
 

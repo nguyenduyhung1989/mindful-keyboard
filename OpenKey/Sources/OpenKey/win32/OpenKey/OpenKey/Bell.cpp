@@ -25,7 +25,7 @@ static const int PROMPT_COUNT = sizeof(PROMPTS) / sizeof(PROMPTS[0]);
 
 static DWORD WINAPI bellThread(LPVOID p) {
     int idx = (int)(INT_PTR)p;
-    MessageBoxW(NULL, PROMPTS[idx % PROMPT_COUNT], L"Chuông tỉnh thức  -  Mindful",
+    MessageBoxW(NULL, PROMPTS[idx % PROMPT_COUNT], L"Chuông tỉnh thức - MindfulKey",
                 MB_OK | MB_ICONINFORMATION | MB_TOPMOST | MB_SETFOREGROUND);
     return 0;
 }

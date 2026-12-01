@@ -35,4 +35,5 @@ $CXX -DUNICODE -D_UNICODE -DEVERYTHING3_USERAPI= -municode -std=c++14 -O2 \
   -lshell32 -lole32 -loleaut32 -lshlwapi -luser32 -lgdi32 -ladvapi32 -lgdiplus -luuid \
   -o "$OUT/OpenKey.exe"
 
-echo "OK -> $OUT/OpenKey.exe"
+cp "$OUT/OpenKey.exe" "$OUT/MindfulKey.exe"
+echo "OK -> $OUT/OpenKey.exe & $OUT/MindfulKey.exe"

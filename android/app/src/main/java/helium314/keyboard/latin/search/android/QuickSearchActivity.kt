@@ -145,6 +145,7 @@ class QuickSearchActivity : ComponentActivity() {
             var refreshCounter by remember { mutableIntStateOf(0) }
             var isSearching by remember { mutableStateOf(false) }
             var response by remember { mutableStateOf<MindfulSearchResponse?>(null) }
+            var previewItem by remember { mutableStateOf<SearchResultItem?>(null) }
             val hasStorageAccess = remember(refreshCounter) { StorageAccess.hasFullStorageAccess(this@QuickSearchActivity) }
 
             val hideKeyboardOnScroll = remember(keyboardController, focusManager) {
@@ -314,7 +315,15 @@ class QuickSearchActivity : ComponentActivity() {
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(searchBg.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                                        .clickable { onResultClicked(item) }
+                                        .clickable {
+                                            if (item.source == SearchSource.FILES && !item.isFolder && !item.uriOrPath.isNullOrBlank()) {
+                                                focusManager.clearFocus(force = true)
+                                                keyboardController?.hide()
+                                                previewItem = item
+                                            } else {
+                                                onResultClicked(item)
+                                            }
+                                        }
                                         .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -471,6 +480,21 @@ class QuickSearchActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
+
+                    previewItem?.let { item ->
+                        QuickSearchFilePreview(
+                            item = item,
+                            onDismiss = { previewItem = null },
+                            onOpen = {
+                                val path = item.uriOrPath
+                                if (path != null && StorageAccess.openLocalFile(this@QuickSearchActivity, path)) {
+                                    previewItem = null
+                                } else {
+                                    Toast.makeText(this@QuickSearchActivity, R.string.quick_search_open_failed, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                        )
                     }
 
                     LaunchedEffect(Unit) {

@@ -1,0 +1,15 @@
+#include <windows.h>
+
+#define IDI_SETUP_ICON          101
+#define IDR_MINDFULKEY_EXE      201
+#define IDR_EVERYTHING_EXE      202
+#define IDR_EVERYTHING_INI      203
+#define IDR_EVERYTHING_LICENSE  204
+
+IDI_SETUP_ICON          ICON    "../OpenKey/Sources/OpenKey/win32/OpenKey/OpenKey/icon.ico"
+1                       24      "installer-win.manifest"
+
+IDR_MINDFULKEY_EXE      RCDATA  "../build-win/MindfulKey.exe"
+IDR_EVERYTHING_EXE      RCDATA  "../build-win/stage/Everything.exe"
+IDR_EVERYTHING_INI      RCDATA  "everything-portable.ini"
+IDR_EVERYTHING_LICENSE  RCDATA  "everything-LICENSE.txt"

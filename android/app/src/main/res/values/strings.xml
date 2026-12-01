@@ -1649,6 +1649,12 @@ New dictionary:
     <string name="quick_search_copied">Copied to clipboard</string>
     <string name="quick_search_send_file">Send file</string>
     <string name="quick_search_direct_send_fallback">This app blocks direct file paste from keyboard — opening send screen</string>
+    <string name="quick_search_preview_unavailable">This file cannot be previewed here. You can open it in an installed app.</string>
+    <string name="quick_search_preview_duration">Duration %1$d:%2$02d</string>
+    <string name="quick_search_preview_previous">Previous</string>
+    <string name="quick_search_preview_page">%1$d / %2$d</string>
+    <string name="quick_search_preview_next">Next</string>
+    <string name="quick_search_preview_open">Open file</string>
     <string name="quick_search_open_failed">Could not open file</string>
     <string name="quick_search_clipboard_pinned">Pinned</string>
     <string name="quick_search_mood_typing">Typing</string>

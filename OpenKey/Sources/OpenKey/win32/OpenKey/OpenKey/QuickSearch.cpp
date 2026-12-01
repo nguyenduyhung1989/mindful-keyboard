@@ -7,9 +7,12 @@
 #include <objidl.h>
 #include <gdiplus.h>
 #include <shlobj.h>
+#include <shobjidl.h>
+#include <cstring>
 
 #include "QuickSearch.h"
 #include "EverythingClient.h"
+#include "LocalFileIndex.h"
 #include "Bell.h"
 #include "MoodWatch.h"
 #include "AppDelegate.h"
@@ -47,11 +50,12 @@ constexpr UINT_PTR TIMER_FLASH    = 2;
 constexpr UINT_PTR TIMER_REQUERY  = 3;
 constexpr UINT_PTR TIMER_PREVIEW  = 4;
 
-constexpr int MAX_FETCH_RESULTS = 40;
+constexpr int MAX_FETCH_RESULTS = 80;
 constexpr int MAX_VISIBLE_ROWS  = 9;
 constexpr DWORD DEBOUNCE_MS     = 35;
 constexpr DWORD PREVIEW_DEBOUNCE_MS = 80;
-constexpr size_t PREVIEW_TEXT_MAX_BYTES = 4096;
+constexpr DWORD PREVIEW_TEXT_MAX_BYTES = 16 * 1024;
+constexpr int PREVIEW_IMAGE_MAX_EDGE = 960;
 
 constexpr UINT IDM_ACT_OPEN          = 1001;
 constexpr UINT IDM_ACT_OPEN_FOLDER   = 1002;
@@ -110,8 +114,6 @@ struct WorkerRequest {
     uint32_t previewSeq = 0;
     std::wstring previewPath;
     bool previewIsFolder = false;
-    int previewMaxW = 316;
-    int previewMaxH = 210;
 
     std::vector<std::wstring> incRunCountPaths;
 };
@@ -193,6 +195,10 @@ RECT g_previewBtnRect = {};
 bool g_suppressEditChange = false;
 std::wstring g_statusFlash;
 DWORD g_dpi = 96;
+int g_windowWidth = 0;
+int g_windowHeight = 0;
+bool g_resizing = false;
+RECT g_maximizeRect = {};
 ThemeColors g_theme;
 
 HFONT g_fontInput = nullptr;
@@ -212,9 +218,18 @@ int GetHeaderHeight()    { return Scale(54); }
 int GetFilterBarHeight() { return Scale(34); }
 int GetRowHeight()       { return Scale(48); }
 int GetFooterHeight()    { return Scale(28); }
-int GetListWidth()       { return Scale(680); }
-int GetPreviewWidth()    { return vQuickSearchPreview ? Scale(340) : 0; }
-int GetWindowWidth()     { return GetListWidth() + GetPreviewWidth(); }
+int GetListWidth(int width) {
+    return vQuickSearchPreview ? width - std::min(width / 2, std::max(Scale(230), width / 3)) : width;
+}
+
+int GetVisibleRows(HWND hwnd) {
+    RECT rect = {};
+    GetClientRect(hwnd, &rect);
+    const int listHeight = rect.bottom - GetHeaderHeight() - GetFilterBarHeight() - GetFooterHeight();
+    return std::max(1, listHeight / GetRowHeight());
+}
+
+int GetDefaultWidth() { return Scale(vQuickSearchPreview ? 1020 : 680); }
 
 std::wstring ToLower(const std::wstring& s) {
     std::wstring out = s;
@@ -254,19 +269,17 @@ std::wstring GetFileExtensionLower(const std::wstring& nameOrPath) {
 
 bool IsImageExtension(const std::wstring& ext) {
     return ext == L".png" || ext == L".jpg" || ext == L".jpeg" ||
-           ext == L".bmp" || ext == L".gif" || ext == L".webp";
+           ext == L".bmp" || ext == L".gif" || ext == L".tif" || ext == L".tiff" || ext == L".ico";
 }
 
-bool IsTextPreviewExtension(const std::wstring& ext) {
-    static const wchar_t* kTextExts[] = {
-        L".md", L".txt", L".cpp", L".c", L".h", L".kt", L".java",
-        L".py", L".js", L".ts", L".json", L".yaml", L".yml", L".xml",
-        L".ini", L".csv", L".log", L".sh", L".bat", L".ps1"
-    };
-    for (const wchar_t* e : kTextExts) {
-        if (ext == e) return true;
-    }
-    return false;
+bool IsArchiveOrOfficeExtension(const std::wstring& ext) {
+    return ext == L".zip" || ext == L".jar" || ext == L".apk" || ext == L".epub" || ext == L".cbz" ||
+           ext == L".docx" || ext == L".xlsx" || ext == L".pptx" ||
+           ext == L".odt" || ext == L".ods" || ext == L".odp";
+}
+
+RECT ComputeMaximizeBtnRect(int width, int headerH) {
+    return { width - Scale(46), Scale(9), width - Scale(7), headerH - Scale(9) };
 }
 
 std::wstring LoadPinnedVaultDir() {
@@ -526,40 +539,50 @@ int GetDisplayRowsCount() {
     return rows;
 }
 
+void LayoutSearchField(HWND hwnd) {
+    if (!g_hEdit) return;
+    RECT rect = {};
+    GetClientRect(hwnd, &rect);
+    const int editH = Scale(26);
+    MoveWindow(g_hEdit, Scale(46), (GetHeaderHeight() - editH) / 2,
+        std::max(1, static_cast<int>(rect.right) - Scale(100)), editH, TRUE);
+}
+
 void UpdateWindowLayout() {
-    if (!g_hwnd) return;
+    if (!g_hwnd || IsZoomed(g_hwnd)) return;
 
-    POINT pt = {};
-    GetCursorPos(&pt);
-    HMONITOR hMon = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
-    MONITORINFO mi = {};
-    mi.cbSize = sizeof(mi);
-    GetMonitorInfoW(hMon, &mi);
+    POINT cursor = {};
+    GetCursorPos(&cursor);
+    const bool visible = IsWindowVisible(g_hwnd) != FALSE;
+    const HMONITOR monitor = visible ? MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTONEAREST) :
+        MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO info = {};
+    info.cbSize = sizeof(info);
+    if (!GetMonitorInfoW(monitor, &info)) return;
+    const RECT& work = info.rcWork;
+    const int workWidth = work.right - work.left;
+    const int workHeight = work.bottom - work.top;
+    const int rows = GetDisplayRowsCount();
+    RECT frame = {0, 0, GetDefaultWidth(),
+        GetHeaderHeight() + GetFilterBarHeight() + rows * GetRowHeight() + GetFooterHeight()};
+    AdjustWindowRectEx(&frame, GetWindowLongW(g_hwnd, GWL_STYLE), FALSE,
+        GetWindowLongW(g_hwnd, GWL_EXSTYLE));
+    const int width = std::min<int>(workWidth, g_windowWidth > 0 ? Scale(g_windowWidth) : static_cast<int>(frame.right - frame.left));
+    const int height = std::min<int>(workHeight, g_windowHeight > 0 ? Scale(g_windowHeight) : static_cast<int>(frame.bottom - frame.top));
 
-    int workW = mi.rcWork.right - mi.rcWork.left;
-    int workH = mi.rcWork.bottom - mi.rcWork.top;
+    RECT current = {};
+    GetWindowRect(g_hwnd, &current);
+    const int preferredX = visible ? current.left : work.left + (workWidth - width) / 2;
+    const int preferredY = visible ? current.top : work.top + (workHeight * 15) / 100;
+    const int x = std::max(static_cast<int>(work.left), std::min(preferredX, static_cast<int>(work.right) - width));
+    const int y = std::max(static_cast<int>(work.top), std::min(preferredY, static_cast<int>(work.bottom) - height));
+    SetWindowPos(g_hwnd, nullptr, x, y, width, height, SWP_NOACTIVATE | SWP_NOZORDER);
+    LayoutSearchField(g_hwnd);
+}
 
-    int winW = GetWindowWidth();
-    if (winW > workW - Scale(32)) winW = workW - Scale(32);
-
-    int rows = GetDisplayRowsCount();
-    int winH = GetHeaderHeight() + GetFilterBarHeight() + rows * GetRowHeight() + GetFooterHeight();
-
-    int x = mi.rcWork.left + (workW - winW) / 2;
-    int y = mi.rcWork.top + (workH * 15) / 100;
-    if (y + winH > mi.rcWork.bottom - Scale(16)) {
-        y = std::max(static_cast<int>(mi.rcWork.top) + Scale(16), static_cast<int>(mi.rcWork.bottom) - winH - Scale(16));
-    }
-
-    SetWindowPos(g_hwnd, HWND_TOPMOST, x, y, winW, winH, SWP_NOACTIVATE);
-
-    if (g_hEdit) {
-        int leftPad = Scale(46);
-        int rightPad = Scale(16);
-        int editH = Scale(26);
-        int editY = (GetHeaderHeight() - editH) / 2;
-        MoveWindow(g_hEdit, leftPad, editY, winW - leftPad - rightPad, editH, TRUE);
-    }
+void ToggleMaximize(HWND hwnd) {
+    ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
+    if (g_hEdit) SetFocus(g_hEdit);
 }
 
 void QueuePreviewLoadNow() {
@@ -591,8 +614,6 @@ void QueuePreviewLoadNow() {
     g_pendingReq.previewSeq = seq;
     g_pendingReq.previewPath = item.fullPath;
     g_pendingReq.previewIsFolder = item.isFolder;
-    g_pendingReq.previewMaxW = Scale(312);
-    g_pendingReq.previewMaxH = Scale(190);
     LeaveCriticalSection(&g_workerCs);
     SetEvent(g_workerEvent);
     InvalidateRect(g_hwnd, nullptr, FALSE);
@@ -655,7 +676,7 @@ std::vector<CommandItem> BuildAllCommands() {
 
     cmds.push_back({ CommandId::QuickConvert, L">conv", L"Chuyển mã nhanh clipboard", L"Đổi bảng mã / kiểu chữ cho đoạn text đang copy" });
     cmds.push_back({ CommandId::MacroTable, L">macro", L"Mở bảng gõ tắt", L"Xem và sửa danh sách phím tắt gõ nhanh (Macro)" });
-    cmds.push_back({ CommandId::Settings, L">settings", L"Mở bảng điều khiển MindfulKey", L"Mở cửa sổ cấu hình chính của OpenKey / MindfulKey" });
+    cmds.push_back({ CommandId::Settings, L">settings", L"Mở bảng điều khiển MindfulKey", L"Mở cửa sổ cấu hình chính của MindfulKey" });
     cmds.push_back({ CommandId::LaunchEverything, L">everything", L"Khởi động Everything 1.5", L"Mở Everything nền (-startup) để bật IPC tìm kiếm" });
 
     return cmds;
@@ -1017,12 +1038,13 @@ void EnsureSelectionVisible() {
     if (g_selectedIdx < 0) g_selectedIdx = 0;
     if (g_selectedIdx >= n) g_selectedIdx = n - 1;
 
+    const int visibleRows = GetVisibleRows(g_hwnd);
     if (g_selectedIdx < g_scrollOffset) {
         g_scrollOffset = g_selectedIdx;
-    } else if (g_selectedIdx >= g_scrollOffset + MAX_VISIBLE_ROWS) {
-        g_scrollOffset = g_selectedIdx - MAX_VISIBLE_ROWS + 1;
+    } else if (g_selectedIdx >= g_scrollOffset + visibleRows) {
+        g_scrollOffset = g_selectedIdx - visibleRows + 1;
     }
-    int maxScroll = std::max(0, n - MAX_VISIBLE_ROWS);
+    int maxScroll = std::max(0, n - GetVisibleRows(g_hwnd));
     if (g_scrollOffset > maxScroll) g_scrollOffset = maxScroll;
     if (g_scrollOffset < 0) g_scrollOffset = 0;
 }
@@ -1320,7 +1342,8 @@ void PaintPreviewPane(HDC hdc, int leftX, int topY, int rightX, int bottomY) {
     }
 
     int metaLineH = Scale(18);
-    int maxMetaRows = std::min(static_cast<int>(metaRows.size()), 7);
+    int maxMetaRows = std::min(static_cast<int>(metaRows.size()),
+        std::max(0, (bottomY - topY - Scale(130)) / metaLineH));
     int metaCardH = Scale(12) + maxMetaRows * metaLineH;
     int metaTop = bottomY - Scale(10) - metaCardH;
     int contentTop = topY + Scale(38);
@@ -1374,7 +1397,7 @@ void PaintPreviewPane(HDC hdc, int leftX, int topY, int rightX, int bottomY) {
         SetTextColor(hdc, g_theme.textMuted);
         const wchar_t* note = item.isFolder
             ? L"Thư mục · Enter để mở hoặc Alt+Enter chọn thao tác"
-            : L"Không hỗ trợ xem trước nội dung loại tệp này";
+            : L"Chưa có nội dung xem trước · Enter để mở tệp";
         DrawTextW(hdc, note, -1, &rcNote, DT_CENTER | DT_TOP | DT_WORDBREAK | DT_NOPREFIX);
     }
 
@@ -1420,7 +1443,7 @@ void PaintWindow(HWND hwnd) {
     // 2. Header / Input region
     int headerH = GetHeaderHeight();
     int filterH = GetFilterBarHeight();
-    int listW = std::min(w, GetListWidth());
+    int listW = GetListWidth(w);
     RECT rcHeader = { 0, 0, w, headerH };
     HBRUSH inputBgBrush = CreateSolidBrush(g_theme.inputBg);
     FillRect(hdc, &rcHeader, inputBgBrush);
@@ -1433,6 +1456,12 @@ void PaintWindow(HWND hwnd) {
     FillRect(hdc, &rcDiv, divBrush);
 
     SetBkMode(hdc, TRANSPARENT);
+    g_maximizeRect = ComputeMaximizeBtnRect(w, headerH);
+    DrawRoundedPill(hdc, g_maximizeRect, Scale(6), g_theme.rowHover, g_theme.border, true);
+    SelectObject(hdc, g_fontTitle);
+    SetTextColor(hdc, g_theme.textSecondary);
+    DrawTextW(hdc, IsZoomed(hwnd) ? L"❐" : L"□", -1, &g_maximizeRect,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     // 3. Filter Chip Strip
     PaintFilterBar(hdc, headerH, filterH, listW, w);
@@ -1451,7 +1480,7 @@ void PaintWindow(HWND hwnd) {
             DrawTextW(hdc, L"Không có lệnh MindfulKey khớp. Thử: >bell, >mood, >vn, >conv, >macro, >settings",
                 -1, &rcMsg, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
         } else {
-            int visible = std::min(static_cast<int>(g_commands.size()), MAX_VISIBLE_ROWS);
+            int visible = std::min(static_cast<int>(g_commands.size()), GetVisibleRows(hwnd));
             for (int i = 0; i < visible; ++i) {
                 int idx = g_scrollOffset + i;
                 if (idx >= static_cast<int>(g_commands.size())) break;
@@ -1531,7 +1560,7 @@ void PaintWindow(HWND hwnd) {
         DrawTextW(hdc, msg, -1, &rcMsg, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     } else {
         std::vector<DupInfo> dupFlags = ComputeDuplicateHighlightFlags(g_resp);
-        int visible = std::min(static_cast<int>(g_resp.items.size()), MAX_VISIBLE_ROWS);
+        int visible = std::min(static_cast<int>(g_resp.items.size()), GetVisibleRows(hwnd));
 
         for (int i = 0; i < visible; ++i) {
             int idx = g_scrollOffset + i;
@@ -1693,9 +1722,11 @@ int ChipIndexFromPoint(int x, int y) {
 int RowIndexFromPoint(int x, int y) {
     int n = GetCurrentItemCount();
     if (n <= 0) return -1;
-    if (x < 0 || x >= GetListWidth()) return -1;
+    RECT client = {};
+    GetClientRect(g_hwnd, &client);
+    if (x < 0 || x >= GetListWidth(client.right)) return -1;
     int listTop = GetHeaderHeight() + GetFilterBarHeight();
-    int visible = std::min(n, MAX_VISIBLE_ROWS);
+    int visible = std::min(n, GetVisibleRows(g_hwnd));
     int rowH = GetRowHeight();
     if (y < listTop || y >= listTop + visible * rowH) return -1;
     int idx = g_scrollOffset + (y - listTop) / rowH;
@@ -1707,7 +1738,7 @@ void HandleMouseWheel(short delta) {
     int n = GetCurrentItemCount();
     if (n <= 0) return;
     int step = (delta > 0) ? -2 : 2;
-    int maxScroll = std::max(0, n - MAX_VISIBLE_ROWS);
+    int maxScroll = std::max(0, n - GetVisibleRows(g_hwnd));
     int next = g_scrollOffset + step;
     if (next < 0) next = 0;
     if (next > maxScroll) next = maxScroll;
@@ -1747,10 +1778,10 @@ LRESULT CALLBACK EditSubclassProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPa
             MoveSelection(-1);
             return 0;
         } else if (wParam == VK_NEXT) {
-            MoveSelection(MAX_VISIBLE_ROWS - 1);
+            MoveSelection(std::max(1, GetVisibleRows(g_hwnd) - 1));
             return 0;
         } else if (wParam == VK_PRIOR) {
-            MoveSelection(-(MAX_VISIBLE_ROWS - 1));
+            MoveSelection(-std::max(1, GetVisibleRows(g_hwnd) - 1));
             return 0;
         } else if (wParam == VK_ESCAPE) {
             HideQuickSearch();
@@ -1829,6 +1860,57 @@ LRESULT CALLBACK QuickSearchWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         return 0;
     }
 
+    case WM_SIZE:
+        LayoutSearchField(hwnd);
+        if (g_hwnd) EnsureSelectionVisible();
+        InvalidateRect(hwnd, nullptr, FALSE);
+        return 0;
+
+    case WM_GETMINMAXINFO: {
+        auto* sizes = reinterpret_cast<MINMAXINFO*>(lParam);
+        MONITORINFO info = {};
+        info.cbSize = sizeof(info);
+        if (GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &info)) {
+            const LONG workWidth = info.rcWork.right - info.rcWork.left;
+            const LONG workHeight = info.rcWork.bottom - info.rcWork.top;
+            sizes->ptMaxPosition.x = info.rcWork.left - info.rcMonitor.left;
+            sizes->ptMaxPosition.y = info.rcWork.top - info.rcMonitor.top;
+            sizes->ptMaxSize.x = workWidth;
+            sizes->ptMaxSize.y = workHeight;
+            sizes->ptMinTrackSize.x = std::min(workWidth, static_cast<LONG>(Scale(480)));
+            sizes->ptMinTrackSize.y = std::min(workHeight, static_cast<LONG>(Scale(300)));
+        }
+        return 0;
+    }
+
+    case WM_SIZING:
+        g_resizing = true;
+        return TRUE;
+
+    case WM_EXITSIZEMOVE:
+        if (g_resizing && !IsZoomed(hwnd)) {
+            RECT rect = {};
+            GetWindowRect(hwnd, &rect);
+            g_windowWidth = MulDiv(rect.right - rect.left, 96, g_dpi);
+            g_windowHeight = MulDiv(rect.bottom - rect.top, 96, g_dpi);
+        }
+        g_resizing = false;
+        return 0;
+
+    case WM_NCHITTEST: {
+        const LRESULT hit = DefWindowProcW(hwnd, msg, wParam, lParam);
+        if (hit != HTCLIENT || IsZoomed(hwnd)) return hit;
+        POINT pt = {static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam))};
+        ScreenToClient(hwnd, &pt);
+        RECT client = {};
+        GetClientRect(hwnd, &client);
+        RECT maxRect = ComputeMaximizeBtnRect(client.right - client.left, GetHeaderHeight());
+        if (pt.y < GetHeaderHeight() && pt.x < maxRect.left) {
+            return HTCAPTION;
+        }
+        return HTCLIENT;
+    }
+
     case WM_QS_TOGGLE:
         if (!vQuickSearch) return 0;
         if (IsWindowVisible(hwnd)) {
@@ -1851,6 +1933,11 @@ LRESULT CALLBACK QuickSearchWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 g_selectedIdx = 0;
                 g_scrollOffset = 0;
                 g_hoverIdx = -1;
+                if (g_resp.needsRefresh && IsWindowVisible(hwnd)) {
+                    SetTimer(hwnd, TIMER_REQUERY, 1500, nullptr);
+                } else {
+                    KillTimer(hwnd, TIMER_REQUERY);
+                }
                 UpdateWindowLayout();
                 SchedulePreviewLoad(true);
                 InvalidateRect(hwnd, nullptr, FALSE);
@@ -1958,6 +2045,10 @@ LRESULT CALLBACK QuickSearchWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return 0;
         }
 
+        if (PtInRect(&g_maximizeRect, pt)) {
+            ToggleMaximize(hwnd);
+            return 0;
+        }
         if (PtInRect(&g_previewBtnRect, pt)) {
             TogglePreviewPane();
             if (g_hEdit) SetFocus(g_hEdit);
@@ -2016,12 +2107,17 @@ LRESULT CALLBACK QuickSearchWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         HandleMouseWheel(GET_WHEEL_DELTA_WPARAM(wParam));
         return 0;
 
-    case WM_DPICHANGED:
+    case WM_DPICHANGED: {
         g_dpi = HIWORD(wParam);
         RebuildFonts();
-        UpdateWindowLayout();
+        const auto* suggested = reinterpret_cast<const RECT*>(lParam);
+        SetWindowPos(hwnd, nullptr, suggested->left, suggested->top,
+            suggested->right - suggested->left, suggested->bottom - suggested->top,
+            SWP_NOACTIVATE | SWP_NOZORDER);
+        LayoutSearchField(hwnd);
         InvalidateRect(hwnd, nullptr, TRUE);
         return 0;
+    }
 
     case WM_ERASEBKGND:
         return 1;
@@ -2040,65 +2136,229 @@ LRESULT CALLBACK QuickSearchWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
     return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-std::wstring ReadTextSnippetPreview(const std::wstring& fullPath) {
-    HANDLE hFile = CreateFileW(
-        fullPath.c_str(),
-        GENERIC_READ,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-        nullptr,
-        OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,
-        nullptr);
-    if (hFile == INVALID_HANDLE_VALUE) {
-        return L"";
-    }
+std::wstring ToLongWinPath(const std::wstring& path) {
+    return path.size() >= 248 && path.size() > 2 && path[1] == L':' ? L"\\\\?\\" + path : path;
+}
 
-    char buf[PREVIEW_TEXT_MAX_BYTES + 1];
-    DWORD bytesRead = 0;
-    BOOL ok = ReadFile(hFile, buf, PREVIEW_TEXT_MAX_BYTES, &bytesRead, nullptr);
+uint16_t ReadLe16(const unsigned char* p) {
+    return static_cast<uint16_t>(p[0]) | (static_cast<uint16_t>(p[1]) << 8);
+}
+
+uint32_t ReadLe32(const unsigned char* p) {
+    return static_cast<uint32_t>(p[0]) |
+           (static_cast<uint32_t>(p[1]) << 8) |
+           (static_cast<uint32_t>(p[2]) << 16) |
+           (static_cast<uint32_t>(p[3]) << 24);
+}
+
+std::wstring DecodeZipEntryName(const char* raw, size_t len, bool isUtf8) {
+    if (!raw || len == 0) return {};
+    UINT cp = isUtf8 ? CP_UTF8 : CP_OEMCP;
+    int chars = MultiByteToWideChar(cp, isUtf8 ? MB_ERR_INVALID_CHARS : 0, raw, static_cast<int>(len), nullptr, 0);
+    if (!chars && isUtf8) {
+        cp = CP_ACP;
+        chars = MultiByteToWideChar(cp, 0, raw, static_cast<int>(len), nullptr, 0);
+    }
+    if (!chars) return {};
+    std::wstring out(static_cast<size_t>(chars), L'\0');
+    MultiByteToWideChar(cp, 0, raw, static_cast<int>(len), &out[0], chars);
+    return out;
+}
+
+std::wstring ReadZipEntriesPreview(const std::wstring& path, int maxEntries) {
+    HANDLE file = CreateFileW(ToLongWinPath(path).c_str(), GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return {};
+
     LARGE_INTEGER fileSize = {};
-    GetFileSizeEx(hFile, &fileSize);
-    CloseHandle(hFile);
-
-    if (!ok || bytesRead == 0) {
-        return L"";
+    if (!GetFileSizeEx(file, &fileSize) || fileSize.QuadPart < 22 || fileSize.QuadPart > 512LL * 1024LL * 1024LL) {
+        CloseHandle(file);
+        return {};
     }
 
-    // Bỏ qua file nhị phân có byte 0
-    for (DWORD i = 0; i < bytesRead; ++i) {
-        if (buf[i] == '\0') {
-            return L"";
+    const DWORD tailRead = static_cast<DWORD>(std::min<LONGLONG>(fileSize.QuadPart, 66000LL));
+    LARGE_INTEGER tailPos = {};
+    tailPos.QuadPart = fileSize.QuadPart - tailRead;
+    if (!SetFilePointerEx(file, tailPos, nullptr, FILE_BEGIN)) {
+        CloseHandle(file);
+        return {};
+    }
+    std::vector<unsigned char> tail(tailRead);
+    DWORD got = 0;
+    if (!ReadFile(file, tail.data(), tailRead, &got, nullptr) || got < 22) {
+        CloseHandle(file);
+        return {};
+    }
+
+    int eocdIdx = -1;
+    for (int i = static_cast<int>(got) - 22; i >= 0; --i) {
+        if (tail[i] == 0x50 && tail[i + 1] == 0x4B && tail[i + 2] == 0x05 && tail[i + 3] == 0x06) {
+            uint16_t commentLen = ReadLe16(&tail[i + 20]);
+            if (static_cast<DWORD>(i + 22 + commentLen) <= got) {
+                eocdIdx = i;
+                break;
+            }
         }
     }
-
-    DWORD offset = 0;
-    if (bytesRead >= 3 &&
-        static_cast<unsigned char>(buf[0]) == 0xEF &&
-        static_cast<unsigned char>(buf[1]) == 0xBB &&
-        static_cast<unsigned char>(buf[2]) == 0xBF) {
-        offset = 3;
+    if (eocdIdx < 0) {
+        CloseHandle(file);
+        return {};
     }
 
-    int len = static_cast<int>(bytesRead - offset);
-    if (len <= 0) return L"";
-
-    int wlen = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, buf + offset, len, nullptr, 0);
-    UINT cp = CP_UTF8;
-    DWORD flags = MB_ERR_INVALID_CHARS;
-    if (wlen <= 0) {
-        cp = CP_ACP;
-        flags = 0;
-        wlen = MultiByteToWideChar(cp, flags, buf + offset, len, nullptr, 0);
+    const uint16_t totalEntries = ReadLe16(&tail[eocdIdx + 10]);
+    const uint32_t cdSize = ReadLe32(&tail[eocdIdx + 12]);
+    const uint32_t cdOffset = ReadLe32(&tail[eocdIdx + 16]);
+    if (totalEntries == 0 || cdSize == 0 || cdSize > 4U * 1024U * 1024U ||
+        static_cast<LONGLONG>(cdOffset) + static_cast<LONGLONG>(cdSize) > fileSize.QuadPart) {
+        CloseHandle(file);
+        return {};
     }
-    if (wlen <= 0) return L"";
 
-    std::wstring text(static_cast<size_t>(wlen), L'\0');
-    MultiByteToWideChar(cp, flags, buf + offset, len, &text[0], wlen);
-    if (fileSize.QuadPart > static_cast<LONGLONG>(bytesRead)) {
-        text += L"\r\n...";
+    LARGE_INTEGER cdPos = {};
+    cdPos.QuadPart = cdOffset;
+    if (!SetFilePointerEx(file, cdPos, nullptr, FILE_BEGIN)) {
+        CloseHandle(file);
+        return {};
     }
-    return text;
+    std::vector<unsigned char> cd(cdSize);
+    DWORD cdGot = 0;
+    const BOOL ok = ReadFile(file, cd.data(), cdSize, &cdGot, nullptr);
+    CloseHandle(file);
+    if (!ok || cdGot < 46) return {};
+
+    std::wstring out;
+    size_t pos = 0;
+    int shown = 0;
+    while (pos + 46 <= cdGot && shown < maxEntries) {
+        if (cd[pos] != 0x50 || cd[pos + 1] != 0x4B || cd[pos + 2] != 0x01 || cd[pos + 3] != 0x02) break;
+        const uint16_t flags = ReadLe16(&cd[pos + 8]);
+        const uint16_t nameLen = ReadLe16(&cd[pos + 28]);
+        const uint16_t extraLen = ReadLe16(&cd[pos + 30]);
+        const uint16_t commentLen = ReadLe16(&cd[pos + 32]);
+        if (pos + 46 + nameLen + extraLen + commentLen > cdGot) break;
+        std::wstring entryName = DecodeZipEntryName(
+            reinterpret_cast<const char*>(&cd[pos + 46]),
+            nameLen,
+            (flags & 0x0800U) != 0);
+        if (!entryName.empty()) {
+            out += entryName;
+            out += L"\r\n";
+            ++shown;
+        }
+        pos += 46 + nameLen + extraLen + commentLen;
+    }
+    if (shown > 0 && (pos < cdGot || totalEntries > static_cast<uint16_t>(shown))) {
+        out += L"…";
+    }
+    return out;
 }
+
+std::wstring ReadFolderEntriesPreview(const std::wstring& path, int maxEntries) {
+    if (path.empty()) return {};
+    std::wstring pattern = path;
+    if (pattern.back() != L'\\' && pattern.back() != L'/') pattern += L"\\";
+    pattern += L"*";
+
+    WIN32_FIND_DATAW fd = {};
+    HANDLE h = FindFirstFileW(ToLongWinPath(pattern).c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return {};
+
+    std::vector<std::wstring> folders;
+    std::vector<std::wstring> files;
+    int totalSeen = 0;
+    do {
+        if (wcscmp(fd.cFileName, L".") == 0 || wcscmp(fd.cFileName, L"..") == 0) continue;
+        ++totalSeen;
+        if (static_cast<int>(folders.size() + files.size()) >= maxEntries + 1) continue;
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            folders.emplace_back(std::wstring(L"[Thư mục] ") + fd.cFileName);
+        } else {
+            files.emplace_back(fd.cFileName);
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+
+    if (folders.empty() && files.empty()) return {};
+    std::wstring out;
+    int count = 0;
+    for (const auto& f : folders) {
+        if (count++ >= maxEntries) break;
+        out += f + L"\r\n";
+    }
+    for (const auto& f : files) {
+        if (count++ >= maxEntries) break;
+        out += f + L"\r\n";
+    }
+    if (totalSeen > maxEntries) {
+        out += L"…";
+    }
+    return out;
+}
+
+void FillLocalItemDetails(const std::wstring& path, bool isFolder, EverythingItemDetails& details) {
+    if (path.empty()) return;
+    WIN32_FILE_ATTRIBUTE_DATA fad = {};
+    if (GetFileAttributesExW(ToLongWinPath(path).c_str(), GetFileExInfoStandard, &fad)) {
+        details.found = true;
+        if (!isFolder && !(fad.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+            details.size = (static_cast<uint64_t>(fad.nFileSizeHigh) << 32) | fad.nFileSizeLow;
+        }
+        details.dateModified = (static_cast<uint64_t>(fad.ftLastWriteTime.dwHighDateTime) << 32) |
+                               fad.ftLastWriteTime.dwLowDateTime;
+    }
+    SHFILEINFOW sfi = {};
+    if (SHGetFileInfoW(path.c_str(), isFolder ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL,
+            &sfi, sizeof(sfi), SHGFI_TYPENAME | SHGFI_USEFILEATTRIBUTES) && sfi.szTypeName[0] != L'\0') {
+        details.typeName = sfi.szTypeName;
+        details.found = true;
+    }
+}
+
+EverythingSearchResponse ConvertLocalSearchResponse(const FileSearchResponse& localResp) {
+    EverythingSearchResponse resp;
+    resp.status = EverythingSearchStatus::Ok;
+    resp.instanceName = localResp.indexing ? L"Cục bộ · đang lập chỉ mục..." : L"Cục bộ";
+    resp.totalCount = localResp.totalCount;
+    resp.elapsedMs = localResp.elapsedMs;
+    resp.isDuplicateMode = localResp.isDuplicateMode;
+    resp.needsRefresh = localResp.indexing;
+    resp.items.reserve(localResp.items.size());
+    for (const auto& it : localResp.items) {
+        EverythingResultItem out;
+        out.name = it.name;
+        out.path = it.path;
+        out.fullPath = it.fullPath;
+        out.size = it.size;
+        out.dateModified = it.dateModified;
+        out.isFolder = it.isFolder;
+        out.runCount = it.runCount;
+        resp.items.push_back(std::move(out));
+    }
+    return resp;
+}
+
+
+Gdiplus::Bitmap* LoadShellThumbnail(const std::wstring& path, int width, int height) {
+    IShellItemImageFactory* factory = nullptr;
+    if (FAILED(SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&factory)))) return nullptr;
+    HBITMAP thumbnail = nullptr;
+    const SIZE bounds = {width, height};
+    const HRESULT result = factory->GetImage(bounds, SIIGBF_THUMBNAILONLY, &thumbnail);
+    factory->Release();
+    if (FAILED(result) || !thumbnail) return nullptr;
+
+    Gdiplus::Bitmap* copy = nullptr;
+    {
+        Gdiplus::Bitmap source(thumbnail, nullptr);
+        if (source.GetLastStatus() == Gdiplus::Ok) {
+            copy = source.Clone(0, 0, source.GetWidth(), source.GetHeight(), PixelFormat32bppPARGB);
+        }
+    }
+    DeleteObject(thumbnail);
+    return copy;
+}
+
 
 Gdiplus::Bitmap* LoadImageThumbnail(const std::wstring& fullPath, int maxW, int maxH, uint32_t& outW, uint32_t& outH) {
     outW = 0;
@@ -2148,6 +2408,8 @@ Gdiplus::Bitmap* LoadImageThumbnail(const std::wstring& fullPath, int maxW, int 
 
 DWORD WINAPI WorkerThreadProc(LPVOID) {
     EverythingClient client;
+    LocalFileIndex localIndex;
+    const bool comReady = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
 
     for (;;) {
         WaitForSingleObject(g_workerEvent, INFINITE);
@@ -2164,8 +2426,6 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             uint32_t previewSeq = 0;
             std::wstring previewPath;
             bool previewIsFolder = false;
-            int pvMaxW = 312;
-            int pvMaxH = 190;
 
             std::vector<std::wstring> incPaths;
 
@@ -2184,8 +2444,6 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             if (hasPreview) {
                 previewPath = std::move(g_pendingReq.previewPath);
                 previewIsFolder = g_pendingReq.previewIsFolder;
-                pvMaxW = g_pendingReq.previewMaxW;
-                pvMaxH = g_pendingReq.previewMaxH;
                 g_pendingReq.hasPreview = false;
             }
             if (!g_pendingReq.incRunCountPaths.empty()) {
@@ -2195,17 +2453,41 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
 
             if (quit) {
                 client.Disconnect();
+                if (comReady) CoUninitialize();
                 return 0;
             }
 
             for (const auto& p : incPaths) {
                 client.IncrementRunCount(p);
+                localIndex.RememberOpen(p);
             }
 
             if (hasQuery) {
                 uint32_t latest = static_cast<uint32_t>(InterlockedCompareExchange(&g_latestSeq, 0, 0));
                 if (seq == latest) {
                     EverythingSearchResponse resp = client.Query(text, MAX_FETCH_RESULTS, filter, pinnedDir);
+                    bool launchedBundled = false;
+                    if (resp.status != EverythingSearchStatus::Ok) {
+                        if (EverythingClient::TryLaunchBundledEverything()) {
+                            launchedBundled = true;
+                            Sleep(400);
+                            uint32_t latestNow = static_cast<uint32_t>(InterlockedCompareExchange(&g_latestSeq, 0, 0));
+                            if (seq == latestNow) {
+                                resp = client.Query(text, MAX_FETCH_RESULTS, filter, pinnedDir);
+                            }
+                        }
+                    }
+                    if (resp.status != EverythingSearchStatus::Ok) {
+                        FileSearchResponse localResp = localIndex.Query(
+                            text, MAX_FETCH_RESULTS, filter, pinnedDir,
+                            [seq]() {
+                                return static_cast<uint32_t>(InterlockedCompareExchange(&g_latestSeq, 0, 0)) != seq;
+                            });
+                        resp = ConvertLocalSearchResponse(localResp);
+                        if (launchedBundled) {
+                            resp.needsRefresh = true;
+                        }
+                    }
                     if (g_hwnd && IsWindow(g_hwnd)) {
                         auto* payload = new ResultPayload();
                         payload->seq = seq;
@@ -2215,7 +2497,6 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
                         }
                     }
                 }
-                continue;
             }
 
             if (hasPreview) {
@@ -2226,17 +2507,35 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
                     pv->fullPath = previewPath;
                     pv->isFolder = previewIsFolder;
                     pv->details = client.FetchItemDetails(previewPath);
+                    if (!pv->details.found) {
+                        FillLocalItemDetails(previewPath, previewIsFolder, pv->details);
+                    }
 
                     latestPv = static_cast<uint32_t>(InterlockedCompareExchange(&g_previewSeq, 0, 0));
-                    if (previewSeq == latestPv && !previewIsFolder) {
-                        std::wstring ext = GetFileExtensionLower(previewPath);
-                        if (IsImageExtension(ext)) {
-                            uint32_t iw = 0, ih = 0;
-                            pv->bitmap = LoadImageThumbnail(previewPath, pvMaxW, pvMaxH, iw, ih);
-                            if (pv->details.width == 0 && iw > 0) pv->details.width = iw;
-                            if (pv->details.height == 0 && ih > 0) pv->details.height = ih;
-                        } else if (IsTextPreviewExtension(ext)) {
-                            pv->textSnippet = ReadTextSnippetPreview(previewPath);
+                    if (previewSeq == latestPv) {
+                        if (previewIsFolder) {
+                            pv->textSnippet = ReadFolderEntriesPreview(previewPath, 35);
+                        } else {
+                            std::wstring ext = GetFileExtensionLower(previewPath);
+                            if (IsImageExtension(ext)) {
+                                uint32_t iw = 0, ih = 0;
+                                pv->bitmap = LoadImageThumbnail(previewPath, PREVIEW_IMAGE_MAX_EDGE, PREVIEW_IMAGE_MAX_EDGE, iw, ih);
+                                if (pv->details.width == 0 && iw > 0) pv->details.width = iw;
+                                if (pv->details.height == 0 && ih > 0) pv->details.height = ih;
+                            }
+                            if (!pv->bitmap && !IsArchiveOrOfficeExtension(ext) && ext != L".svg" && ext != L".pdf") {
+                                pv->textSnippet = ReadFileSearchText(previewPath, PREVIEW_TEXT_MAX_BYTES);
+                            }
+                            if (!pv->bitmap && pv->textSnippet.empty() && comReady) {
+                                pv->bitmap = LoadShellThumbnail(previewPath, PREVIEW_IMAGE_MAX_EDGE, PREVIEW_IMAGE_MAX_EDGE);
+                            }
+                            if (!pv->bitmap && pv->textSnippet.empty()) {
+                                if (IsArchiveOrOfficeExtension(ext)) {
+                                    pv->textSnippet = ReadZipEntriesPreview(previewPath, 60);
+                                } else if (ext == L".svg") {
+                                    pv->textSnippet = ReadFileSearchText(previewPath, PREVIEW_TEXT_MAX_BYTES);
+                                }
+                            }
                         }
                     }
 
@@ -2301,8 +2600,8 @@ void QuickSearch_Init(HINSTANCE hInst) {
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
         QS_WINDOW_CLASS,
         L"MindfulKey Quick Search",
-        WS_POPUP | WS_CLIPCHILDREN,
-        0, 0, GetWindowWidth(), GetHeaderHeight() + GetFilterBarHeight() + GetRowHeight() + GetFooterHeight(),
+        WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX | WS_CLIPCHILDREN,
+        0, 0, GetDefaultWidth(), GetHeaderHeight() + GetFilterBarHeight() + GetRowHeight() + GetFooterHeight(),
         nullptr, nullptr, g_hInst, nullptr);
 
     g_workerThread = CreateThread(nullptr, 0, WorkerThreadProc, nullptr, 0, nullptr);

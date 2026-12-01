@@ -135,17 +135,18 @@ void OpenKeyInit() {
 	QuickSearch_Init(GetModuleHandle(NULL));
 
 	//pre-create back key
+	const WORD backScan = static_cast<WORD>(MapVirtualKeyW(VK_BACK, MAPVK_VK_TO_VSC));
 	backspaceEvent[0].type = INPUT_KEYBOARD;
 	backspaceEvent[0].ki.dwFlags = 0;
 	backspaceEvent[0].ki.wVk = VK_BACK;
-	backspaceEvent[0].ki.wScan = 0;
+	backspaceEvent[0].ki.wScan = backScan;
 	backspaceEvent[0].ki.time = 0;
 	backspaceEvent[0].ki.dwExtraInfo = 1;
 
 	backspaceEvent[1].type = INPUT_KEYBOARD;
 	backspaceEvent[1].ki.dwFlags = KEYEVENTF_KEYUP;
 	backspaceEvent[1].ki.wVk = VK_BACK;
-	backspaceEvent[1].ki.wScan = 0;
+	backspaceEvent[1].ki.wScan = backScan;
 	backspaceEvent[1].ki.time = 0;
 	backspaceEvent[1].ki.dwExtraInfo = 1;
 
@@ -183,6 +184,93 @@ void saveSmartSwitchKeyData() {
 
 static void InsertKeyLength(const Uint8& len) {
 	_syncKey.push_back(len);
+}
+
+static bool IsPowerPointApp() {
+	const string& exe = OpenKeyHelper::getFrontMostAppExecuteName();
+	return _stricmp(exe.c_str(), "powerpnt.exe") == 0;
+}
+
+static void AppendKeyEvent(std::vector<INPUT>& batch, Uint16 keycode, bool isPress, DWORD flag = 0) {
+	INPUT in = {};
+	in.type = INPUT_KEYBOARD;
+	in.ki.dwFlags = isPress ? flag : (flag | KEYEVENTF_KEYUP);
+	in.ki.wVk = keycode;
+	in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(keycode, MAPVK_VK_TO_VSC));
+	in.ki.time = 0;
+	in.ki.dwExtraInfo = 1;
+	batch.push_back(in);
+}
+
+static void AppendUnicodeEvent(std::vector<INPUT>& batch, Uint16 unicode, bool isPress) {
+	INPUT in = {};
+	in.type = INPUT_KEYBOARD;
+	in.ki.wVk = 0;
+	in.ki.wScan = unicode;
+	in.ki.time = 0;
+	in.ki.dwFlags = (isPress ? 0 : KEYEVENTF_KEYUP) | KEYEVENTF_UNICODE;
+	in.ki.dwExtraInfo = 1;
+	batch.push_back(in);
+}
+
+static void AppendKeyCodeToBatch(std::vector<INPUT>& batch, Uint32 data) {
+	Uint16 ch = (Uint16)data;
+	if (!(data & CHAR_CODE_MASK)) {
+		if (IS_DOUBLE_CODE(vCodeTable)) {
+			InsertKeyLength(1);
+		}
+		ch = keyCodeToCharacter(data);
+		if (ch == 0) {
+			ch = (Uint16)data;
+			AppendKeyEvent(batch, ch, true);
+			AppendKeyEvent(batch, ch, false);
+		} else {
+			AppendUnicodeEvent(batch, ch, true);
+			AppendUnicodeEvent(batch, ch, false);
+		}
+		return;
+	}
+	if (vCodeTable == 0) {
+		AppendUnicodeEvent(batch, ch, true);
+		AppendUnicodeEvent(batch, ch, false);
+	} else if (vCodeTable == 1 || vCodeTable == 2 || vCodeTable == 4) {
+		Uint16 hi = HIBYTE(ch);
+		ch = LOBYTE(ch);
+		AppendUnicodeEvent(batch, ch, true);
+		AppendUnicodeEvent(batch, ch, false);
+		if (hi > 32) {
+			if (vCodeTable == 2) InsertKeyLength(2);
+			AppendUnicodeEvent(batch, hi, true);
+			AppendUnicodeEvent(batch, hi, false);
+		} else if (vCodeTable == 2) {
+			InsertKeyLength(1);
+		}
+	} else if (vCodeTable == 3) {
+		Uint16 hi = (ch >> 13);
+		ch &= 0x1FFF;
+		Uint16 mark = hi > 0 ? (_unicodeCompoundMark[hi - 1]) : 0;
+		InsertKeyLength(hi > 0 ? 2 : 1);
+		AppendUnicodeEvent(batch, ch, true);
+		AppendUnicodeEvent(batch, ch, false);
+		if (hi > 0) {
+			AppendUnicodeEvent(batch, mark, true);
+			AppendUnicodeEvent(batch, mark, false);
+		}
+	}
+}
+
+static void AppendBackspacesToBatch(std::vector<INPUT>& batch, int count) {
+	for (int i = 0; i < count; ++i) {
+		batch.push_back(backspaceEvent[0]);
+		batch.push_back(backspaceEvent[1]);
+		if (IS_DOUBLE_CODE(vCodeTable) && !_syncKey.empty()) {
+			if (_syncKey.back() > 1) {
+				batch.push_back(backspaceEvent[0]);
+				batch.push_back(backspaceEvent[1]);
+			}
+			_syncKey.pop_back();
+		}
+	}
 }
 
 static inline void prepareKeyEvent(INPUT& input, const Uint16& keycode, const bool& isPress, const DWORD& flag=0) {
@@ -279,7 +367,7 @@ static void SendBackspace() {
 		SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
 		SendMessage(HWND_BROADCAST, WM_CHAR, VK_BACK, 0L);
 	}
-	if (IS_DOUBLE_CODE(vCodeTable)) { //VNI or Unicode Compound
+	if (IS_DOUBLE_CODE(vCodeTable) && !_syncKey.empty()) { //VNI or Unicode Compound
 		if (_syncKey.back() > 1) {
 			/*if (!(vCodeTable == 3 && containUnicodeCompoundApp(FRONT_APP))) {
 				SendInput(2, backspaceEvent, sizeof(INPUT));
@@ -375,6 +463,10 @@ static void SendNewCharString(const bool& dataFromMacro = false) {
 		startNewSession();
 	}
 
+	if (_newCharString.size() <= _newCharSize + 1) {
+		_newCharString.resize(_newCharSize + 2);
+	}
+	_newCharString[_newCharSize] = 0;
 	OpenKeyHelper::setClipboardText((LPCTSTR)_newCharString.data(), _newCharSize + 1, CF_UNICODETEXT);
 
 	//Send shift + insert
@@ -434,10 +526,38 @@ static void SendPureCharacter(const Uint16& ch) {
 }
 
 static void handleMacro() {
+	const bool isPpt = IsPowerPointApp();
+
 	//fix autocomplete
-	if (vFixRecommendBrowser) {
+	if (vFixRecommendBrowser && !isPpt) {
 		SendEmptyCharacter();
 		pData->backspaceCount++;
+	}
+
+	if (isPpt && vSendKeyStepByStep) {
+		std::vector<INPUT> batch;
+		if (pData->backspaceCount > 0) {
+			AppendBackspacesToBatch(batch, pData->backspaceCount);
+		}
+		for (int i = 0; i < (int)pData->macroData.size(); i++) {
+			if (pData->macroData[i] & PURE_CHARACTER_MASK) {
+				Uint16 ch = (Uint16)pData->macroData[i];
+				if (ch < 128) {
+					AppendKeyCodeToBatch(batch, ch);
+				} else {
+					AppendUnicodeEvent(batch, ch, true);
+					AppendUnicodeEvent(batch, ch, false);
+					if (IS_DOUBLE_CODE(vCodeTable)) InsertKeyLength(1);
+				}
+			} else {
+				AppendKeyCodeToBatch(batch, pData->macroData[i]);
+			}
+		}
+		AppendKeyCodeToBatch(batch, _keycode | (_flag & MASK_SHIFT ? CAPS_MASK : 0));
+		if (!batch.empty()) {
+			SendInput(static_cast<UINT>(batch.size()), batch.data(), sizeof(INPUT));
+		}
+		return;
 	}
 
 	//send backspace
@@ -505,10 +625,13 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 	
 	//ignore if IME pad is open when typing Japanese/Chinese...
 	HWND hWnd = GetForegroundWindow();
-	HWND hIME = ImmGetDefaultIMEWnd(hWnd);
-	LRESULT isImeON = SendMessage(hIME, WM_IME_CONTROL, IMC_GETOPENSTATUS, 0);
-	if (isImeON) {
-		return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
+	HWND hIME = hWnd ? ImmGetDefaultIMEWnd(hWnd) : NULL;
+	if (hIME) {
+		DWORD_PTR isImeON = 0;
+		if (SendMessageTimeoutW(hIME, WM_IME_CONTROL, IMC_GETOPENSTATUS, 0,
+				SMTO_ABORTIFHUNG | SMTO_BLOCK, 50, &isImeON) && isImeON) {
+			return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
+		}
 	}
 	
 	//check modifier key
@@ -635,8 +758,10 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 			}
 			return CallNextHookEx(hKeyboardHook, nCode, wParam, lParam);
 		} else if (pData->code == vWillProcess || pData->code == vRestore || pData->code == vRestoreAndStartNewSession) { //handle result signal
+			const bool isPpt = IsPowerPointApp();
+
 			//fix autocomplete
-			if (vFixRecommendBrowser && pData->extCode != 4) {
+			if (vFixRecommendBrowser && pData->extCode != 4 && !isPpt) {
 				if (vFixChromiumBrowser && 
 					std::find(_chromiumBrowser.begin(), _chromiumBrowser.end(), OpenKeyHelper::getLastAppExecuteName()) != _chromiumBrowser.end()) {
 					SendCombineKey(KEY_LEFT_SHIFT, KEY_LEFT, 0, KEYEVENTF_EXTENDEDKEY);
@@ -647,28 +772,49 @@ LRESULT CALLBACK keyboardHookProcess(int nCode, WPARAM wParam, LPARAM lParam) {
 					pData->backspaceCount++;
 				}
 			}
-			
-			//send backspace
-			if (pData->backspaceCount > 0 && pData->backspaceCount < MAX_BUFF) {
-				for (_i = 0; _i < pData->backspaceCount; _i++) {
-					SendBackspace();
-				}
-			}
 
-			//send new character
-			if (!vSendKeyStepByStep) {
-				SendNewCharString();
-			} else {
+			if (isPpt && vSendKeyStepByStep) {
+				std::vector<INPUT> batch;
+				if (pData->backspaceCount > 0 && pData->backspaceCount < MAX_BUFF) {
+					AppendBackspacesToBatch(batch, pData->backspaceCount);
+				}
 				if (pData->newCharCount > 0 && pData->newCharCount <= MAX_BUFF) {
 					for (int i = pData->newCharCount - 1; i >= 0; i--) {
-						SendKeyCode(pData->charData[i]);
+						AppendKeyCodeToBatch(batch, pData->charData[i]);
 					}
 				}
 				if (pData->code == vRestore || pData->code == vRestoreAndStartNewSession) {
-					SendKeyCode(_keycode | ((_flag & MASK_CAPITAL) || (_flag & MASK_SHIFT) ? CAPS_MASK : 0));
+					AppendKeyCodeToBatch(batch, _keycode | ((_flag & MASK_CAPITAL) || (_flag & MASK_SHIFT) ? CAPS_MASK : 0));
+				}
+				if (!batch.empty()) {
+					SendInput(static_cast<UINT>(batch.size()), batch.data(), sizeof(INPUT));
 				}
 				if (pData->code == vRestoreAndStartNewSession) {
 					startNewSession();
+				}
+			} else {
+				//send backspace
+				if (pData->backspaceCount > 0 && pData->backspaceCount < MAX_BUFF) {
+					for (_i = 0; _i < pData->backspaceCount; _i++) {
+						SendBackspace();
+					}
+				}
+
+				//send new character
+				if (!vSendKeyStepByStep) {
+					SendNewCharString();
+				} else {
+					if (pData->newCharCount > 0 && pData->newCharCount <= MAX_BUFF) {
+						for (int i = pData->newCharCount - 1; i >= 0; i--) {
+							SendKeyCode(pData->charData[i]);
+						}
+					}
+					if (pData->code == vRestore || pData->code == vRestoreAndStartNewSession) {
+						SendKeyCode(_keycode | ((_flag & MASK_CAPITAL) || (_flag & MASK_SHIFT) ? CAPS_MASK : 0));
+					}
+					if (pData->code == vRestoreAndStartNewSession) {
+						startNewSession();
+					}
 				}
 			}
 		} else if (pData->code == vReplaceMaro) { //MACRO
