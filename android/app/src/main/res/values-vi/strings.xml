@@ -846,4 +846,11 @@
     <string name="quick_search_action_email">Gửi email</string>
     <string name="quick_search_gnh_files_pick">GNH Files</string>
     <string name="quick_search_gnh_files_fallback">Chưa cài GNH Files — đang mở bộ chọn tệp hệ thống</string>
+    <string name="quick_search_gnh_files_install_title">Cài đặt GNH Files</string>
+    <string name="quick_search_gnh_files_install_message">Máy chưa cài ứng dụng GNH Files. Cài đặt GNH Files để tìm tệp tức thì, xem trước song song PDF, EPUB, Office, ảnh/video và chọn gửi trực tiếp ngay từ bàn phím.</string>
+    <string name="quick_search_gnh_files_install_banner">Chưa có GNH Files — cài để tìm và xem trước tệp nhanh hơn.</string>
+    <string name="quick_search_gnh_files_install_cta">Cài GNH Files</string>
+    <string name="quick_search_gnh_files_use_system">Chọn từ máy</string>
+    <string name="quick_search_gnh_files_later">Để sau</string>
+    <string name="quick_search_gnh_files_install_open_failed">Không mở được trang tải GNH Files.</string>
 </resources>

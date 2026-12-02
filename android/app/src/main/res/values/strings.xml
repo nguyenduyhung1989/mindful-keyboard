@@ -1685,4 +1685,11 @@ New dictionary:
     <string name="quick_search_action_email">Email</string>
     <string name="quick_search_gnh_files_pick">GNH Files</string>
     <string name="quick_search_gnh_files_fallback">GNH Files is not installed — opening system file picker</string>
+    <string name="quick_search_gnh_files_install_title">Install GNH Files</string>
+    <string name="quick_search_gnh_files_install_message">GNH Files is not installed yet. Install GNH Files to unlock instant file search, split-screen preview for PDF, EPUB, Office, photos &amp; videos, and one-tap attach from the keyboard.</string>
+    <string name="quick_search_gnh_files_install_banner">Install GNH Files for instant search and split-screen file preview.</string>
+    <string name="quick_search_gnh_files_install_cta">Install GNH Files</string>
+    <string name="quick_search_gnh_files_use_system">System picker</string>
+    <string name="quick_search_gnh_files_later">Later</string>
+    <string name="quick_search_gnh_files_install_open_failed">Could not open the GNH Files download page.</string>
 </resources>

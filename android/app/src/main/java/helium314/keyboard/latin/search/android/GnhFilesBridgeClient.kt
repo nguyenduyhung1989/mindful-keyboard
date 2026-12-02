@@ -13,6 +13,7 @@ object GnhFilesBridgeClient {
     const val ACTION_GNH_FILES_PICK = "vn.gnh.files.action.PICK"
     const val URI_GNH_FILES_PICK = "gnh://files/pick"
     const val EXTRA_DISPLAY_NAME = "vn.gnh.bridge.DISPLAY_NAME"
+    const val GNH_FILES_DOWNLOAD_URL = "https://laughingface.org/gnh-files"
 
     private const val PKG_GNH_FILES_RELEASE = "vn.gnh.files"
     private const val PKG_GNH_FILES_DEBUG = "vn.gnh.files.debug"
@@ -56,6 +57,22 @@ object GnhFilesBridgeClient {
         return Intent(Intent.ACTION_OPEN_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
             .setType("*/*")
+    }
+
+    fun buildInstallGnhFilesIntents(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$PKG_GNH_FILES_RELEASE"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        Intent(Intent.ACTION_VIEW, Uri.parse(GNH_FILES_DOWNLOAD_URL))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+
+    fun openGnhFilesInstallPage(context: Context): Boolean {
+        for (intent in buildInstallGnhFilesIntents()) {
+            if (runCatching { context.startActivity(intent) }.isSuccess) {
+                return true
+            }
+        }
+        return false
     }
 
     fun stagePickedUriToCache(

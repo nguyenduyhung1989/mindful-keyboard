@@ -8,13 +8,21 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -31,26 +39,113 @@ import helium314.keyboard.latin.R
 internal fun launchGnhFilePicker(
     context: Context,
     launcher: ActivityResultLauncher<Intent>,
+    onGnhFilesMissing: () -> Unit,
 ) {
     val targetPackage = GnhFilesBridgeClient.findInstalledGnhFilesPackage(context)
     val pickIntent = GnhFilesBridgeClient.buildPickFileIntent(targetPackage)
     val canResolveTarget = targetPackage != null && pickIntent.resolveActivity(context.packageManager) != null
     if (!canResolveTarget) {
-        launchFallbackDocumentPicker(context, launcher)
+        onGnhFilesMissing()
         return
     }
     runCatching { launcher.launch(pickIntent) }
-        .onFailure { launchFallbackDocumentPicker(context, launcher) }
+        .onFailure { onGnhFilesMissing() }
 }
 
-private fun launchFallbackDocumentPicker(
+internal fun launchSystemDocumentPicker(
     context: Context,
     launcher: ActivityResultLauncher<Intent>,
 ) {
-    Toast.makeText(context, R.string.quick_search_gnh_files_fallback, Toast.LENGTH_SHORT).show()
     val fallbackIntent = GnhFilesBridgeClient.buildPickFileIntent(null)
     runCatching { launcher.launch(fallbackIntent) }
         .onFailure { Toast.makeText(context, R.string.quick_search_open_failed, Toast.LENGTH_SHORT).show() }
+}
+
+@Composable
+internal fun GnhFilesInstallSuggestionBanner(
+    containerColor: Color,
+    contentColor: Color,
+    borderColor: Color,
+    accentColor: Color,
+    fontFamily: FontFamily? = null,
+    onInstallClick: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.quick_search_gnh_files_install_banner),
+                color = contentColor,
+                fontSize = 12.sp,
+                fontFamily = fontFamily,
+                modifier = Modifier.weight(1f),
+            )
+            CompactActionPill(
+                label = stringResource(R.string.quick_search_gnh_files_install_cta),
+                containerColor = accentColor.copy(alpha = 0.16f),
+                contentColor = contentColor,
+                borderColor = accentColor.copy(alpha = 0.45f),
+                fontFamily = fontFamily,
+                onClick = onInstallClick,
+            )
+            Text(
+                text = "×",
+                color = contentColor.copy(alpha = 0.7f),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun GnhFilesInstallPromptDialog(
+    onInstallClick: () -> Unit,
+    onUseSystemPicker: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.quick_search_gnh_files_install_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.quick_search_gnh_files_install_message))
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onInstallClick,
+                colors = ButtonDefaults.buttonColors(),
+            ) {
+                Text(stringResource(R.string.quick_search_gnh_files_install_cta))
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onUseSystemPicker) {
+                    Text(stringResource(R.string.quick_search_gnh_files_use_system))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.quick_search_gnh_files_later))
+                }
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

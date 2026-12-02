@@ -75,6 +75,12 @@ class GnhFilesBridgeClientTest {
         assertEquals(Intent.ACTION_OPEN_DOCUMENT, fallbackIntent.action)
         assertTrue(fallbackIntent.hasCategory(Intent.CATEGORY_OPENABLE))
         assertEquals("*/*", fallbackIntent.type)
+
+        val installIntents = GnhFilesBridgeClient.buildInstallGnhFilesIntents()
+        assertEquals(2, installIntents.size)
+        assertEquals(Intent.ACTION_VIEW, installIntents[0].action)
+        assertEquals(Uri.parse("market://details?id=vn.gnh.files"), installIntents[0].data)
+        assertEquals(Uri.parse(GnhFilesBridgeClient.GNH_FILES_DOWNLOAD_URL), installIntents[1].data)
     }
 
     @Test fun stagesUriToBridgePickCacheAndEnforcesCapAndCleanup() {

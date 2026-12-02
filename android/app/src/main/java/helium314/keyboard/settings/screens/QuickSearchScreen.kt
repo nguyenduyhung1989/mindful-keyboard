@@ -66,12 +66,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.search.android.CompactActionPill
 import helium314.keyboard.latin.search.android.GnhFilesBridgeClient
+import helium314.keyboard.latin.search.android.GnhFilesInstallPromptDialog
+import helium314.keyboard.latin.search.android.GnhFilesInstallSuggestionBanner
 import helium314.keyboard.latin.search.android.LocalFileIndexer
 import helium314.keyboard.latin.search.android.MindfulSearchEngine
 import helium314.keyboard.latin.search.android.MindfulSearchResponse
 import helium314.keyboard.latin.search.android.QuickSearchFilePreview
 import helium314.keyboard.latin.search.android.StorageAccess
 import helium314.keyboard.latin.search.android.launchGnhFilePicker
+import helium314.keyboard.latin.search.android.launchSystemDocumentPicker
 import helium314.keyboard.latin.search.core.SearchResultItem
 import helium314.keyboard.latin.search.core.SearchSource
 import helium314.keyboard.latin.utils.BackButton
@@ -100,6 +103,9 @@ fun QuickSearchScreen(
     var isStagingPick by remember { mutableStateOf(false) }
     var response by remember { mutableStateOf<MindfulSearchResponse?>(null) }
     var showPcConfigDialog by rememberSaveable { mutableStateOf(false) }
+    var showInstallGnhFilesDialog by rememberSaveable { mutableStateOf(false) }
+    var installBannerDismissed by rememberSaveable { mutableStateOf(false) }
+    var gnhFilesInstalled by remember { mutableStateOf(GnhFilesBridgeClient.findInstalledGnhFilesPackage(context) != null) }
     var previewItem by remember { mutableStateOf<SearchResultItem?>(null) }
     var hasStorageAccess by remember { mutableStateOf(StorageAccess.hasFullStorageAccess(context)) }
     var hasContactsAccess by remember { mutableStateOf(StorageAccess.hasContactsPermission(context)) }
@@ -116,11 +122,20 @@ fun QuickSearchScreen(
         context, autoFocusSearch, query, selectedSource, refreshCounter, engine, searchFocusRequester,
         hasStorageAccess, hasContactsAccess,
         onPermissionChange = { s, c -> hasStorageAccess = s; hasContactsAccess = c; refreshCounter++ },
+        onResumeRefresh = { gnhFilesInstalled = GnhFilesBridgeClient.findInstalledGnhFilesPackage(context) != null },
         onSearchingChange = { isSearching = it }, onResponse = { response = it },
     )
     QuickSearchScreenScaffold(
         onClickBack, bottomSearchBar, query, { query = it }, selectedSource, { selectedSource = it },
-        hasStorageAccess, hasContactsAccess, isSearching || isStagingPick, response, searchFocusRequester,
+        hasStorageAccess, hasContactsAccess,
+        showGnhInstallBanner = !gnhFilesInstalled && !installBannerDismissed,
+        onInstallGnhFiles = {
+            if (!GnhFilesBridgeClient.openGnhFilesInstallPage(context)) {
+                Toast.makeText(context, R.string.quick_search_gnh_files_install_open_failed, Toast.LENGTH_SHORT).show()
+            }
+        },
+        onDismissGnhInstallBanner = { installBannerDismissed = true },
+        isSearching || isStagingPick, response, searchFocusRequester,
         onReindex = {
             scope.launch {
                 isSearching = true; engine.reindexLocalFiles(); refreshCounter++
@@ -129,13 +144,28 @@ fun QuickSearchScreen(
             }
         },
         onOpenPcConfig = { showPcConfigDialog = true },
-        onPickGnhFiles = { launchGnhFilePicker(context, pickLauncher) },
+        onPickGnhFiles = { launchGnhFilePicker(context, pickLauncher) { showInstallGnhFilesDialog = true } },
         onRequestStoragePerm = { storageLauncher.launch(Manifest.permission.READ_EXTERNAL_STORAGE) },
         onRequestContactsPerm = { contactsLauncher.launch(Manifest.permission.READ_CONTACTS) },
         onPreviewFile = { previewItem = it },
     )
     QuickSearchScreenDialogs(context, engine, previewItem, showPcConfigDialog, { previewItem = null }, { showPcConfigDialog = false }) {
         refreshCounter++
+    }
+    if (showInstallGnhFilesDialog) {
+        GnhFilesInstallPromptDialog(
+            onInstallClick = {
+                showInstallGnhFilesDialog = false
+                if (!GnhFilesBridgeClient.openGnhFilesInstallPage(context)) {
+                    Toast.makeText(context, R.string.quick_search_gnh_files_install_open_failed, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onUseSystemPicker = {
+                showInstallGnhFilesDialog = false
+                launchSystemDocumentPicker(context, pickLauncher)
+            },
+            onDismiss = { showInstallGnhFilesDialog = false },
+        )
     }
 }
 
@@ -197,6 +227,7 @@ private fun QuickSearchEffects(
     hasStorageAccess: Boolean,
     hasContactsAccess: Boolean,
     onPermissionChange: (Boolean, Boolean) -> Unit,
+    onResumeRefresh: () -> Unit,
     onSearchingChange: (Boolean) -> Unit,
     onResponse: (MindfulSearchResponse) -> Unit,
 ) {
@@ -205,9 +236,11 @@ private fun QuickSearchEffects(
     val currentStorage by rememberUpdatedState(hasStorageAccess)
     val currentContacts by rememberUpdatedState(hasContactsAccess)
     val currentOnChange by rememberUpdatedState(onPermissionChange)
+    val currentOnResumeRefresh by rememberUpdatedState(onResumeRefresh)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                currentOnResumeRefresh()
                 val nowStorage = StorageAccess.hasFullStorageAccess(context)
                 val nowContacts = StorageAccess.hasContactsPermission(context)
                 if (nowStorage != currentStorage || nowContacts != currentContacts) {
@@ -239,6 +272,9 @@ private fun QuickSearchScreenScaffold(
     onSourceChange: (SearchSource) -> Unit,
     hasStorageAccess: Boolean,
     hasContactsAccess: Boolean,
+    showGnhInstallBanner: Boolean,
+    onInstallGnhFiles: () -> Unit,
+    onDismissGnhInstallBanner: () -> Unit,
     isLoading: Boolean,
     response: MindfulSearchResponse?,
     searchFocusRequester: FocusRequester,
@@ -271,6 +307,16 @@ private fun QuickSearchScreenScaffold(
             }
             QuickSearchFilterRow(selectedSource, onSourceChange, onPickGnhFiles)
             if (isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (showGnhInstallBanner && (selectedSource == SearchSource.ALL || selectedSource == SearchSource.FILES)) {
+                GnhFilesInstallSuggestionBanner(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    borderColor = MaterialTheme.colorScheme.outlineVariant,
+                    accentColor = MaterialTheme.colorScheme.primary,
+                    onInstallClick = onInstallGnhFiles,
+                    onDismiss = onDismissGnhInstallBanner,
+                )
+            }
             QuickSearchPermissionBanners(selectedSource, hasStorageAccess, hasContactsAccess, onRequestStoragePerm, onRequestContactsPerm)
             QuickSearchStatusBanners(response, hasStorageAccess, onOpenPcConfig)
             QuickSearchResultsArea(response?.items.orEmpty(), isLoading, hideKeyboard, Modifier.weight(1f)) { item ->

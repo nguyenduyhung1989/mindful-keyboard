@@ -189,12 +189,19 @@ private fun QuickSearchActivityBody(
     var isStagingPick by remember { mutableStateOf(false) }
     var response by remember { mutableStateOf<MindfulSearchResponse?>(null) }
     var previewItem by remember { mutableStateOf<SearchResultItem?>(null) }
-    val hasStorageAccess = remember(refreshCounter) { StorageAccess.hasFullStorageAccess(context) }
+    var gnhFilesInstalled by remember { mutableStateOf(GnhFilesBridgeClient.findInstalledGnhFilesPackage(context) != null) }
+    var installBannerDismissed by remember { mutableStateOf(false) }
+    var showInstallGnhFilesDialog by remember { mutableStateOf(false) }
+    val hasStorageAccess = remember(refreshCounter) {
+        gnhFilesInstalled = GnhFilesBridgeClient.findInstalledGnhFilesPackage(context) != null
+        StorageAccess.hasFullStorageAccess(context)
+    }
     val pickLauncher = rememberQuickSearchPickLauncher(context, scope, { isStagingPick = it }, onSendFile)
 
     LaunchedEffect(queryValue.text, selectedSource, refreshCounter) {
         if (queryValue.text.isNotBlank()) delay(80)
         isSearching = true
+        gnhFilesInstalled = GnhFilesBridgeClient.findInstalledGnhFilesPackage(context) != null
         response = engine.search(queryValue.text, selectedSource, limitPerProvider = 25, totalLimit = 80)
         isSearching = false
     }
@@ -203,10 +210,18 @@ private fun QuickSearchActivityBody(
     QuickSearchActivityScaffold(
         palette = palette, queryValue = queryValue, onQueryChange = { queryValue = it },
         selectedSource = selectedSource, onSourceChange = { selectedSource = it },
-        hasStorageAccess = hasStorageAccess, isLoading = isSearching || isStagingPick,
+        hasStorageAccess = hasStorageAccess,
+        showGnhInstallBanner = !gnhFilesInstalled && !installBannerDismissed,
+        onInstallGnhFiles = {
+            if (!GnhFilesBridgeClient.openGnhFilesInstallPage(context)) {
+                Toast.makeText(context, R.string.quick_search_gnh_files_install_open_failed, Toast.LENGTH_SHORT).show()
+            }
+        },
+        onDismissGnhInstallBanner = { installBannerDismissed = true },
+        isLoading = isSearching || isStagingPick,
         items = response?.items.orEmpty(), previewItem = previewItem, onPreviewChange = { previewItem = it },
         focusRequester = focusRequester,
-        onPickGnhFiles = { launchGnhFilePicker(context, pickLauncher) },
+        onPickGnhFiles = { launchGnhFilePicker(context, pickLauncher) { showInstallGnhFilesDialog = true } },
         onReindex = {
             scope.launch {
                 isSearching = true; engine.reindexLocalFiles(); refreshCounter++
@@ -216,6 +231,21 @@ private fun QuickSearchActivityBody(
         },
         onResultClick = onResultClick, onSendFile = onSendFile, onInsertText = onInsertText, onFinish = onFinish,
     )
+    if (showInstallGnhFilesDialog) {
+        GnhFilesInstallPromptDialog(
+            onInstallClick = {
+                showInstallGnhFilesDialog = false
+                if (!GnhFilesBridgeClient.openGnhFilesInstallPage(context)) {
+                    Toast.makeText(context, R.string.quick_search_gnh_files_install_open_failed, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onUseSystemPicker = {
+                showInstallGnhFilesDialog = false
+                launchSystemDocumentPicker(context, pickLauncher)
+            },
+            onDismiss = { showInstallGnhFilesDialog = false },
+        )
+    }
 }
 
 @Composable
@@ -226,6 +256,9 @@ private fun QuickSearchActivityScaffold(
     selectedSource: SearchSource,
     onSourceChange: (SearchSource) -> Unit,
     hasStorageAccess: Boolean,
+    showGnhInstallBanner: Boolean,
+    onInstallGnhFiles: () -> Unit,
+    onDismissGnhInstallBanner: () -> Unit,
     isLoading: Boolean,
     items: List<SearchResultItem>,
     previewItem: SearchResultItem?,
@@ -248,6 +281,17 @@ private fun QuickSearchActivityScaffold(
             QuickSearchActivityTopBar(palette, hasStorageAccess, onFinish, onPickGnhFiles, onReindex)
             QuickSearchSourceChips(palette, selectedSource, onSourceChange)
             if (isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (showGnhInstallBanner && (selectedSource == SearchSource.ALL || selectedSource == SearchSource.FILES)) {
+                GnhFilesInstallSuggestionBanner(
+                    containerColor = palette.searchBg,
+                    contentColor = palette.searchText,
+                    borderColor = palette.keyText.copy(alpha = 0.22f),
+                    accentColor = palette.keyText,
+                    fontFamily = palette.fontFamily,
+                    onInstallClick = onInstallGnhFiles,
+                    onDismiss = onDismissGnhInstallBanner,
+                )
+            }
             if (!hasStorageAccess && (selectedSource == SearchSource.ALL || selectedSource == SearchSource.FILES)) {
                 QuickSearchStorageAccessBanner(palette, onFinish)
             }
